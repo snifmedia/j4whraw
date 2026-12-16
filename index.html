@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#172b25"><title>WMS Raw Material · K1</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div><div class="eyebrow">WAREHOUSE MANAGEMENT</div><h1>Raw Material <span>WMS</span></h1><p>Area K1 · Area H · Supply Ready</p></div>
+  <div class="connection"><i id="connectionDot"></i><span id="connectionText">Connecting…</span></div>
+</header>
+<nav class="tabs" aria-label="Navigasi">
+  <button class="tab active" data-view="dashboard">Dashboard</button><button class="tab" data-view="items">Master Barang</button><button class="tab" data-view="plans">Supply Plan</button><button class="tab" data-view="picking">Picking</button><button class="tab" data-view="history">Transaksi</button>
+</nav>
+<main>
+<section id="view-dashboard" class="view active">
+  <div class="section-head"><div><div class="eyebrow">OVERVIEW</div><h2>Gudang hari ini</h2></div><button class="primary" data-goto="plans">＋ Buat plan</button></div>
+  <div class="stats" id="stats"></div>
+  <div class="panel"><div class="panel-head"><h3>Reminder & prioritas</h3><span class="muted">Diperbarui real-time</span></div><div id="reminders" class="stack"></div></div>
+  <div class="panel"><div class="panel-head"><h3>Saldo carry-over</h3><span class="muted">Positif = kurang · Negatif = kredit lebih</span></div><div id="balanceList" class="table-wrap"></div></div>
+</section>
+<section id="view-items" class="view">
+  <div class="section-head"><div><div class="eyebrow">INVENTORY CATALOG</div><h2>Master barang</h2></div><button class="primary" id="addItemBtn">＋ Tambah barang</button></div>
+  <div class="toolbar"><input id="itemSearch" placeholder="Cari Material No, alias, nama ID/CN, slot…"><select id="areaFilter"><option value="">Semua area</option><option>K1</option><option>H</option></select><select id="conditionFilter"><option value="">Semua kondisi</option><option>NORMAL</option><option>NON-PRESS</option><option>MELENGKUNG</option></select></div>
+  <div class="toolbar wrap"><button id="templateBtn" class="secondary">Template Excel</button><label class="file-btn secondary">Import Excel/CSV<input id="importFile" type="file" accept=".xlsx,.xls,.csv"></label><button id="exportItemsBtn" class="secondary">Export barang</button></div>
+  <div id="itemGrid" class="item-grid"></div>
+</section>
+<section id="view-plans" class="view">
+  <div class="section-head"><div><div class="eyebrow">DEMAND PLANNING</div><h2>Supply plan / Nota Kerja</h2></div></div>
+  <form id="planForm" class="panel form-grid">
+    <label>No. Nota Kerja<input name="work_no" required placeholder="NK-001"></label>
+    <label>Tanggal input<input name="input_date" type="date" required></label>
+    <label>Tanggal kirim dibutuhkan<input name="due_date" type="date" required></label>
+    <label>Reminder<select name="reminder"><option value="2">H-2</option><option value="1">H-1</option><option value="0">Hari H</option><option value="3">H-3</option><option value="5">H-5</option><option value="7">H-7</option></select></label>
+    <label>Tujuan<select name="destination" required><option value="Assembling-B1">Assembling · Line B1</option><option value="Assembling-B2">Assembling · Line B2</option><option value="Assembling-B3">Assembling · Line B3</option><option value="FG">Finish Goods · FG</option></select></label>
+    <label>Barang<select name="item_uid" id="planItem" required></select></label>
+    <label>Qty Plan<input name="qty_plan" inputmode="decimal" placeholder="0,00" required></label>
+    <label class="span2">Catatan<textarea name="note" rows="2" placeholder="Catatan kebutuhan…"></textarea></label>
+    <div id="balanceBanner" class="balance-banner span2 hidden"></div>
+    <div class="span2"><button class="primary" type="submit">Simpan Supply Plan</button></div>
+  </form>
+  <div class="panel"><div class="panel-head"><h3>Daftar plan</h3><button id="exportPlansBtn" class="secondary small">Export plan & saldo</button></div><div id="planList" class="table-wrap"></div></div>
+</section>
+<section id="view-picking" class="view">
+  <div class="section-head"><div><div class="eyebrow">WAREHOUSE EXECUTION</div><h2>Picking & aktual kirim</h2><p class="muted">Urutan lokasi: K1 → H. Qty aktual bebas desimal.</p></div></div>
+  <div id="pickingList" class="stack"></div>
+</section>
+<section id="view-history" class="view">
+  <div class="section-head"><div><div class="eyebrow">AUDIT TRAIL</div><h2>Riwayat transaksi</h2></div></div><div id="transactionList" class="table-wrap"></div>
+</section>
+</main>
+<dialog id="itemDialog"><form id="itemForm" method="dialog" class="dialog-form">
+  <div class="dialog-head"><div><div class="eyebrow">ITEM MASTER</div><h2 id="itemDialogTitle">Tambah barang</h2></div><button type="button" class="icon-btn" id="closeItem">✕</button></div>
+  <input type="hidden" name="uid">
+  <div class="form-grid">
+    <label>Material No<input name="material_no" required></label><label>Nama Indonesia<input name="nama_id" required></label>
+    <label>Nama Mandarin<input name="nama_cn"></label><label>Alias lama<input name="aliases" placeholder="Pisahkan dengan titik koma"></label>
+    <label>Area<select name="area"><option>K1</option><option>H</option></select></label><label>Slot / kode petak<input name="slot" placeholder="K1-A01 / H-02"></label>
+    <label>UoM<input name="uom" required placeholder="PCS / ROLL / SHEET"></label><label>Stok awal<input name="stok" inputmode="decimal" value="0" required></label>
+    <label>Kondisi<select name="kondisi"><option>NORMAL</option><option>NON-PRESS</option><option>MELENGKUNG</option></select></label>
+    <label>Foto item<input id="photoFile" type="file" accept="image/*" capture="environment"></label>
+    <div class="span2"><video id="cameraVideo" playsinline autoplay muted></video><div class="toolbar wrap"><button type="button" id="cameraStart" class="secondary">Buka kamera</button><button type="button" id="cameraCapture" class="secondary">Ambil foto</button><canvas id="photoCanvas"></canvas></div><img id="photoPreview" class="photo-preview hidden" alt="Preview foto"></div>
+    <div class="span2"><label>Foto URL<input name="foto_url" id="photoUrl" placeholder="Otomatis setelah upload / URL manual"></label></div>
+  </div>
+  <div class="dialog-actions"><button type="button" class="secondary" id="cancelItem">Batal</button><button class="primary" type="submit">Simpan barang</button></div>
+</form></dialog>
+<dialog id="importDialog"><div class="dialog-form"><div class="dialog-head"><div><div class="eyebrow">DATA VALIDATION</div><h2>Preview import</h2></div><button id="closeImport" class="icon-btn">✕</button></div><p id="importSummary" class="muted"></p><div id="importPreview" class="table-wrap"></div><div class="dialog-actions"><button id="cancelImport" class="secondary">Batal</button><button id="confirmImport" class="primary">Import baris valid</button></div></div></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="./app.js"></script>
+</body></html>
