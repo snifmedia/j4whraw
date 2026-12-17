@@ -4,7 +4,7 @@ Aplikasi client-side HTML, CSS, Vanilla JS + Firebase Realtime Database + Cloudi
 
 ## 1. Setup
 1. Buat Firebase project dan Realtime Database (region Asia Southeast).
-2. Authentication → Sign-in method → aktifkan **Anonymous**.
+2. Authentication → Sign-in method → aktifkan **Google**. Tambahkan domain Cloudflare Pages ke Authentication → Settings → Authorized domains.
 3. Project settings → Web App → salin config ke `firebase-config.js`.
 4. Buat Cloudinary unsigned upload preset. Isi `cloudName` dan `uploadPreset` di `firebase-config.js`.
 5. Realtime Database → Rules: salin `database.rules.json`, lalu Publish.
@@ -74,7 +74,7 @@ Aplikasi client-side HTML, CSS, Vanilla JS + Firebase Realtime Database + Cloudi
 - Fast-moving forklift tanpa staging tetap dapat diproses sebagai picking aktual; kondisi fisik item dicatat di master.
 
 ## 4. Catatan keamanan & produksi
-Rules contoh memakai Anonymous Authentication: siapa pun yang dapat membuka URL dapat membuat akun anonim dan mengakses data. Ini cocok hanya untuk prototipe internal terbatas, **bukan kontrol akses produksi**. Untuk produksi, tambahkan autentikasi email/Google, role-based access (admin/operator/viewer), validasi server/Cloud Functions atau Cloudflare Worker, App Check, pembatasan ukuran foto, dan audit trail yang tidak dapat diubah operator.
+Rules contoh memakai Google Authentication: hanya pengguna yang berhasil masuk dengan akun Google yang dapat membaca data. Pastikan Firebase Realtime Database Rules mengharuskan `auth != null` dan membatasi akses sesuai role. Ini cocok hanya untuk prototipe internal terbatas, **bukan kontrol akses produksi**. Untuk produksi, tambahkan autentikasi email/Google, role-based access (admin/operator/viewer), validasi server/Cloud Functions atau Cloudflare Worker, App Check, pembatasan ukuran foto, dan audit trail yang tidak dapat diubah operator.
 Rules RTDB tidak menggantikan validasi UI. Contoh rules di atas memvalidasi tipe dan nilai dasar; uji rules di Firebase Rules Playground sebelum dipakai.
 Cloudinary unsigned preset dapat disalahgunakan jika tersebar. Batasi folder, format, ukuran file dan transformation pada preset. Hanya simpan `secure_url` di Firebase.
 Jalankan melalui HTTPS / localhost, bukan `file://`, karena ES modules, Firebase Auth dan kamera membutuhkan origin web.
