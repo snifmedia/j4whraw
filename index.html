@@ -10,27 +10,28 @@
 </head>
 <body>
   <!-- MODAL LOGIN VIA GOOGLE -->
-  <dialog id="loginDialog">
+  <dialog id="loginDialog" class="login-page">
     <div class="dialog-form">
       <div class="dialog-head">
         <div>
-          <div class="eyebrow">AKSES WAREHOUSE</div>
-          <h2>Login Raw Material WMS</h2>
+          <div class="eyebrow">INDUSTRIAL MATERIAL CONTROL · K1 / H</div>
+          <h2>Warehouse Operations</h2>
+          <p class="login-subtitle">Sign in to access planning, inventory and material movement.</p>
         </div>
       </div>
 
-      <p class="muted">Masuk menggunakan akun Google untuk identifikasi otomatis level akses (<b>TEAM LEADER</b>, <b>PICKER</b>, atau <b>TAMU</b>).</p>
+      <p class="muted">Masuk dengan akun Google untuk mendapatkan akses sesuai level (<b>TEAM LEADER</b>, <b>PICKER</b>, atau <b>TAMU</b>).</p>
 
       <button type="button" id="googleLoginBtn" class="primary" style="width:100%; padding:12px;">
         G &nbsp; Masuk dengan Google
       </button>
 
       <button type="button" id="guestLoginBtn" class="secondary" style="width:100%;">
-        Masuk sebagai TAMU (Lihat Saja)
+        Continue as Guest · Read Only
       </button>
 
       <div class="login-hint">
-        <strong>Info:</strong> Email terdaftar di whitelist otomatis masuk sesuai level <b>TEAM LEADER</b> atau <b>PICKER</b>. Email lain otomatis masuk sebagai <b>TAMU</b> (Read-Only).
+        <strong>ACCESS CONTROL:</strong> Email terdaftar akan masuk sesuai level <b>TEAM LEADER</b> atau <b>PICKER</b>. Email lain otomatis masuk sebagai <b>TAMU</b> (Read-Only).
       </div>
     </div>
   </dialog>
@@ -101,7 +102,7 @@
         <button class="primary tl-only" id="addItemBtn">＋ Tambah Barang</button>
       </div>
 
-      <div class="feature-overview"><div class="feature-icon">▦</div><div><span class="overview-kicker">INVENTORY FOUNDATION</span><h3>Identitas &amp; kondisi setiap material</h3><p>Kelola Material No, nama Indonesia/Mandarin, alias kode lama, area penyimpanan, slot, satuan, foto referensi, dan saldo stok. Gunakan filter area atau pencarian untuk menemukan SKU dengan cepat.</p></div><div class="overview-tag">MASTER DATA</div></div><div class="toolbar"><input id="itemSearch" placeholder="CARI MATERIAL NO, ALIAS LAMA, NAMA ID/CN, SLOT…">
+      <div class="feature-overview"><div class="feature-icon">▦</div><div><span class="overview-kicker">INVENTORY FOUNDATION</span><h3>Identitas &amp; kondisi setiap material</h3><p>Kelola Material No, Item Name, nama Mandarin, Nama Lain, kategori, lokasi barang, area, dan UoM, foto referensi, dan saldo stok. Gunakan filter area atau pencarian untuk menemukan SKU dengan cepat.</p></div><div class="overview-tag">MASTER DATA</div></div><div class="toolbar"><input id="itemSearch" placeholder="CARI MATERIAL NO, ALIAS LAMA, NAMA ID/CN, SLOT…">
         <select id="areaFilter">
           <option value="">SEMUA AREA</option>
           <option value="K1">AREA K1</option>
@@ -130,9 +131,15 @@
         </div>
       </div>
 
-      <div class="feature-overview"><div class="feature-icon">◷</div><div><span class="overview-kicker">DEMAND &amp; DELIVERY PLANNING</span><h3>Rencana kebutuhan sampai tujuan pengiriman</h3><p>Catat nomor nota kerja, tanggal input, due date, reminder H-X, tujuan assembling/FG, material, kuantitas, dan catatan. Pantau status pemenuhan serta saldo kurang atau kredit lebih.</p></div><div class="overview-tag">PLANNING</div></div><form id="planForm" class="panel form-grid tl-only">
+      <div class="feature-overview"><div class="feature-icon">▦</div><div><span class="overview-kicker">PRODUCTION SUPPLY CONTROL</span><h3>Plan register &amp; delivery readiness</h3><p>Setiap rencana dilengkapi identitas nota, referensi ERP, Paikong/Versi/Tahap/Batch, material, tujuan, due date, kuantitas, progress dan status pemenuhan.</p></div><div class="overview-tag">PLANNER DESK</div></div><form id="planForm" class="panel form-grid tl-only">
         <label>No. Nota Kerja
           <input name="work_no" required placeholder="CONTOH: NK-20261218-01">
+        </label>
+        <label>Kode ERP
+          <input name="erp_code" placeholder="CONTOH: ERP-000123">
+        </label>
+        <label>Paikong / Versi / Tahap / Batch
+          <input name="plan_reference" placeholder="ISI PAIKONG, VERSI, TAHAP, ATAU BATCH">
         </label>
         <label>Tanggal Input Plan
           <input name="input_date" type="date" required>
@@ -229,13 +236,17 @@
         <label>Material No
           <input name="material_no" required placeholder="CONTOH: NKG0600236">
         </label>
-        <label>Nama Indonesia
+        <label>Item Name
           <input name="nama_id" required placeholder="CONTOH: 3M SCOTCH REMOVABLE TAPE">
         </label>
         <label>Nama Mandarin
           <input name="nama_cn" placeholder="CONTOH: 3M无痕胶带">
         </label>
-        <label>Alias Kode Lama
+        <label>Kategori
+          <input name="category" list="categoryOptions" placeholder="CONTOH: CARTON / INNER BOX / LABEL">
+          <datalist id="categoryOptions"><option value="CARTON"><option value="INNER BOX"><option value="LABEL"><option value="STICKER"><option value="TAPE"><option value="HANGTAG"></datalist>
+        </label>
+        <label>Nama Lain
           <input name="aliases" placeholder="PISAHKAN DENGAN TITIK KOMA (;)">
         </label>
         <label>Area Gudang
@@ -244,11 +255,16 @@
             <option value="H">H (STIKER / HANGTAG / TAPE / LABEL)</option>
           </select>
         </label>
-        <label>Slot / Kode Lokasi
-          <input name="slot" placeholder="CONTOH: K1-FAST-15XLT ATAU H-TAPE-01">
+        <label>Lokasi Barang
+          <input name="location" list="locationOptions" placeholder="CONTOH: RACK A-01 / K1-FAST-01">
+          <datalist id="locationOptions"></datalist>
+        </label>
+        <label>Slot / Kode Lokasi Detail
+          <input name="slot" placeholder="CONTOH: A-01-02">
         </label>
         <label>Satuan (UoM)
-          <input name="uom" required placeholder="ROLL / PCS / SHEET / BOX">
+          <input name="uom" list="uomOptions" required placeholder="PCS / ROLL / SHEET / BOX">
+          <datalist id="uomOptions"><option value="PCS"><option value="ROLL"><option value="SHEET"><option value="BOX"><option value="SET"><option value="KG"><option value="METER"></datalist>
         </label>
         <label>Stok Saat Ini
           <input name="stok" inputmode="decimal" value="0" required>
