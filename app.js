@@ -217,7 +217,7 @@ function renderItems() {
 
   $("#itemGrid").innerHTML = list.length ? list.map(([uid, it]) => {
     return `<article class="item-card">
-      ${it.foto_url ? `<img src="${esc(it.foto_url)}" alt="${esc(upper(it.nama_id))}">` : `<img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='145'><rect width='100%' height='100%' fill='%23e7ece8'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%235b6d67' font-size='14'>NO ITEM PHOTO</text></svg>" alt="Tanpa foto">`}
+      ${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}
       <div class="item-body">
         <div class="item-title">${esc(upper(it.nama_id))}</div>
         <div class="item-sub">${esc(upper(it.material_no))} ${it.nama_cn ? `· ${esc(upper(it.nama_cn))}` : ""}</div>
