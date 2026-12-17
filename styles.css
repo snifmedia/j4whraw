@@ -32,3 +32,8 @@ button:focus-visible,.tab:focus-visible,input:focus-visible,select:focus-visible
 /* Company identity */
 .topbar-brand{display:flex;align-items:center;gap:13px;min-width:0}.company-logo{display:block;object-fit:contain;background:#fff;border:1px solid #e8e8ec;border-radius:12px}.header-logo{width:54px;height:54px;flex:0 0 54px;padding:5px}.topbar-title{min-width:0}.login-brand{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;margin-bottom:4px}.login-logo{width:88px;height:88px;padding:6px;border-radius:17px}.login-brand h2{margin:0;font-size:1.8rem;font-weight:800;letter-spacing:-.05em}.login-brand .eyebrow{margin-top:3px}
 @media(max-width:640px){.topbar-brand{gap:10px}.header-logo{width:44px;height:44px;flex-basis:44px;padding:4px}.topbar-title .eyebrow{font-size:.57rem}.topbar-title h1{font-size:1.3rem}.topbar-title p{font-size:.68rem}.login-logo{width:76px;height:76px}}
+
+.login-brand .login-title-accent{color:var(--blue)}
+.login-brand .login-subtitle{margin:2px 0 0;font-weight:700;color:#4d5968}
+.login-brand .login-description{max-width:340px;margin:0;color:var(--muted);font-size:.76rem;line-height:1.55}
+@media(max-width:640px){.login-page{padding:14px}.login-page .dialog-form{padding:25px 20px}.login-brand h2{font-size:1.55rem}}
