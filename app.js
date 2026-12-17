@@ -2,10 +2,15 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/fireba
 import {
   getDatabase, ref, onValue, set, update, remove
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
+import {
+  getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { firebaseConfig, CLOUDINARY_CONFIG, ROLE_EMAILS } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
+const auth = getAuth(app);
+const provider = new GoogleAuthProvider();
 
 // State lokal
 let items = {};
@@ -15,7 +20,7 @@ let transactions = {};
 let pendingImportRows = [];
 let cameraStream = null;
 let balanceAction = null; // null | "APPLY" | "IGNORE"
-let currentUser = null; // { role: "TEAM LEADER" | "PICKER" | "TAMU", username: string }
+let currentUser = null; // { role: "TEAM LEADER" | "PICKER" | "TAMU", username: string, email: string }
 
 // Helpers
 const $ = (s) => document.querySelector(s);
@@ -107,7 +112,7 @@ $("#googleLoginBtn").addEventListener("click", async () => {
     loginDialog.close();
     applyRolePermissions();
     toast(`LOGIN SEBAGAI ${role} (${currentUser.username})`);
-  } catch (err) {
+  } catch {
     toast("LOGIN GOOGLE DIBATALKAN / GAGAL");
   }
 });
@@ -125,7 +130,6 @@ $("#logoutBtn").addEventListener("click", async () => {
   openLoginModal();
 });
 
-// Pantau sesi login Google otomatis
 onAuthStateChanged(auth, (user) => {
   if (user) {
     const role = detectRole(user.email);
@@ -140,51 +144,6 @@ onAuthStateChanged(auth, (user) => {
     openLoginModal();
   }
 });
-
-function openLoginModal() {
-  updatePinVisibility();
-  if (!loginDialog.open) loginDialog.showModal();
-}
-
-$("#loginForm").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const role = $("#loginRole").value;
-  const username = upper($("#loginName").value.trim()) || (role === "TAMU" ? "TAMU" : role);
-  const pin = String($("#loginPin").value || "").trim();
-
-  if (role !== "TAMU") {
-    const expectedPin = String(ROLE_PINS[role] || "");
-    if (expectedPin && pin !== expectedPin) {
-      return toast(`PIN SALAH UNTUK LEVEL ${role}`);
-    }
-  }
-
-  currentUser = { role, username };
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
-  $("#loginPin").value = "";
-  loginDialog.close();
-  applyRolePermissions();
-  toast(`LOGIN SEBAGAI ${role} (${username})`);
-});
-
-$("#logoutBtn").addEventListener("click", () => {
-  sessionStorage.removeItem(SESSION_KEY);
-  currentUser = null;
-  openLoginModal();
-});
-
-// Cek sesi saat load
-(() => {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
-    if (saved && ["TEAM LEADER", "PICKER", "TAMU"].includes(saved.role)) {
-      currentUser = saved;
-      applyRolePermissions();
-      return;
-    }
-  } catch {}
-  openLoginModal();
-})();
 
 function requireRole(allowedRoles) {
   if (!currentUser || !allowedRoles.includes(currentUser.role)) {
@@ -453,8 +412,8 @@ $("#photoFile").addEventListener("change", (e) => {
 });
 
 async function uploadToCloudinary(blob) {
-  if (!CLOUDINARY_CONFIG.cloudName || CLOUDINARY_CONFIG.cloudName.startsWith("ISI_")) {
-    toast("ISI KONFIGURASI CLOUDINARY DI FIREBASE-CONFIG.JS DULU");
+  if (!CLOUDINARY_CONFIG.cloudName || !CLOUDINARY_CONFIG.uploadPreset) {
+    toast("KONFIGURASI CLOUDINARY BELUM LENGKAP");
     return;
   }
   toast("MENGOMPRES & MENGUNGGAH FOTO…");
