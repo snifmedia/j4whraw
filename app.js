@@ -51,6 +51,11 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => (
   { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
 ));
 const balKey = (dest, uid) => `${upper(dest)}__${uid}`;
+const ITEM_PLACEHOLDER = "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 320 200%27%3E%3Crect width=%27320%27 height=%27200%27 fill=%27%23eef2f6%27/%3E%3Ctext x=%2750%25%27 y=%2750%25%27 text-anchor=%27middle%27 fill=%27%23798798%27 font-size=%2716%27%3ENO ITEM PHOTO%3C/text%3E%3C/svg%3E";
+const itemPhoto = (item, alt = "Item photo") => {
+  const src = item?.foto_url || ITEM_PLACEHOLDER;
+  return '<img class="item-thumb" src="' + esc(src) + '" alt="' + esc(alt) + '" loading="lazy" onerror="this.onerror=null;this.src=\'' + ITEM_PLACEHOLDER + '\'">';
+};
 
 // Otomatis UPPERCASE saat mengetik kata
 document.addEventListener("input", (e) => {
@@ -68,83 +73,66 @@ document.addEventListener("input", (e) => {
   }
 });
 
-// LOGIN VIA GOOGLE & ROLE ACCESS CONTROL (TEAM LEADER, PICKER, TAMU)
+// GOOGLE AUTHENTICATION & ROLE ACCESS CONTROL
 const loginDialog = $("#loginDialog");
+let dataUnsubscribers = [];
+let realtimeStarted = false;
 
 function detectRole(email) {
   const e = String(email || "").trim().toLowerCase();
-  const tlList = (ROLE_EMAILS["TEAM LEADER"] || []).map((x) => x.toLowerCase());
-  const pkList = (ROLE_EMAILS["PICKER"] || []).map((x) => x.toLowerCase());
-  if (tlList.includes(e)) return "TEAM LEADER";
-  if (pkList.includes(e)) return "PICKER";
-  return "TAMU";
+  const tl = (ROLE_EMAILS["TEAM LEADER"] || []).map((x) => String(x).toLowerCase());
+  const pk = (ROLE_EMAILS["PICKER"] || []).map((x) => String(x).toLowerCase());
+  if (tl.includes(e)) return "TEAM LEADER";
+  if (pk.includes(e)) return "PICKER";
+  return "VIEWER";
 }
 
 function applyRolePermissions() {
-  const role = currentUser?.role || "TAMU";
-  const name = currentUser?.username || "GUEST";
-  $("#userInfo").textContent = `${role} · ${name}`;
-
+  const role = currentUser?.role || "VIEWER";
+  $("#userInfo").textContent = `${role} · ${currentUser?.username || "USER"}`;
   const isTL = role === "TEAM LEADER";
-  const canPick = role === "TEAM LEADER" || role === "PICKER";
-
+  const canPick = isTL || role === "PICKER";
   $$(".tl-only").forEach((el) => el.classList.toggle("hidden", !isTL));
   $$(".pick-action-wrap").forEach((el) => el.classList.toggle("hidden", !canPick));
-  renderItems();
-  renderPlans();
-  renderPicking();
+  renderAll();
 }
 
-function openLoginModal() {
-  if (!loginDialog.open) loginDialog.showModal();
+function openLoginModal() { if (!loginDialog.open) loginDialog.showModal(); }
+function stopRealtimeListeners() { dataUnsubscribers.forEach((fn) => fn()); dataUnsubscribers = []; realtimeStarted = false; }
+function startRealtimeListeners() {
+  if (!auth.currentUser || realtimeStarted) return;
+  realtimeStarted = true;
+  const listen = (path, handler) => dataUnsubscribers.push(onValue(ref(db, path), handler, (error) => {
+    console.error("Firebase listener failed:", path, error);
+    toast("DATA " + path.toUpperCase() + " GAGAL DIMUAT · PERIKSA FIREBASE RULES");
+  }));
+  listen(".info/connected", (snap) => {
+    const ok = snap.val() === true;
+    $("#connectionDot").className = ok ? "online" : "offline";
+    $("#connectionText").textContent = ok ? "ONLINE" : "OFFLINE";
+  });
+  listen("items", (snap) => { items = snap.val() || {}; renderAll(); });
+  listen("supply_plans", (snap) => { plans = snap.val() || {}; renderAll(); });
+  listen("balances", (snap) => { balances = snap.val() || {}; renderAll(); });
+  listen("transactions", (snap) => { transactions = snap.val() || {}; renderHistory(); });
 }
 
 $("#googleLoginBtn").addEventListener("click", async () => {
-  try {
-    const res = await signInWithPopup(auth, provider);
-    const user = res.user;
-    const role = detectRole(user.email);
-    currentUser = {
-      role,
-      username: upper(user.displayName || user.email.split("@")[0]),
-      email: user.email
-    };
-    loginDialog.close();
-    applyRolePermissions();
-    toast(`LOGIN SEBAGAI ${role} (${currentUser.username})`);
-  } catch {
-    toast("LOGIN GOOGLE DIBATALKAN / GAGAL");
-  }
+  const button = $("#googleLoginBtn"); button.disabled = true; button.textContent = "Connecting to Google…";
+  try { await signInWithPopup(auth, provider); }
+  catch (error) {
+    console.error("Google sign-in failed:", error);
+    const msg = error?.code === "auth/unauthorized-domain" ? "Domain belum ditambahkan ke Firebase Authorized domains." : error?.code === "auth/popup-blocked" ? "Popup Google diblokir browser. Izinkan popup lalu coba lagi." : "Login Google gagal. Silakan coba kembali.";
+    toast(msg);
+  } finally { button.disabled = false; button.innerHTML = '<span class="google-mark">G</span> Continue with Google'; }
 });
 
-$("#guestLoginBtn").addEventListener("click", () => {
-  currentUser = { role: "TAMU", username: "TAMU", email: "" };
-  loginDialog.close();
-  applyRolePermissions();
-  toast("MASUK SEBAGAI TAMU (READ-ONLY)");
-});
-
-$("#logoutBtn").addEventListener("click", async () => {
-  try { await signOut(auth); } catch {}
-  currentUser = null;
-  openLoginModal();
-});
-
+$("#logoutBtn").addEventListener("click", async () => { try { await signOut(auth); } catch (error) { console.error(error); toast("LOGOUT GAGAL"); } });
 onAuthStateChanged(auth, (user) => {
-  if (user) {
-    const role = detectRole(user.email);
-    currentUser = {
-      role,
-      username: upper(user.displayName || user.email.split("@")[0]),
-      email: user.email
-    };
-    if (loginDialog.open) loginDialog.close();
-    applyRolePermissions();
-  } else if (!currentUser) {
-    openLoginModal();
-  }
+  if (!user) { currentUser = null; stopRealtimeListeners(); $("#userInfo").textContent = "NOT SIGNED IN"; openLoginModal(); return; }
+  currentUser = { role: detectRole(user.email), username: upper(user.displayName || user.email?.split("@")[0] || "USER"), email: user.email || "" };
+  loginDialog.close(); applyRolePermissions(); startRealtimeListeners();
 });
-
 function requireRole(allowedRoles) {
   if (!currentUser || !allowedRoles.includes(currentUser.role)) {
     toast("AKSES DITOLAK SESUAI LEVEL LOGIN");
@@ -161,18 +149,7 @@ function switchView(view) {
   $$(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
 }
 
-// Koneksi Firebase
-onValue(ref(db, ".info/connected"), (snap) => {
-  const ok = snap.val() === true;
-  $("#connectionDot").className = ok ? "online" : "offline";
-  $("#connectionText").textContent = ok ? "ONLINE" : "OFFLINE";
-});
-
-// Realtime listeners
-onValue(ref(db, "items"), (snap) => { items = snap.val() || {}; renderAll(); });
-onValue(ref(db, "supply_plans"), (snap) => { plans = snap.val() || {}; renderAll(); });
-onValue(ref(db, "balances"), (snap) => { balances = snap.val() || {}; renderAll(); });
-onValue(ref(db, "transactions"), (snap) => { transactions = snap.val() || {}; renderHistory(); });
+// Firebase listeners start only after Google authentication succeeds.
 
 function renderAll() {
   renderDashboard();
@@ -215,10 +192,10 @@ function renderDashboard() {
   const daily=keys.map(k=>({key:k,count:tx.filter(t=>new Date(t.timestamp||0).toLocaleDateString("en-CA")===k).length})),maxTx=Math.max(1,...daily.map(d=>d.count));
   $("#activityAnalytics").innerHTML=daily.map(d=>`<div class="activity-col"><div class="activity-value">${d.count||""}</div><div class="activity-bar-wrap"><div class="activity-bar" style="height:${Math.max(4,d.count/maxTx*100)}%"></div></div><span>${new Date(d.key+"T12:00:00").toLocaleDateString("id-ID",{weekday:"short"})}</span></div>`).join("");
   const urgent=open.filter(p=>reminders.includes(p)|| (p.due_date&&p.due_date<today)).sort((x,y)=>String(x.due_date||"9999").localeCompare(String(y.due_date||"9999"))).slice(0,8);
-  $("#reminders").innerHTML=urgent.length?urgent.map(p=>{const it=items[p.item_uid]||{},late=p.due_date&&p.due_date<today;return `<div class="priority-row"><div class="priority-indicator ${late?"is-overdue":"is-due"}"></div><div class="priority-content"><div class="priority-main"><strong>${esc(upper(p.work_no))}</strong><span class="badge ${late?"danger":"warn"}">${late?"OVERDUE":"DUE "+esc(p.due_date||"-")}</span></div><div class="muted">${esc(upper(p.destination))} · ${esc(upper(it.material_no||p.item_uid))} · ${esc(upper(it.nama_id||""))}</div><div class="priority-qty">Remaining: <b>${fmt(p.sisa_kurang)} ${esc(upper(it.uom||""))}</b> · ERP: ${esc(upper(p.erp_code||"-"))}</div></div></div>`;}).join(""):`<div class="empty-state">Tidak ada plan yang melewati reminder atau due date.</div>`;
+  $("#reminders").innerHTML=urgent.length?urgent.map(p=>{const it=items[p.item_uid]||{},late=p.due_date&&p.due_date<today;return `<div class="priority-row">${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}<div class="priority-indicator ${late?"is-overdue":"is-due"}"></div><div class="priority-content"><div class="priority-main"><strong>${esc(upper(p.work_no))}</strong><span class="badge ${late?"danger":"warn"}">${late?"OVERDUE":"DUE "+esc(p.due_date||"-")}</span></div><div class="muted">${esc(upper(p.destination))} · ${esc(upper(it.material_no||p.item_uid))} · ${esc(upper(it.nama_id||""))}</div><div class="priority-qty">Remaining: <b>${fmt(p.sisa_kurang)} ${esc(upper(it.uom||""))}</b> · ERP: ${esc(upper(p.erp_code||"-"))}</div></div></div>`;}).join(""):`<div class="empty-state">Tidak ada plan yang melewati reminder atau due date.</div>`;
   const queue=entries.filter(([,p])=>p.status!=="SELESAI").sort((x,y)=>String(x[1].due_date||"9999").localeCompare(String(y[1].due_date||"9999"))).slice(0,12);
-  $("#plannerQueue").innerHTML=queue.length?`<table><thead><tr><th>Due Date</th><th>Work Order</th><th>ERP Code</th><th>Paikong / Versi / Tahap / Batch</th><th>Destination</th><th>Material</th><th>Plan</th><th>Actual</th><th>Remaining</th><th>Status</th></tr></thead><tbody>`+queue.map(([id,p])=>{const it=items[p.item_uid]||{},late=p.due_date&&p.due_date<today;return `<tr><td><strong>${esc(p.due_date||"-")}</strong></td><td>${esc(upper(p.work_no))}</td><td>${esc(upper(p.erp_code||"-"))}</td><td>${esc(upper(p.plan_reference||"-"))}</td><td>${esc(upper(p.destination))}</td><td>${esc(upper(it.material_no||p.item_uid))}</td><td>${fmt(p.qty_plan)}</td><td>${fmt(p.qty_aktual)}</td><td><strong>${fmt(p.sisa_kurang)}</strong> ${esc(upper(it.uom||""))}</td><td><span class="badge ${late?"danger":p.status==="PARTIAL"?"warn":"info"}">${late?"OVERDUE":esc(upper(p.status))}</span></td></tr>`;}).join("")+`</tbody></table>`:`<div class="empty-state">Belum ada workload aktif.</div>`;
-  $("#balanceList").innerHTML=balancesActive.length?`<table><thead><tr><th>Destination</th><th>Item</th><th>Balance</th><th>Type</th><th>Last Note</th></tr></thead><tbody>`+balancesActive.map(([key,b])=>{const [dest,uid]=key.split("__"),it=items[uid]||{},nb=round2(b.net_balance);return `<tr><td>${esc(upper(dest))}</td><td>${esc(upper(it.material_no||uid))} · ${esc(upper(it.nama_id||""))}</td><td><strong>${fmt(Math.abs(nb))}</strong> ${esc(upper(it.uom||""))}</td><td><span class="badge ${nb>0?"warn":"info"}">${nb>0?"SHORTAGE":"OVER DELIVERY CREDIT"}</span></td><td>${esc(upper(b.ref_nota_terakhir||"-"))}</td></tr>`;}).join("")+`</tbody></table>`:`<div class="empty-state">Tidak ada saldo carry-over yang menggantung.</div>`;
+  $("#plannerQueue").innerHTML=queue.length?`<table><thead><tr><th>Due Date</th><th>Work Order</th><th>ERP Code</th><th>Paikong / Versi / Tahap / Batch</th><th>Destination</th><th>Material</th><th>Plan</th><th>Actual</th><th>Remaining</th><th>Status</th></tr></thead><tbody>`+queue.map(([id,p])=>{const it=items[p.item_uid]||{},late=p.due_date&&p.due_date<today;return `<tr><td><strong>${esc(p.due_date||"-")}</strong></td><td>${esc(upper(p.work_no))}</td><td>${esc(upper(p.erp_code||"-"))}</td><td>${esc(upper(p.plan_reference||"-"))}</td><td>${esc(upper(p.destination))}</td><td class="item-cell">${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}<span>${esc(upper(it.material_no||p.item_uid))}</span></td><td>${fmt(p.qty_plan)}</td><td>${fmt(p.qty_aktual)}</td><td><strong>${fmt(p.sisa_kurang)}</strong> ${esc(upper(it.uom||""))}</td><td><span class="badge ${late?"danger":p.status==="PARTIAL"?"warn":"info"}">${late?"OVERDUE":esc(upper(p.status))}</span></td></tr>`;}).join("")+`</tbody></table>`:`<div class="empty-state">Belum ada workload aktif.</div>`;
+  $("#balanceList").innerHTML=balancesActive.length?`<table><thead><tr><th>Destination</th><th>Item</th><th>Balance</th><th>Type</th><th>Last Note</th></tr></thead><tbody>`+balancesActive.map(([key,b])=>{const [dest,uid]=key.split("__"),it=items[uid]||{},nb=round2(b.net_balance);return `<tr><td>${esc(upper(dest))}</td><td class="item-cell">${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}<span>${esc(upper(it.material_no||uid))} · ${esc(upper(it.nama_id||""))}</span></td><td><strong>${fmt(Math.abs(nb))}</strong> ${esc(upper(it.uom||""))}</td><td><span class="badge ${nb>0?"warn":"info"}">${nb>0?"SHORTAGE":"OVER DELIVERY CREDIT"}</span></td><td>${esc(upper(b.ref_nota_terakhir||"-"))}</td></tr>`;}).join("")+`</tbody></table>`:`<div class="empty-state">Tidak ada saldo carry-over yang menggantung.</div>`;
 }
 
 // 2. MASTER BARANG (CRUD)
@@ -589,6 +566,14 @@ function getReminderDays() {
   return Number($("#reminderPreset").value || 0);
 }
 
+function updatePlanItemPreview() {
+  const item = items[$("#planItem").value];
+  const target = $("#planItemPreview");
+  if (!target) return;
+  target.innerHTML = item ? itemPhoto(item, upper(item.nama_id || item.material_no || "Item photo")) + '<div><strong>' + esc(upper(item.nama_id || "-")) + '</strong><span>' + esc(upper(item.material_no || "-")) + " · " + esc(upper(item.uom || "")) + " · STOCK " + fmt(item.stok) + '</span></div>' : "";
+  target.classList.toggle("hidden", !item);
+}
+
 function renderPlanItemOptions() {
   const sel = $("#planItem");
   const cur = sel.value;
@@ -597,10 +582,11 @@ function renderPlanItemOptions() {
       `<option value="${uid}">${esc(upper(it.area))} · ${esc(upper(it.material_no))} · ${esc(upper(it.nama_id))} (STOK: ${fmt(it.stok)} ${esc(upper(it.uom))})</option>`
     ).join("");
   if (cur && items[cur]) sel.value = cur;
+  updatePlanItemPreview();
 }
 
 pf.destination.addEventListener("change", updateBalanceBanner);
-pf.item_uid.addEventListener("change", updateBalanceBanner);
+pf.item_uid.addEventListener("change", () => { updateBalanceBanner(); updatePlanItemPreview(); });
 
 function updateBalanceBanner() {
   const dest = upper(pf.destination.value);
@@ -696,7 +682,7 @@ function renderPlans() {
           <td>${esc(upper(p.plan_reference || "-"))}</td>
           <td>${esc(p.due_date)}</td>
           <td>${esc(upper(p.destination))}</td>
-          <td>${esc(upper(it.material_no || p.item_uid))} · ${esc(upper(it.nama_id || ""))}</td>
+          <td class="item-cell">${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}<span>${esc(upper(it.material_no || p.item_uid))} · ${esc(upper(it.nama_id || ""))}</span></td>
           <td>${fmt(p.qty_plan)}</td>
           <td>${fmt(p.qty_aktual)}</td>
           <td>${fmt(p.sisa_kurang)}</td>
@@ -744,7 +730,7 @@ function renderPicking() {
         <input id="pickQty_${id}" inputmode="decimal" placeholder="QTY AKTUAL" value="${round2(p.sisa_kurang)}">
         <input id="pickNote_${id}" placeholder="CATATAN KIRIM / ALASAN KURANG/LEBIH" style="flex:1;min-width:150px">
         <button class="primary small" type="button" onclick="window.__submitPick('${id}')">SIMPAN AKTUAL</button>
-      </div>` : `<div class="muted">MODE PANTAU (LEVEL TAMU) — INPUT AKTUAL DIKUNCI.</div>`}
+      </div>` : `<div class="muted">MODE PANTAU (VIEWER) — INPUT AKTUAL DIKUNCI.</div>`}
     </div>`;
   }).join("") : `<p class="muted">SEMUA PICKING SUDAH BERSTATUS SELESAI.</p>`;
 }
@@ -820,7 +806,7 @@ function renderHistory() {
         <td>${esc(upper(new Date(t.timestamp).toLocaleString("id-ID")))}</td>
         <td>${esc(upper(t.work_no))}</td>
         <td>${esc(upper(t.destination))}</td>
-        <td>${esc(upper(t.material_no || t.item_uid))}</td>
+        <td class="item-cell">${itemPhoto(items[t.item_uid], upper(t.material_no || "Item photo"))}<span>${esc(upper(t.material_no || t.item_uid))}</span></td>
         <td><strong>${fmt(t.qty)}</strong> ${esc(upper(t.uom || ""))}</td>
         <td>${esc(upper(t.status_after || "-"))}</td>
         <td>${esc(upper(t.operator || "-"))}</td>
