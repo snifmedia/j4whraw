@@ -1,17 +1,14 @@
-// Isi dengan konfigurasi Firebase project Anda.
-// Firebase Console > Project settings > Your apps > SDK setup and configuration.
 export const firebaseConfig = {
-  apiKey: "YOUR_FIREBASE_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  databaseURL: "https://YOUR_PROJECT-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "YOUR_PROJECT",
-  storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "ISI_API_KEY_FIREBASE_LO",
+  authDomain: "ISI_PROJECT_ID.firebaseapp.com",
+  databaseURL: "https://ISI_PROJECT_ID-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "ISI_PROJECT_ID",
+  storageBucket: "ISI_PROJECT_ID.appspot.com",
+  messagingSenderId: "ISI_SENDER_ID",
+  appId: "ISI_APP_ID"
 };
 
-// Cloudinary > Settings > Upload > Add upload preset > Signing Mode: Unsigned.
-export const cloudinaryConfig = {
-  cloudName: "YOUR_CLOUD_NAME",
-  uploadPreset: "YOUR_UNSIGNED_PRESET"
+export const CLOUDINARY_CONFIG = {
+  cloudName: "ISI_CLOUD_NAME_LO",
+  uploadPreset: "ISI_UNSIGNED_PRESET_LO"
 };
