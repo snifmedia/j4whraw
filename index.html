@@ -9,15 +9,59 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
+  <!-- MODAL LOGIN -->
+  <dialog id="loginDialog">
+    <form id="loginForm" method="dialog" class="dialog-form">
+      <div class="dialog-head">
+        <div>
+          <div class="eyebrow">AKSES WAREHOUSE</div>
+          <h2>Login Raw Material WMS</h2>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <label class="span2">Level Pengguna
+          <select id="loginRole" name="role" required>
+            <option value="TEAM LEADER">TEAM LEADER (Akses Penuh)</option>
+            <option value="PICKER">PICKER (Picking &amp; Aktual Kirim)</option>
+            <option value="TAMU">TAMU (Lihat Saja / Read-Only)</option>
+          </select>
+        </label>
+
+        <label class="span2">Nama User / Operator
+          <input id="loginName" name="username" required placeholder="CONTOH: MASFIYAL / PICKER K1">
+        </label>
+
+        <label id="pinFieldWrap" class="span2">PIN / Kode Akses
+          <input id="loginPin" name="pin" type="password" inputmode="numeric" placeholder="WAJIB UNTUK TEAM LEADER & PICKER">
+        </label>
+      </div>
+
+      <div class="login-hint">
+        <strong>Info Akses:</strong> Level <b>TEAM LEADER</b> (PIN default: <code>1234</code>) &amp; <b>PICKER</b> (PIN default: <code>0000</code>) dapat diubah di <code>firebase-config.js</code>. Level <b>TAMU</b> bisa langsung masuk tanpa PIN.
+      </div>
+
+      <div class="dialog-actions">
+        <button type="submit" class="primary">Masuk Sistem</button>
+      </div>
+    </form>
+  </dialog>
+
   <header class="topbar">
     <div>
       <div class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM</div>
       <h1>Raw Material <span>WMS</span></h1>
       <p>Area K1 (Forklift Fast-Moving &amp; Supply Ready) · Area H · Tanpa Shift</p>
     </div>
-    <div class="connection">
-      <i id="connectionDot"></i>
-      <span id="connectionText">Connecting…</span>
+    <div class="topbar-right">
+      <div class="user-badge" id="userBadge">
+        <span id="userInfo">TAMU · GUEST</span>
+        <button type="button" class="secondary small" id="logoutBtn">Ganti User</button>
+      </div>
+      <div class="connection">
+        <i id="connectionDot"></i>
+        <span id="connectionText">Connecting…</span>
+      </div>
     </div>
   </header>
 
@@ -37,7 +81,7 @@
           <div class="eyebrow">REAL-TIME OVERVIEW</div>
           <h2>Operasional Gudang Hari Ini</h2>
         </div>
-        <button class="primary" data-goto="plans">＋ Buat Supply Plan</button>
+        <button class="primary tl-only" data-goto="plans">＋ Buat Supply Plan</button>
       </div>
 
       <div class="stats" id="stats"></div>
@@ -66,19 +110,19 @@
           <div class="eyebrow">ITEM CATALOG &amp; ALIASES</div>
           <h2>Master Barang (K1 &amp; H)</h2>
         </div>
-        <button class="primary" id="addItemBtn">＋ Tambah Barang</button>
+        <button class="primary tl-only" id="addItemBtn">＋ Tambah Barang</button>
       </div>
 
       <div class="toolbar">
-        <input id="itemSearch" placeholder="Cari Material No, alias lama, nama ID/CN, slot…">
+        <input id="itemSearch" placeholder="CARI MATERIAL NO, ALIAS LAMA, NAMA ID/CN, SLOT…">
         <select id="areaFilter">
-          <option value="">Semua area</option>
-          <option value="K1">Area K1</option>
-          <option value="H">Area H</option>
+          <option value="">SEMUA AREA</option>
+          <option value="K1">AREA K1</option>
+          <option value="H">AREA H</option>
         </select>
       </div>
 
-      <div class="toolbar wrap">
+      <div class="toolbar wrap tl-only">
         <button id="templateBtn" class="secondary" type="button">Download Template Excel</button>
         <label class="file-btn secondary">
           Import Excel / CSV
@@ -99,9 +143,9 @@
         </div>
       </div>
 
-      <form id="planForm" class="panel form-grid">
+      <form id="planForm" class="panel form-grid tl-only">
         <label>No. Nota Kerja
-          <input name="work_no" required placeholder="Contoh: NK-20261218-01">
+          <input name="work_no" required placeholder="CONTOH: NK-20261218-01">
         </label>
         <label>Tanggal Input Plan
           <input name="input_date" type="date" required>
@@ -114,31 +158,31 @@
             <select id="reminderPreset" name="reminder_preset">
               <option value="2">H-2</option>
               <option value="1">H-1</option>
-              <option value="0">Hari H</option>
+              <option value="0">HARI H</option>
               <option value="3">H-3</option>
               <option value="5">H-5</option>
               <option value="7">H-7</option>
-              <option value="custom">Custom hari…</option>
+              <option value="custom">CUSTOM HARI…</option>
             </select>
-            <input id="reminderCustom" name="reminder_custom" type="number" min="0" max="60" placeholder="Hari" class="hidden" style="width:84px">
+            <input id="reminderCustom" name="reminder_custom" type="number" min="0" max="60" placeholder="HARI" class="hidden" style="width:84px">
           </div>
         </label>
         <label>Tujuan Pengiriman
           <select name="destination" required>
-            <option value="Assembling-B1">Assembling · Line B1</option>
-            <option value="Assembling-B2">Assembling · Line B2</option>
-            <option value="Assembling-B3">Assembling · Line B3</option>
-            <option value="FG">Finish Goods · FG</option>
+            <option value="ASSEMBLING-B1">ASSEMBLING · LINE B1</option>
+            <option value="ASSEMBLING-B2">ASSEMBLING · LINE B2</option>
+            <option value="ASSEMBLING-B3">ASSEMBLING · LINE B3</option>
+            <option value="FG">FINISH GOODS · FG</option>
           </select>
         </label>
         <label>Barang (Material No / Nama / Stok)
           <select name="item_uid" id="planItem" required></select>
         </label>
         <label>Qty Plan (Bebas Bulat / Desimal)
-          <input name="qty_plan" inputmode="decimal" placeholder="Contoh: 120 atau 1,5" required>
+          <input name="qty_plan" inputmode="decimal" placeholder="CONTOH: 120 ATAU 1,5" required>
         </label>
         <label>Catatan Rencana
-          <input name="note" placeholder="Catatan kebutuhan (opsional)">
+          <input name="note" placeholder="CATATAN KEBUTUHAN (OPSIONAL)">
         </label>
 
         <div id="balanceBanner" class="balance-banner span2 hidden"></div>
@@ -151,7 +195,7 @@
       <div class="panel">
         <div class="panel-head">
           <h3>Daftar Supply Plan</h3>
-          <button id="exportPlansBtn" class="secondary small" type="button">Export Plan &amp; Saldo</button>
+          <button id="exportPlansBtn" class="secondary small tl-only" type="button">Export Plan &amp; Saldo</button>
         </div>
         <div id="planList" class="table-wrap"></div>
       </div>
@@ -196,25 +240,25 @@
 
       <div class="form-grid">
         <label>Material No
-          <input name="material_no" required placeholder="Contoh: NKG0600236">
+          <input name="material_no" required placeholder="CONTOH: NKG0600236">
         </label>
         <label>Nama Indonesia
-          <input name="nama_id" required placeholder="Contoh: 3M Scotch Removable Tape">
+          <input name="nama_id" required placeholder="CONTOH: 3M SCOTCH REMOVABLE TAPE">
         </label>
         <label>Nama Mandarin
-          <input name="nama_cn" placeholder="Contoh: 3M无痕胶带">
+          <input name="nama_cn" placeholder="CONTOH: 3M无痕胶带">
         </label>
         <label>Alias Kode Lama
-          <input name="aliases" placeholder="Pisahkan dengan titik koma (;)">
+          <input name="aliases" placeholder="PISAHKAN DENGAN TITIK KOMA (;)">
         </label>
         <label>Area Gudang
           <select name="area">
-            <option value="K1">K1 (Karton / Inner Box / Roll Kertas)</option>
-            <option value="H">H (Stiker / Hangtag / Tape / Label)</option>
+            <option value="K1">K1 (KARTON / INNER BOX / ROLL KERTAS)</option>
+            <option value="H">H (STIKER / HANGTAG / TAPE / LABEL)</option>
           </select>
         </label>
         <label>Slot / Kode Lokasi
-          <input name="slot" placeholder="Contoh: K1-FAST-15XLT atau H-TAPE-01">
+          <input name="slot" placeholder="CONTOH: K1-FAST-15XLT ATAU H-TAPE-01">
         </label>
         <label>Satuan (UoM)
           <input name="uom" required placeholder="ROLL / PCS / SHEET / BOX">
@@ -238,7 +282,7 @@
 
         <div class="span2">
           <label>Foto URL (Cloudinary / Manual)
-            <input name="foto_url" id="photoUrl" placeholder="Terisi otomatis setelah upload ke Cloudinary">
+            <input name="foto_url" id="photoUrl" placeholder="TERISI OTOMATIS SETELAH UPLOAD KE CLOUDINARY">
           </label>
         </div>
       </div>
