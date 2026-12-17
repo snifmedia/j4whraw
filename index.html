@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#172b25">
+  <meta name="theme-color" content="#102b4b">
   <title>WMS Raw Material · K1 &amp; H</title>
   <link rel="stylesheet" href="./styles.css">
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -72,7 +72,7 @@
         <button class="primary tl-only" data-goto="plans">＋ Buat Supply Plan</button>
       </div>
 
-      <div class="stats" id="stats"></div>
+      <div class="feature-overview dashboard-overview"><div class="overview-copy"><span class="overview-kicker">CONTROL CENTER · K1 / H</span><h3>Warehouse Operations at a Glance</h3><p>Pantau kesiapan material, rencana supply, prioritas pengiriman, dan saldo carry-over dalam satu pusat kendali.</p></div><div class="overview-facts"><div><b>01</b><span>Inventory visibility</span></div><div><b>02</b><span>Supply readiness</span></div><div><b>03</b><span>Movement tracking</span></div></div></div><div class="stats" id="stats"></div>
 
       <div class="panel">
         <div class="panel-head">
@@ -102,7 +102,7 @@
       </div>
 
       <div class="toolbar">
-        <input id="itemSearch" placeholder="CARI MATERIAL NO, ALIAS LAMA, NAMA ID/CN, SLOT…">
+        <div class="feature-overview"><div class="feature-icon">▦</div><div><span class="overview-kicker">INVENTORY FOUNDATION</span><h3>Identitas &amp; kondisi setiap material</h3><p>Kelola Material No, nama Indonesia/Mandarin, alias kode lama, area penyimpanan, slot, satuan, foto referensi, dan saldo stok. Gunakan filter area atau pencarian untuk menemukan SKU dengan cepat.</p></div><div class="overview-tag">MASTER DATA</div></div><div class="toolbar"><input id="itemSearch" placeholder="CARI MATERIAL NO, ALIAS LAMA, NAMA ID/CN, SLOT…">
         <select id="areaFilter">
           <option value="">SEMUA AREA</option>
           <option value="K1">AREA K1</option>
@@ -131,7 +131,7 @@
         </div>
       </div>
 
-      <form id="planForm" class="panel form-grid tl-only">
+      <div class="feature-overview"><div class="feature-icon">◷</div><div><span class="overview-kicker">DEMAND &amp; DELIVERY PLANNING</span><h3>Rencana kebutuhan sampai tujuan pengiriman</h3><p>Catat nomor nota kerja, tanggal input, due date, reminder H-X, tujuan assembling/FG, material, kuantitas, dan catatan. Pantau status pemenuhan serta saldo kurang atau kredit lebih.</p></div><div class="overview-tag">PLANNING</div></div><form id="planForm" class="panel form-grid tl-only">
         <label>No. Nota Kerja
           <input name="work_no" required placeholder="CONTOH: NK-20261218-01">
         </label>
@@ -198,7 +198,7 @@
           <p class="muted">Urutan lokasi: <strong>K1 → H</strong>. Input qty aktual bebas (bulat/desimal, koma/titik), tanpa pembulatan pack. Jika aktual ≥ plan, rencana otomatis <strong>SELESAI</strong> dan kelebihannya dicatat untuk Nota Kerja berikutnya.</p>
         </div>
       </div>
-      <div id="pickingList" class="stack"></div>
+      <div class="feature-overview"><div class="feature-icon">⇢</div><div><span class="overview-kicker">EXECUTION · K1 TO H</span><h3>Kontrol pengambilan dan aktual pengiriman</h3><p>Periksa material dan lokasi, bandingkan kuantitas plan dengan aktual, masukkan jumlah pengambilan, dan pantau sisa kurang maupun kelebihan kirim. Akses tindakan mengikuti role pengguna.</p></div><div class="overview-tag">OPERATIONS</div></div><div id="pickingList" class="stack"></div>
     </section>
 
     <!-- RIWAYAT TRANSAKSI -->
@@ -209,7 +209,7 @@
           <h2>Riwayat Transaksi</h2>
         </div>
       </div>
-      <div id="transactionList" class="table-wrap"></div>
+      <div class="feature-overview"><div class="feature-icon">▤</div><div><span class="overview-kicker">AUDIT TRAIL · STOCK MOVEMENT</span><h3>Jejak pergerakan material</h3><p>Telusuri aktivitas picking aktual berdasarkan referensi nota, material, kuantitas, waktu transaksi, dan pelaksana. Riwayat membantu pengecekan silang antara stok dan pengiriman.</p></div><div class="overview-tag">HISTORY</div></div><div id="transactionList" class="table-wrap"></div>
     </section>
   </main>
 
