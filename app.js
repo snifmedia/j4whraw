@@ -217,13 +217,13 @@ function renderItems() {
 
   $("#itemGrid").innerHTML = list.length ? list.map(([uid, it]) => {
     return `<article class="item-card">
-      ${it.foto_url ? `<img src="${esc(it.foto_url)}" alt="${esc(upper(it.nama_id))}">` : `<img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='145'><rect width='100%' height='100%' fill='%23e7ece8'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%235b6d67' font-size='14'>TANPA FOTO</text></svg>" alt="Tanpa foto">`}
+      ${it.foto_url ? `<img src="${esc(it.foto_url)}" alt="${esc(upper(it.nama_id))}">` : `<img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='145'><rect width='100%' height='100%' fill='%23e7ece8'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%235b6d67' font-size='14'>NO ITEM PHOTO</text></svg>" alt="Tanpa foto">`}
       <div class="item-body">
         <div class="item-title">${esc(upper(it.nama_id))}</div>
         <div class="item-sub">${esc(upper(it.material_no))} ${it.nama_cn ? `· ${esc(upper(it.nama_cn))}` : ""}</div>
         <div class="item-sub"><span class="badge info">${esc(upper(it.category || "UNCATEGORIZED"))}</span> <span class="badge">${esc(upper(it.area || "-"))}</span></div>
-        <div class="item-sub">LOKASI: ${esc(upper(it.location || it.slot || "-"))}${it.slot ? ` · SLOT: ${esc(upper(it.slot))}` : ""}</div>
-        ${(it.aliases && it.aliases.length) ? `<div class="item-sub">NAMA LAIN: ${esc(it.aliases.map(upper).join("; "))}</div>` : ""}
+        <div class="item-sub">ITEM LOCATION: ${esc(upper(it.location || it.slot || "-"))}${it.slot ? ` · SLOT: ${esc(upper(it.slot))}` : ""}</div>
+        ${(it.aliases && it.aliases.length) ? `<div class="item-sub">OTHER NAMES: ${esc(it.aliases.map(upper).join("; "))}</div>` : ""}
         <div class="item-stock">${fmt(it.stok)} <span class="muted">${esc(upper(it.uom))}</span></div>
       </div>
       ${isTL ? `<div class="item-actions">
@@ -231,7 +231,7 @@ function renderItems() {
         <button class="danger small" type="button" onclick="window.__delItem('${uid}')">HAPUS</button>
       </div>` : ""}
     </article>`;
-  }).join("") : `<p class="muted">BELUM ADA BARANG YANG COCOK.</p>`;
+  }).join("") : `<p class="muted">NO MATCHING ITEMS FOUND.</p>`;
 }
 
 const itemDialog = $("#itemDialog");
@@ -716,13 +716,13 @@ function renderPicking() {
     const it = items[p.item_uid] || {};
     return `<div class="pick-card">
       <div class="pick-top">
-        <div>
+        <div class="pick-item-heading">${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}<div>
           <span class="badge info">${esc(upper(it.area || "-"))} ${esc(upper(it.slot || ""))}</span>
           <strong>${esc(upper(p.work_no))}</strong> → <strong>${esc(upper(p.destination))}</strong>
           <div class="muted">ERP: ${esc(upper(p.erp_code || "-"))} · REF: ${esc(upper(p.plan_reference || "-"))}</div>
           <div>${esc(upper(it.material_no || p.item_uid))} · ${esc(upper(it.nama_id || ""))}</div>
           <div class="muted">STOK GUDANG: ${fmt(it.stok)} ${esc(upper(it.uom || ""))} · TARGET KIRIM: ${esc(p.due_date)} ${p.note ? `· "${esc(upper(p.note))}"` : ""}</div>
-        </div>
+        </div></div>
         <span class="badge ${p.status === "PARTIAL" ? "warn" : "info"}">${esc(upper(p.status))}</span>
       </div>
       <div class="muted">PLAN: <strong>${fmt(p.qty_plan)}</strong> · TERKIRIM: <strong>${fmt(p.qty_aktual)}</strong> · SISA KURANG: <strong>${fmt(p.sisa_kurang)}</strong> ${esc(upper(it.uom || ""))}</div>
