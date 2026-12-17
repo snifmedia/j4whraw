@@ -19,13 +19,13 @@
         <div class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM · J4</div>
         <h2>WH Raw Material <span class="login-title-accent">- J4</span></h2>
         <p class="login-subtitle">Area K1 &amp; H · Penyimpanan dan Distribusi Material</p>
-        <p class="login-description">Masuk untuk mengakses Item Master, Supply Plan, Picking, dan Transaction History.</p>
+        <p class="login-description">Masuk untuk mengakses Material Master, Supply Plan, Picking, and Transaction History.</p>
       </div>
 
       <p class="login-access-copy">Gunakan akun Google yang terdaftar untuk masuk ke sistem.</p>
 
-      <button type="button" id="googleLoginBtn" class="primary" style="width:100%; padding:12px;">
-        G &nbsp; Masuk dengan Google
+      <button type="button" id="googleLoginBtn" class="primary google-login-button">
+        <span class="google-mark" aria-hidden="true">G</span> Continue with Google
       </button>
 
       <p class="login-footnote">Akses ditentukan berdasarkan email dan level pengguna.</p>
@@ -57,7 +57,7 @@
     <button class="tab active" data-view="dashboard">Dashboard</button>
     <button class="tab" data-view="items">Item Master</button>
     <button class="tab" data-view="plans">Supply Plan</button>
-    <button class="tab" data-view="picking">Picking (K1 → H)</button>
+    <button class="tab" data-view="picking">Picking & Dispatch</button>
     <button class="tab" data-view="history">Transaksi</button>
   </nav>
 
@@ -191,7 +191,7 @@
         <label>Item (Material No. / Item Name / Stock)
           <select name="item_uid" id="planItem" required></select><div id="planItemPreview" class="selected-item-preview hidden"></div>
         </label>
-        <div id="planItemPreview" class="plan-item-preview span2" aria-live="polite"><span class="muted">Pilih barang untuk melihat foto dan detail material.</span></div>
+        <div id="planItemPreview" class="selected-item-preview span2" aria-live="polite"><span class="muted">Pilih barang untuk melihat foto dan detail material.</span></div>
         <label>Qty Plan (Bebas Bulat / Desimal)
           <input name="qty_plan" inputmode="decimal" placeholder="CONTOH: 120 ATAU 1,5" required>
         </label>
@@ -323,7 +323,7 @@
       <div class="dialog-head">
         <div>
           <div class="eyebrow">VALIDASI IMPORT EXCEL</div>
-          <h2>Preview Data Barang</h2>
+          <h2>Material Import Preview</h2>
         </div>
         <button type="button" id="closeImport" class="icon-btn" aria-label="Tutup">✕</button>
       </div>
@@ -331,7 +331,7 @@
       <div id="importPreview" class="table-wrap"></div>
       <div class="dialog-actions">
         <button type="button" id="cancelImport" class="secondary">Batal</button>
-        <button type="button" id="confirmImport" class="primary">Import Baris Valid</button>
+        <button type="button" id="confirmImport" class="primary">Import Valid Rows</button>
       </div>
     </div>
   </dialog>
