@@ -1,14 +1,14 @@
 export const firebaseConfig = {
-  apiKey: "ISI_API_KEY_FIREBASE_LO",
-  authDomain: "ISI_PROJECT_ID.firebaseapp.com",
-  databaseURL: "https://ISI_PROJECT_ID-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "ISI_PROJECT_ID",
-  storageBucket: "ISI_PROJECT_ID.appspot.com",
-  messagingSenderId: "ISI_SENDER_ID",
-  appId: "ISI_APP_ID"
+  apiKey: "AIzaSyDfW5KmHwzwsftZUETTevpHRJZHWBcP-kk",
+  authDomain: "j4whraw.firebaseapp.com",
+  databaseURL: "https://j4whraw-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "j4whraw",
+  storageBucket: "j4whraw.firebasestorage.app",
+  messagingSenderId: "342347871514",
+  appId: "1:342347871514:web:2ec4b2ba22fe09238028a3"
 };
 
 export const CLOUDINARY_CONFIG = {
-  cloudName: "ISI_CLOUD_NAME_LO",
-  uploadPreset: "ISI_UNSIGNED_PRESET_LO"
+  cloudName: "dvq2zaomo",
+  uploadPreset: "j4whraw"
 };
