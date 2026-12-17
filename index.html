@@ -22,19 +22,13 @@
         <p class="login-description">Masuk untuk mengakses Master Barang, Supply Plan, Picking, dan Riwayat Transaksi.</p>
       </div>
 
-      <p class="muted">Masuk dengan akun Google untuk mendapatkan akses sesuai level (<b>TEAM LEADER</b>, <b>PICKER</b>, atau <b>TAMU</b>).</p>
+      <p class="login-access-copy">Gunakan akun Google yang terdaftar untuk masuk ke sistem.</p>
 
       <button type="button" id="googleLoginBtn" class="primary" style="width:100%; padding:12px;">
         G &nbsp; Masuk dengan Google
       </button>
 
-      <button type="button" id="guestLoginBtn" class="secondary" style="width:100%;">
-        Continue as Guest · Read Only
-      </button>
-
-      <div class="login-hint">
-        <strong>ACCESS CONTROL:</strong> Email terdaftar akan masuk sesuai level <b>TEAM LEADER</b> atau <b>PICKER</b>. Email lain otomatis masuk sebagai <b>TAMU</b> (Read-Only).
-      </div>
+      <p class="login-footnote">Akses ditentukan berdasarkan email dan level pengguna.</p>
     </div>
   </dialog>
 
@@ -49,8 +43,8 @@
     </div>
     <div class="topbar-right">
       <div class="user-badge" id="userBadge">
-        <span id="userInfo">TAMU · GUEST</span>
-        <button type="button" class="secondary small" id="logoutBtn">Ganti User</button>
+        <span id="userInfo">BELUM LOGIN</span>
+        <button type="button" class="secondary small" id="logoutBtn">Keluar</button>
       </div>
       <div class="connection">
         <i id="connectionDot"></i>
@@ -197,6 +191,7 @@
         <label>Barang (Material No / Nama / Stok)
           <select name="item_uid" id="planItem" required></select>
         </label>
+        <div id="planItemPreview" class="plan-item-preview span2" aria-live="polite"><span class="muted">Pilih barang untuk melihat foto dan detail material.</span></div>
         <label>Qty Plan (Bebas Bulat / Desimal)
           <input name="qty_plan" inputmode="decimal" placeholder="CONTOH: 120 ATAU 1,5" required>
         </label>
