@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/fireba
 import {
   getDatabase, ref, onValue, set, update, remove
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
-import { firebaseConfig, CLOUDINARY_CONFIG } from "./firebase-config.js";
+import { firebaseConfig, CLOUDINARY_CONFIG, ROLE_PINS } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
@@ -15,10 +15,12 @@ let transactions = {};
 let pendingImportRows = [];
 let cameraStream = null;
 let balanceAction = null; // null | "APPLY" | "IGNORE"
+let currentUser = null; // { role: "TEAM LEADER" | "PICKER" | "TAMU", username: string }
 
 // Helpers
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
+const upper = (s) => String(s ?? "").toUpperCase();
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 const parseNum = (v) => {
   if (typeof v === "number") return Number.isFinite(v) ? v : 0;
@@ -35,7 +37,7 @@ const addDays = (dateStr, days) => {
 };
 const toast = (msg) => {
   const el = $("#toast");
-  el.textContent = msg;
+  el.textContent = upper(msg);
   el.classList.add("show");
   clearTimeout(window.__t);
   window.__t = setTimeout(() => el.classList.remove("show"), 2600);
@@ -43,7 +45,103 @@ const toast = (msg) => {
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => (
   { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
 ));
-const balKey = (dest, uid) => `${dest}__${uid}`;
+const balKey = (dest, uid) => `${upper(dest)}__${uid}`;
+
+// Otomatis UPPERCASE saat mengetik kata
+document.addEventListener("input", (e) => {
+  const el = e.target;
+  if (!el || !el.matches("input, textarea")) return;
+  if (["date", "file", "password", "number"].includes(el.type)) return;
+  const start = el.selectionStart;
+  const end = el.selectionEnd;
+  const nextVal = upper(el.value);
+  if (el.value !== nextVal) {
+    el.value = nextVal;
+    if (typeof start === "number" && typeof end === "number") {
+      el.setSelectionRange(start, end);
+    }
+  }
+});
+
+// LOGIN & ROLE ACCESS CONTROL (TEAM LEADER, PICKER, TAMU)
+const loginDialog = $("#loginDialog");
+const SESSION_KEY = "wms_k1h_session";
+
+function updatePinVisibility() {
+  const role = $("#loginRole").value;
+  const needsPin = role !== "TAMU";
+  $("#pinFieldWrap").classList.toggle("hidden", !needsPin);
+  $("#loginPin").required = needsPin;
+}
+$("#loginRole").addEventListener("change", updatePinVisibility);
+
+function applyRolePermissions() {
+  const role = currentUser?.role || "TAMU";
+  const name = currentUser?.username || "GUEST";
+  $("#userInfo").textContent = `${role} · ${name}`;
+
+  const isTL = role === "TEAM LEADER";
+  const canPick = role === "TEAM LEADER" || role === "PICKER";
+
+  $$(".tl-only").forEach((el) => el.classList.toggle("hidden", !isTL));
+  $$(".pick-action-wrap").forEach((el) => el.classList.toggle("hidden", !canPick));
+  renderItems();
+  renderPlans();
+  renderPicking();
+}
+
+function openLoginModal() {
+  updatePinVisibility();
+  if (!loginDialog.open) loginDialog.showModal();
+}
+
+$("#loginForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const role = $("#loginRole").value;
+  const username = upper($("#loginName").value.trim()) || (role === "TAMU" ? "TAMU" : role);
+  const pin = String($("#loginPin").value || "").trim();
+
+  if (role !== "TAMU") {
+    const expectedPin = String(ROLE_PINS[role] || "");
+    if (expectedPin && pin !== expectedPin) {
+      return toast(`PIN SALAH UNTUK LEVEL ${role}`);
+    }
+  }
+
+  currentUser = { role, username };
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+  $("#loginPin").value = "";
+  loginDialog.close();
+  applyRolePermissions();
+  toast(`LOGIN SEBAGAI ${role} (${username})`);
+});
+
+$("#logoutBtn").addEventListener("click", () => {
+  sessionStorage.removeItem(SESSION_KEY);
+  currentUser = null;
+  openLoginModal();
+});
+
+// Cek sesi saat load
+(() => {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
+    if (saved && ["TEAM LEADER", "PICKER", "TAMU"].includes(saved.role)) {
+      currentUser = saved;
+      applyRolePermissions();
+      return;
+    }
+  } catch {}
+  openLoginModal();
+})();
+
+function requireRole(allowedRoles) {
+  if (!currentUser || !allowedRoles.includes(currentUser.role)) {
+    toast("AKSES DITOLAK SESUAI LEVEL LOGIN");
+    return false;
+  }
+  return true;
+}
 
 // Navigasi Tab
 $$(".tab").forEach((btn) => btn.addEventListener("click", () => switchView(btn.dataset.view)));
@@ -57,7 +155,7 @@ function switchView(view) {
 onValue(ref(db, ".info/connected"), (snap) => {
   const ok = snap.val() === true;
   $("#connectionDot").className = ok ? "online" : "offline";
-  $("#connectionText").textContent = ok ? "Online" : "Offline";
+  $("#connectionText").textContent = ok ? "ONLINE" : "OFFLINE";
 });
 
 // Realtime listeners
@@ -85,10 +183,10 @@ function renderDashboard() {
   const activeBalances = Object.entries(balances).filter(([, b]) => Math.abs(parseNum(b.net_balance)) > 0);
 
   $("#stats").innerHTML = `
-    <div class="stat-card"><div class="label">Total SKU Aktif</div><div class="val">${itemList.length}</div></div>
-    <div class="stat-card"><div class="label">Plan Belum Selesai</div><div class="val">${openPlans.length}</div></div>
-    <div class="stat-card"><div class="label">Reminder Jatuh Tempo</div><div class="val">${dueReminders.length}</div></div>
-    <div class="stat-card"><div class="label">Saldo Carry-Over / Lebih</div><div class="val">${activeBalances.length}</div></div>
+    <div class="stat-card"><div class="label">TOTAL SKU AKTIF</div><div class="val">${itemList.length}</div></div>
+    <div class="stat-card"><div class="label">PLAN BELUM SELESAI</div><div class="val">${openPlans.length}</div></div>
+    <div class="stat-card"><div class="label">REMINDER JATUH TEMPO</div><div class="val">${dueReminders.length}</div></div>
+    <div class="stat-card"><div class="label">SALDO CARRY-OVER / LEBIH</div><div class="val">${activeBalances.length}</div></div>
   `;
 
   $("#reminders").innerHTML = dueReminders.length
@@ -97,73 +195,77 @@ function renderDashboard() {
         return `<div class="pick-card priority">
           <div class="pick-top">
             <div>
-              <strong>${esc(p.work_no)}</strong> · ${esc(p.destination)}
-              <span class="badge info">${esc(it.area || "-")} ${esc(it.slot || "")}</span><br>
-              <span class="muted">${esc(it.material_no || p.item_uid)} — ${esc(it.nama_id || "")}</span>
+              <strong>${esc(upper(p.work_no))}</strong> · ${esc(upper(p.destination))}
+              <span class="badge info">${esc(upper(it.area || "-"))} ${esc(upper(it.slot || ""))}</span><br>
+              <span class="muted">${esc(upper(it.material_no || p.item_uid))} — ${esc(upper(it.nama_id || ""))}</span>
             </div>
-            <span class="badge warn">Kirim: ${esc(p.due_date)} (H-${Number(p.reminder_hari || 0)})</span>
+            <span class="badge warn">KIRIM: ${esc(p.due_date)} (H-${Number(p.reminder_hari || 0)})</span>
           </div>
-          <div class="muted">Plan: ${fmt(p.qty_plan)} · Aktual: ${fmt(p.qty_aktual)} · Sisa Kurang: <strong>${fmt(p.sisa_kurang)}</strong> ${esc(it.uom || "")}</div>
+          <div class="muted">PLAN: ${fmt(p.qty_plan)} · AKTUAL: ${fmt(p.qty_aktual)} · SISA KURANG: <strong>${fmt(p.sisa_kurang)}</strong> ${esc(upper(it.uom || ""))}</div>
         </div>`;
       }).join("")
-    : `<p class="muted">Tidak ada reminder jatuh tempo hari ini.</p>`;
+    : `<p class="muted">TIDAK ADA REMINDER JATUH TEMPO HARI INI.</p>`;
 
   $("#balanceList").innerHTML = activeBalances.length
-    ? `<table><thead><tr><th>Tujuan</th><th>Item</th><th>Saldo</th><th>Keterangan</th><th>Nota Terakhir</th></tr></thead><tbody>` +
+    ? `<table><thead><tr><th>TUJUAN</th><th>ITEM</th><th>SALDO</th><th>KETERANGAN</th><th>NOTA TERAKHIR</th></tr></thead><tbody>` +
       activeBalances.map(([key, b]) => {
         const [dest, uid] = key.split("__");
         const it = items[uid] || {};
         const nb = round2(b.net_balance);
         const cls = nb > 0 ? "warn" : "info";
-        const label = nb > 0 ? "Sisa Kurang (+)" : "Kredit Lebih (-)";
+        const label = nb > 0 ? "SISA KURANG (+)" : "KREDIT LEBIH (-)";
         return `<tr>
-          <td>${esc(dest)}</td>
-          <td>${esc(it.material_no || uid)} · ${esc(it.nama_id || "")}</td>
-          <td><strong>${fmt(Math.abs(nb))}</strong> ${esc(it.uom || "")}</td>
+          <td>${esc(upper(dest))}</td>
+          <td>${esc(upper(it.material_no || uid))} · ${esc(upper(it.nama_id || ""))}</td>
+          <td><strong>${fmt(Math.abs(nb))}</strong> ${esc(upper(it.uom || ""))}</td>
           <td><span class="badge ${cls}">${label}</span></td>
-          <td>${esc(b.ref_nota_terakhir || "-")}</td>
+          <td>${esc(upper(b.ref_nota_terakhir || "-"))}</td>
         </tr>`;
       }).join("") + `</tbody></table>`
-    : `<p class="muted">Tidak ada saldo carry-over atau kredit kelebihan kirim yang menggantung.</p>`;
+    : `<p class="muted">TIDAK ADA SALDO CARRY-OVER ATAU KREDIT KELEBIHAN KIRIM YANG MENGGANTUNG.</p>`;
 }
 
 // 2. MASTER BARANG (CRUD)
 ["#itemSearch", "#areaFilter"].forEach((s) => $(s).addEventListener("input", renderItems));
 
 function renderItems() {
-  const q = $("#itemSearch").value.trim().toLowerCase();
-  const area = $("#areaFilter").value;
+  const q = upper($("#itemSearch").value.trim());
+  const area = upper($("#areaFilter").value);
+  const isTL = currentUser?.role === "TEAM LEADER";
 
   const list = Object.entries(items).filter(([uid, it]) => {
-    if (area && it.area !== area) return false;
+    if (area && upper(it.area) !== area) return false;
     if (!q) return true;
-    const hay = [uid, it.material_no, it.nama_id, it.nama_cn, it.slot, ...(it.aliases || [])].join(" ").toLowerCase();
+    const hay = [uid, it.material_no, it.nama_id, it.nama_cn, it.slot, ...(it.aliases || [])]
+      .join(" ")
+      .toUpperCase();
     return hay.includes(q);
-  }).sort((a, b) => String(a[1].area).localeCompare(String(b[1].area)) || String(a[1].slot).localeCompare(String(b[1].slot)));
+  }).sort((a, b) => String(a[1].area || "").localeCompare(String(b[1].area || "")) || String(a[1].slot || "").localeCompare(String(b[1].slot || "")));
 
   $("#itemGrid").innerHTML = list.length ? list.map(([uid, it]) => {
     return `<article class="item-card">
-      ${it.foto_url ? `<img src="${esc(it.foto_url)}" alt="${esc(it.nama_id)}">` : `<img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='145'><rect width='100%' height='100%' fill='%23e7ece8'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%235b6d67' font-size='14'>Tanpa Foto</text></svg>" alt="Tanpa foto">`}
+      ${it.foto_url ? `<img src="${esc(it.foto_url)}" alt="${esc(upper(it.nama_id))}">` : `<img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='145'><rect width='100%' height='100%' fill='%23e7ece8'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%235b6d67' font-size='14'>TANPA FOTO</text></svg>" alt="Tanpa foto">`}
       <div class="item-body">
-        <div class="item-title">${esc(it.nama_id)}</div>
-        <div class="item-sub">${esc(it.material_no)} ${it.nama_cn ? `· ${esc(it.nama_cn)}` : ""}</div>
-        <div class="item-sub"><span class="badge info">Area ${esc(it.area)}</span> ${it.slot ? `· ${esc(it.slot)}` : ""}</div>
-        ${(it.aliases && it.aliases.length) ? `<div class="item-sub">Alias: ${esc(it.aliases.join("; "))}</div>` : ""}
-        <div class="item-stock">${fmt(it.stok)} <span class="muted">${esc(it.uom)}</span></div>
+        <div class="item-title">${esc(upper(it.nama_id))}</div>
+        <div class="item-sub">${esc(upper(it.material_no))} ${it.nama_cn ? `· ${esc(upper(it.nama_cn))}` : ""}</div>
+        <div class="item-sub"><span class="badge info">AREA ${esc(upper(it.area))}</span> ${it.slot ? `· ${esc(upper(it.slot))}` : ""}</div>
+        ${(it.aliases && it.aliases.length) ? `<div class="item-sub">ALIAS: ${esc(it.aliases.map(upper).join("; "))}</div>` : ""}
+        <div class="item-stock">${fmt(it.stok)} <span class="muted">${esc(upper(it.uom))}</span></div>
       </div>
-      <div class="item-actions">
-        <button class="secondary small" type="button" onclick="window.__editItem('${uid}')">Edit</button>
-        <button class="danger small" type="button" onclick="window.__delItem('${uid}')">Hapus</button>
-      </div>
+      ${isTL ? `<div class="item-actions">
+        <button class="secondary small" type="button" onclick="window.__editItem('${uid}')">EDIT</button>
+        <button class="danger small" type="button" onclick="window.__delItem('${uid}')">HAPUS</button>
+      </div>` : ""}
     </article>`;
-  }).join("") : `<p class="muted">Belum ada barang yang cocok.</p>`;
+  }).join("") : `<p class="muted">BELUM ADA BARANG YANG COCOK.</p>`;
 }
 
 const itemDialog = $("#itemDialog");
 $("#addItemBtn").addEventListener("click", () => {
+  if (!requireRole(["TEAM LEADER"])) return;
   $("#itemForm").reset();
   $("#itemForm").uid.value = "";
-  $("#itemDialogTitle").textContent = "Tambah Barang";
+  $("#itemDialogTitle").textContent = "TAMBAH BARANG";
   $("#photoPreview").classList.add("hidden");
   stopCamera();
   itemDialog.showModal();
@@ -174,17 +276,18 @@ $("#addItemBtn").addEventListener("click", () => {
 }));
 
 window.__editItem = (uid) => {
+  if (!requireRole(["TEAM LEADER"])) return;
   const it = items[uid];
   if (!it) return;
   const f = $("#itemForm");
   f.uid.value = uid;
-  f.material_no.value = it.material_no || "";
-  f.nama_id.value = it.nama_id || "";
-  f.nama_cn.value = it.nama_cn || "";
-  f.aliases.value = (it.aliases || []).join("; ");
-  f.area.value = it.area || "K1";
-  f.slot.value = it.slot || "";
-  f.uom.value = it.uom || "";
+  f.material_no.value = upper(it.material_no || "");
+  f.nama_id.value = upper(it.nama_id || "");
+  f.nama_cn.value = upper(it.nama_cn || "");
+  f.aliases.value = (it.aliases || []).map(upper).join("; ");
+  f.area.value = upper(it.area || "K1");
+  f.slot.value = upper(it.slot || "");
+  f.uom.value = upper(it.uom || "");
   f.stok.value = it.stok ?? 0;
   f.foto_url.value = it.foto_url || "";
   if (it.foto_url) {
@@ -193,43 +296,45 @@ window.__editItem = (uid) => {
   } else {
     $("#photoPreview").classList.add("hidden");
   }
-  $("#itemDialogTitle").textContent = "Edit Barang";
+  $("#itemDialogTitle").textContent = "EDIT BARANG";
   stopCamera();
   itemDialog.showModal();
 };
 
 window.__delItem = async (uid) => {
+  if (!requireRole(["TEAM LEADER"])) return;
   const it = items[uid];
   if (!it) return;
   const activePlans = Object.values(plans).some((p) => p.item_uid === uid && p.status !== "SELESAI");
   const msg = activePlans
-    ? `Barang "${it.nama_id}" masih memiliki Supply Plan aktif. Tetap hapus?`
-    : `Hapus barang "${it.nama_id}" (${it.material_no})?`;
+    ? `BARANG "${upper(it.nama_id)}" MASIH MEMILIKI SUPPLY PLAN AKTIF. TETAP HAPUS?`
+    : `HAPUS BARANG "${upper(it.nama_id)}" (${upper(it.material_no)})?`;
   if (!confirm(msg)) return;
   await remove(ref(db, `items/${uid}`));
-  toast("Barang dihapus");
+  toast("BARANG DIHAPUS");
 };
 
 $("#itemForm").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (!requireRole(["TEAM LEADER"])) return;
   const f = e.target;
   const uid = f.uid.value || `item_${Date.now()}`;
   const old = items[uid];
-  const newMatNo = f.material_no.value.trim();
+  const newMatNo = upper(f.material_no.value.trim());
   const aliasSet = new Set(
-    f.aliases.value.split(/[;,]/).map((s) => s.trim()).filter(Boolean)
+    f.aliases.value.split(/[;,]/).map((s) => upper(s.trim())).filter(Boolean)
   );
-  if (old && old.material_no && old.material_no !== newMatNo) {
-    aliasSet.add(old.material_no);
+  if (old && old.material_no && upper(old.material_no) !== newMatNo) {
+    aliasSet.add(upper(old.material_no));
   }
   const payload = {
     material_no: newMatNo,
     aliases: Array.from(aliasSet),
-    nama_id: f.nama_id.value.trim(),
-    nama_cn: f.nama_cn.value.trim(),
-    area: f.area.value,
-    slot: f.slot.value.trim(),
-    uom: f.uom.value.trim(),
+    nama_id: upper(f.nama_id.value.trim()),
+    nama_cn: upper(f.nama_cn.value.trim()),
+    area: upper(f.area.value),
+    slot: upper(f.slot.value.trim()),
+    uom: upper(f.uom.value.trim()),
     stok: round2(parseNum(f.stok.value)),
     foto_url: f.foto_url.value.trim(),
     updated_at: Date.now()
@@ -237,11 +342,12 @@ $("#itemForm").addEventListener("submit", async (e) => {
   await set(ref(db, `items/${uid}`), payload);
   stopCamera();
   itemDialog.close();
-  toast(old ? "Barang diperbarui" : "Barang ditambahkan");
+  toast(old ? "BARANG DIPERBARUI" : "BARANG DITAMBAHKAN");
 });
 
 // 3. KAMERA, KOMPRESI CANVAS & CLOUDINARY
 $("#cameraStart").addEventListener("click", async () => {
+  if (!requireRole(["TEAM LEADER"])) return;
   try {
     cameraStream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: "environment" },
@@ -251,7 +357,7 @@ $("#cameraStart").addEventListener("click", async () => {
     v.srcObject = cameraStream;
     v.classList.add("active");
   } catch {
-    toast("Kamera langsung tidak tersedia, gunakan tombol pilih file.");
+    toast("KAMERA LANGSUNG TIDAK TERSEDIA, GUNAKAN PILIH FILE.");
   }
 });
 
@@ -276,13 +382,15 @@ function compressAndUpload(sourceEl, w, h) {
 }
 
 $("#cameraCapture").addEventListener("click", () => {
+  if (!requireRole(["TEAM LEADER"])) return;
   const v = $("#cameraVideo");
-  if (!cameraStream) return toast("Buka kamera terlebih dahulu");
+  if (!cameraStream) return toast("BUKA KAMERA TERLEBIH DAHULU");
   compressAndUpload(v, v.videoWidth, v.videoHeight);
   stopCamera();
 });
 
 $("#photoFile").addEventListener("change", (e) => {
+  if (!requireRole(["TEAM LEADER"])) return;
   const file = e.target.files[0];
   if (!file) return;
   const img = new Image();
@@ -295,10 +403,10 @@ $("#photoFile").addEventListener("change", (e) => {
 
 async function uploadToCloudinary(blob) {
   if (!CLOUDINARY_CONFIG.cloudName || CLOUDINARY_CONFIG.cloudName.startsWith("ISI_")) {
-    toast("Isi konfigurasi Cloudinary di firebase-config.js terlebih dahulu");
+    toast("ISI KONFIGURASI CLOUDINARY DI FIREBASE-CONFIG.JS DULU");
     return;
   }
-  toast("Mengompres & mengunggah foto…");
+  toast("MENGOMPRES & MENGUNGGAH FOTO…");
   const fd = new FormData();
   fd.append("file", blob, "item.jpg");
   fd.append("upload_preset", CLOUDINARY_CONFIG.uploadPreset);
@@ -312,64 +420,74 @@ async function uploadToCloudinary(blob) {
       $("#photoUrl").value = data.secure_url;
       $("#photoPreview").src = data.secure_url;
       $("#photoPreview").classList.remove("hidden");
-      toast("Foto tersimpan di Cloudinary");
+      toast("FOTO TERSIMPAN DI CLOUDINARY");
     } else {
-      toast("Upload ke Cloudinary gagal");
+      toast("UPLOAD KE CLOUDINARY GAGAL");
     }
   } catch {
-    toast("Gagal terhubung ke Cloudinary");
+    toast("GAGAL TERHUBUNG KE CLOUDINARY");
   }
 }
 
 // 4. IMPORT / EXPORT EXCEL (SheetJS)
 $("#templateBtn").addEventListener("click", () => {
+  if (!requireRole(["TEAM LEADER"])) return;
   const sample = [{
-    item_uid: "",
-    material_no: "NKG0600236",
-    aliases: "",
-    nama_id: "3M Scotch Removable Tape",
-    nama_cn: "3M无痕胶带",
-    area: "H",
-    slot: "H-TAPE-01",
-    uom: "ROLL",
-    stok: 66.39,
-    foto_url: ""
+    ITEM_UID: "",
+    MATERIAL_NO: "NKG0600236",
+    ALIASES: "",
+    NAMA_ID: "3M SCOTCH REMOVABLE TAPE",
+    NAMA_CN: "3M无痕胶带",
+    AREA: "H",
+    SLOT: "H-TAPE-01",
+    UOM: "ROLL",
+    STOK: 66.39,
+    FOTO_URL: ""
   }];
   const ws = XLSX.utils.json_to_sheet(sample);
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Template_Barang");
-  XLSX.writeFile(wb, "Template_Master_Barang_WMS.xlsx");
+  XLSX.utils.book_append_sheet(wb, ws, "TEMPLATE_BARANG");
+  XLSX.writeFile(wb, "TEMPLATE_MASTER_BARANG_WMS.XLSX");
 });
 
 $("#exportItemsBtn").addEventListener("click", () => {
+  if (!requireRole(["TEAM LEADER"])) return;
   const rows = Object.entries(items).map(([uid, it]) => ({
-    item_uid: uid,
-    material_no: it.material_no,
-    aliases: (it.aliases || []).join("; "),
-    nama_id: it.nama_id,
-    nama_cn: it.nama_cn,
-    area: it.area,
-    slot: it.slot,
-    uom: it.uom,
-    stok: it.stok,
-    foto_url: it.foto_url
+    ITEM_UID: uid,
+    MATERIAL_NO: upper(it.material_no),
+    ALIASES: (it.aliases || []).map(upper).join("; "),
+    NAMA_ID: upper(it.nama_id),
+    NAMA_CN: upper(it.nama_cn),
+    AREA: upper(it.area),
+    SLOT: upper(it.slot),
+    UOM: upper(it.uom),
+    STOK: it.stok,
+    FOTO_URL: it.foto_url || ""
   }));
   const ws = XLSX.utils.json_to_sheet(rows);
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Master_Barang");
-  XLSX.writeFile(wb, `Master_Barang_WMS_${todayStr()}.xlsx`);
+  XLSX.utils.book_append_sheet(wb, ws, "MASTER_BARANG");
+  XLSX.writeFile(wb, `MASTER_BARANG_WMS_${todayStr()}.XLSX`);
 });
 
 $("#exportPlansBtn").addEventListener("click", () => {
+  if (!requireRole(["TEAM LEADER"])) return;
   const pRows = Object.entries(plans).map(([id, p]) => ({ id, ...p }));
   const bRows = Object.entries(balances).map(([key, b]) => ({ key, ...b }));
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(pRows), "Supply_Plans");
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(bRows), "Balances");
-  XLSX.writeFile(wb, `Supply_Plan_WMS_${todayStr()}.xlsx`);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(pRows), "SUPPLY_PLANS");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(bRows), "BALANCES");
+  XLSX.writeFile(wb, `SUPPLY_PLAN_WMS_${todayStr()}.XLSX`);
 });
 
+function pickField(rowObj, keyName) {
+  const target = upper(keyName);
+  const foundKey = Object.keys(rowObj).find((k) => upper(k.trim()) === target);
+  return foundKey ? rowObj[foundKey] : "";
+}
+
 $("#importFile").addEventListener("change", (e) => {
+  if (!requireRole(["TEAM LEADER"])) return;
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
@@ -377,33 +495,34 @@ $("#importFile").addEventListener("change", (e) => {
     const wb = XLSX.read(new Uint8Array(ev.target.result), { type: "array" });
     const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
     pendingImportRows = raw.map((r, idx) => {
-      const mat = String(r.material_no || "").trim();
-      const nama = String(r.nama_id || "").trim();
-      const area = String(r.area || "K1").trim().toUpperCase();
-      const uom = String(r.uom || "PCS").trim();
+      const rawUid = String(pickField(r, "item_uid") || "").trim();
+      const mat = upper(String(pickField(r, "material_no") || "").trim());
+      const nama = upper(String(pickField(r, "nama_id") || "").trim());
+      const areaRaw = upper(String(pickField(r, "area") || "K1").trim());
+      const uom = upper(String(pickField(r, "uom") || "PCS").trim());
       const valid = Boolean(mat && nama);
-      const existingUid = r.item_uid && items[r.item_uid]
-        ? r.item_uid
-        : Object.keys(items).find((u) => items[u].material_no === mat);
+      const existingUid = rawUid && items[rawUid]
+        ? rawUid
+        : Object.keys(items).find((u) => upper(items[u].material_no) === mat);
       return {
         row: idx + 2,
         valid,
         action: existingUid ? "UPDATE" : "BARU",
         uid: existingUid || `item_${Date.now()}_${idx}`,
         material_no: mat,
-        aliases: String(r.aliases || "").split(/[;,]/).map((s) => s.trim()).filter(Boolean),
+        aliases: String(pickField(r, "aliases") || "").split(/[;,]/).map((s) => upper(s.trim())).filter(Boolean),
         nama_id: nama,
-        nama_cn: String(r.nama_cn || "").trim(),
-        area: area === "H" ? "H" : "K1",
-        slot: String(r.slot || "").trim(),
+        nama_cn: upper(String(pickField(r, "nama_cn") || "").trim()),
+        area: areaRaw === "H" ? "H" : "K1",
+        slot: upper(String(pickField(r, "slot") || "").trim()),
         uom,
-        stok: round2(parseNum(r.stok)),
-        foto_url: String(r.foto_url || "").trim()
+        stok: round2(parseNum(pickField(r, "stok"))),
+        foto_url: String(pickField(r, "foto_url") || "").trim()
       };
     });
     const validCount = pendingImportRows.filter((r) => r.valid).length;
-    $("#importSummary").textContent = `Total ${pendingImportRows.length} baris dibaca (${validCount} valid).`;
-    $("#importPreview").innerHTML = `<table><thead><tr><th>Baris</th><th>Status</th><th>Material No</th><th>Nama ID</th><th>Area</th><th>Stok</th><th>UoM</th></tr></thead><tbody>` +
+    $("#importSummary").textContent = `TOTAL ${pendingImportRows.length} BARIS DIBACA (${validCount} VALID).`;
+    $("#importPreview").innerHTML = `<table><thead><tr><th>BARIS</th><th>STATUS</th><th>MATERIAL NO</th><th>NAMA ID</th><th>AREA</th><th>STOK</th><th>UOM</th></tr></thead><tbody>` +
       pendingImportRows.slice(0, 50).map((r) => `<tr>
         <td>${r.row}</td>
         <td><span class="badge ${r.valid ? "ok" : "danger"}">${r.valid ? r.action : "INVALID"}</span></td>
@@ -422,8 +541,9 @@ $("#importFile").addEventListener("change", (e) => {
 ["#closeImport", "#cancelImport"].forEach((s) => $(s).addEventListener("click", () => $("#importDialog").close()));
 
 $("#confirmImport").addEventListener("click", async () => {
+  if (!requireRole(["TEAM LEADER"])) return;
   const valid = pendingImportRows.filter((r) => r.valid);
-  if (!valid.length) return toast("Tidak ada baris valid untuk diimport");
+  if (!valid.length) return toast("TIDAK ADA BARIS VALID UNTUK DIIMPORT");
   const updates = {};
   valid.forEach((r) => {
     updates[`items/${r.uid}`] = {
@@ -441,7 +561,7 @@ $("#confirmImport").addEventListener("click", async () => {
   });
   await update(ref(db), updates);
   $("#importDialog").close();
-  toast(`${valid.length} barang berhasil diimport`);
+  toast(`${valid.length} BARANG BERHASIL DIIMPORT`);
 });
 
 // 5. SUPPLY PLAN & SALDO KURANG / KREDIT LEBIH
@@ -463,9 +583,9 @@ function getReminderDays() {
 function renderPlanItemOptions() {
   const sel = $("#planItem");
   const cur = sel.value;
-  sel.innerHTML = `<option value="">-- Pilih barang --</option>` +
+  sel.innerHTML = `<option value="">-- PILIH BARANG --</option>` +
     Object.entries(items).map(([uid, it]) =>
-      `<option value="${uid}">${esc(it.area)} · ${esc(it.material_no)} · ${esc(it.nama_id)} (Stok: ${fmt(it.stok)} ${esc(it.uom)})</option>`
+      `<option value="${uid}">${esc(upper(it.area))} · ${esc(upper(it.material_no))} · ${esc(upper(it.nama_id))} (STOK: ${fmt(it.stok)} ${esc(upper(it.uom))})</option>`
     ).join("");
   if (cur && items[cur]) sel.value = cur;
 }
@@ -474,7 +594,7 @@ pf.destination.addEventListener("change", updateBalanceBanner);
 pf.item_uid.addEventListener("change", updateBalanceBanner);
 
 function updateBalanceBanner() {
-  const dest = pf.destination.value;
+  const dest = upper(pf.destination.value);
   const uid = pf.item_uid.value;
   const banner = $("#balanceBanner");
   balanceAction = null;
@@ -482,33 +602,34 @@ function updateBalanceBanner() {
   const bal = balances[balKey(dest, uid)];
   if (!bal || round2(bal.net_balance) === 0) return banner.classList.add("hidden");
   const nb = round2(bal.net_balance);
-  const uom = items[uid]?.uom || "";
+  const uom = upper(items[uid]?.uom || "");
   banner.classList.remove("hidden");
   banner.classList.toggle("credit", nb < 0);
   banner.innerHTML = nb > 0
-    ? `<span><strong>Sisa Kurang (+${fmt(nb)} ${esc(uom)})</strong> dari Nota <strong>${esc(bal.ref_nota_terakhir)}</strong>.</span>
-       <button type="button" class="secondary small" id="applyBalBtn">Gabungkan (+)</button>
-       <button type="button" class="secondary small" id="ignoreBalBtn">Abaikan</button>`
-    : `<span><strong>Kredit Kelebihan Kirim (-${fmt(Math.abs(nb))} ${esc(uom)})</strong> dari Nota <strong>${esc(bal.ref_nota_terakhir)}</strong>.</span>
-       <button type="button" class="secondary small" id="applyBalBtn">Potong Kebutuhan Baru</button>
-       <button type="button" class="secondary small" id="ignoreBalBtn">Abaikan (Buffer)</button>`;
+    ? `<span><strong>SISA KURANG (+${fmt(nb)} ${esc(uom)})</strong> DARI NOTA <strong>${esc(upper(bal.ref_nota_terakhir))}</strong>.</span>
+       <button type="button" class="secondary small" id="applyBalBtn">GABUNGKAN (+)</button>
+       <button type="button" class="secondary small" id="ignoreBalBtn">ABAIKAN</button>`
+    : `<span><strong>KREDIT KELEBIHAN KIRIM (-${fmt(Math.abs(nb))} ${esc(uom)})</strong> DARI NOTA <strong>${esc(upper(bal.ref_nota_terakhir))}</strong>.</span>
+       <button type="button" class="secondary small" id="applyBalBtn">POTONG KEBUTUHAN BARU</button>
+       <button type="button" class="secondary small" id="ignoreBalBtn">ABAIKAN (BUFFER)</button>`;
   $("#applyBalBtn").onclick = () => {
     balanceAction = "APPLY";
-    toast("Saldo akan digabungkan / dipotong saat simpan plan");
+    toast("SALDO AKAN DIGABUNGKAN / DIPOTONG SAAT SIMPAN PLAN");
   };
   $("#ignoreBalBtn").onclick = () => {
     balanceAction = "IGNORE";
-    toast("Saldo akan diabaikan & ditutup saat simpan plan");
+    toast("SALDO AKAN DIABAIKAN & DITUTUP SAAT SIMPAN PLAN");
   };
 }
 
 pf.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const dest = pf.destination.value;
+  if (!requireRole(["TEAM LEADER"])) return;
+  const dest = upper(pf.destination.value);
   const uid = pf.item_uid.value;
-  if (!uid) return toast("Pilih barang terlebih dahulu");
+  if (!uid) return toast("PILIH BARANG TERLEBIH DAHULU");
   let qtyPlan = round2(parseNum(pf.qty_plan.value));
-  if (qtyPlan <= 0) return toast("Qty Plan harus lebih dari 0");
+  if (qtyPlan <= 0) return toast("QTY PLAN HARUS LEBIH DARI 0");
 
   const bKey = balKey(dest, uid);
   const bal = balances[bKey];
@@ -523,7 +644,7 @@ pf.addEventListener("submit", async (e) => {
 
   const planId = `plan_${Date.now()}`;
   updates[`supply_plans/${planId}`] = {
-    work_no: pf.work_no.value.trim(),
+    work_no: upper(pf.work_no.value.trim()),
     input_date: pf.input_date.value,
     due_date: pf.due_date.value,
     reminder_hari: getReminderDays(),
@@ -534,7 +655,8 @@ pf.addEventListener("submit", async (e) => {
     sisa_kurang: qtyPlan,
     lebih_kirim: 0,
     status: qtyPlan === 0 ? "SELESAI" : "OPEN",
-    note: pf.note.value.trim(),
+    note: upper(pf.note.value.trim()),
+    created_by: currentUser.username,
     created_at: Date.now()
   };
 
@@ -544,40 +666,43 @@ pf.addEventListener("submit", async (e) => {
   pf.note.value = "";
   balanceAction = null;
   updateBalanceBanner();
-  toast("Supply Plan tersimpan");
+  toast("SUPPLY PLAN TERSIMPAN");
 });
 
 function renderPlans() {
+  const isTL = currentUser?.role === "TEAM LEADER";
   const rows = Object.entries(plans).sort((a, b) => (b[1].created_at || 0) - (a[1].created_at || 0));
   $("#planList").innerHTML = rows.length
-    ? `<table><thead><tr><th>Nota</th><th>Kirim</th><th>Tujuan</th><th>Item</th><th>Plan</th><th>Aktual</th><th>Sisa Kurang</th><th>Lebih Kirim</th><th>Status</th><th></th></tr></thead><tbody>` +
+    ? `<table><thead><tr><th>NOTA</th><th>KIRIM</th><th>TUJUAN</th><th>ITEM</th><th>PLAN</th><th>AKTUAL</th><th>SISA KURANG</th><th>LEBIH KIRIM</th><th>STATUS</th><th></th></tr></thead><tbody>` +
       rows.map(([id, p]) => {
         const it = items[p.item_uid] || {};
         const cls = p.status === "SELESAI" ? "ok" : p.status === "PARTIAL" ? "warn" : "info";
         return `<tr>
-          <td><strong>${esc(p.work_no)}</strong></td>
+          <td><strong>${esc(upper(p.work_no))}</strong></td>
           <td>${esc(p.due_date)}</td>
-          <td>${esc(p.destination)}</td>
-          <td>${esc(it.material_no || p.item_uid)} · ${esc(it.nama_id || "")}</td>
+          <td>${esc(upper(p.destination))}</td>
+          <td>${esc(upper(it.material_no || p.item_uid))} · ${esc(upper(it.nama_id || ""))}</td>
           <td>${fmt(p.qty_plan)}</td>
           <td>${fmt(p.qty_aktual)}</td>
           <td>${fmt(p.sisa_kurang)}</td>
           <td>${fmt(p.lebih_kirim || 0)}</td>
-          <td><span class="badge ${cls}">${esc(p.status)}</span></td>
-          <td><button class="danger small" type="button" onclick="window.__delPlan('${id}')">Hapus</button></td>
+          <td><span class="badge ${cls}">${esc(upper(p.status))}</span></td>
+          <td>${isTL ? `<button class="danger small" type="button" onclick="window.__delPlan('${id}')">HAPUS</button>` : ""}</td>
         </tr>`;
       }).join("") + `</tbody></table>`
-    : `<p class="muted">Belum ada Supply Plan.</p>`;
+    : `<p class="muted">BELUM ADA SUPPLY PLAN.</p>`;
 }
 
 window.__delPlan = async (id) => {
-  if (!confirm("Hapus Supply Plan ini?")) return;
+  if (!requireRole(["TEAM LEADER"])) return;
+  if (!confirm("HAPUS SUPPLY PLAN INI?")) return;
   await remove(ref(db, `supply_plans/${id}`));
-  toast("Plan dihapus");
+  toast("PLAN DIHAPUS");
 };
 
 // 6. PICKING (K1 -> H) & AKTUAL KIRIM BEBAS
 function renderPicking() {
+  const canPick = currentUser?.role === "TEAM LEADER" || currentUser?.role === "PICKER";
   const open = Object.entries(plans).filter(([, p]) => p.status !== "SELESAI");
   open.sort((a, b) => {
     const ia = items[a[1].item_uid] || {};
@@ -591,32 +716,33 @@ function renderPicking() {
     return `<div class="pick-card">
       <div class="pick-top">
         <div>
-          <span class="badge info">${esc(it.area || "-")} ${esc(it.slot || "")}</span>
-          <strong>${esc(p.work_no)}</strong> → <strong>${esc(p.destination)}</strong>
-          <div>${esc(it.material_no || p.item_uid)} · ${esc(it.nama_id || "")}</div>
-          <div class="muted">Stok Gudang: ${fmt(it.stok)} ${esc(it.uom || "")} · Target Kirim: ${esc(p.due_date)} ${p.note ? `· "${esc(p.note)}"` : ""}</div>
+          <span class="badge info">${esc(upper(it.area || "-"))} ${esc(upper(it.slot || ""))}</span>
+          <strong>${esc(upper(p.work_no))}</strong> → <strong>${esc(upper(p.destination))}</strong>
+          <div>${esc(upper(it.material_no || p.item_uid))} · ${esc(upper(it.nama_id || ""))}</div>
+          <div class="muted">STOK GUDANG: ${fmt(it.stok)} ${esc(upper(it.uom || ""))} · TARGET KIRIM: ${esc(p.due_date)} ${p.note ? `· "${esc(upper(p.note))}"` : ""}</div>
         </div>
-        <span class="badge ${p.status === "PARTIAL" ? "warn" : "info"}">${esc(p.status)}</span>
+        <span class="badge ${p.status === "PARTIAL" ? "warn" : "info"}">${esc(upper(p.status))}</span>
       </div>
-      <div class="muted">Plan: <strong>${fmt(p.qty_plan)}</strong> · Terkirim: <strong>${fmt(p.qty_aktual)}</strong> · Sisa Kurang: <strong>${fmt(p.sisa_kurang)}</strong> ${esc(it.uom || "")}</div>
-      <div class="pick-row">
-        <input id="pickQty_${id}" inputmode="decimal" placeholder="Qty aktual" value="${round2(p.sisa_kurang)}">
-        <input id="pickNote_${id}" placeholder="Catatan kirim / alasan kurang/lebih" style="flex:1;min-width:150px">
-        <button class="primary small" type="button" onclick="window.__submitPick('${id}')">Simpan Aktual</button>
-      </div>
+      <div class="muted">PLAN: <strong>${fmt(p.qty_plan)}</strong> · TERKIRIM: <strong>${fmt(p.qty_aktual)}</strong> · SISA KURANG: <strong>${fmt(p.sisa_kurang)}</strong> ${esc(upper(it.uom || ""))}</div>
+      ${canPick ? `<div class="pick-row pick-action-wrap">
+        <input id="pickQty_${id}" inputmode="decimal" placeholder="QTY AKTUAL" value="${round2(p.sisa_kurang)}">
+        <input id="pickNote_${id}" placeholder="CATATAN KIRIM / ALASAN KURANG/LEBIH" style="flex:1;min-width:150px">
+        <button class="primary small" type="button" onclick="window.__submitPick('${id}')">SIMPAN AKTUAL</button>
+      </div>` : `<div class="muted">MODE PANTAU (LEVEL TAMU) — INPUT AKTUAL DIKUNCI.</div>`}
     </div>`;
-  }).join("") : `<p class="muted">Semua picking sudah berstatus SELESAI.</p>`;
+  }).join("") : `<p class="muted">SEMUA PICKING SUDAH BERSTATUS SELESAI.</p>`;
 }
 
 window.__submitPick = async (planId) => {
+  if (!requireRole(["TEAM LEADER", "PICKER"])) return;
   const p = plans[planId];
   if (!p) return;
   const it = items[p.item_uid];
-  if (!it) return toast("Item tidak ditemukan");
+  if (!it) return toast("ITEM TIDAK DITEMUKAN");
 
   const addQty = round2(parseNum($(`#pickQty_${planId}`).value));
-  const note = $(`#pickNote_${planId}`).value.trim();
-  if (addQty <= 0) return toast("Masukkan Qty Aktual lebih dari 0");
+  const note = upper($(`#pickNote_${planId}`).value.trim());
+  if (addQty <= 0) return toast("MASUKKAN QTY AKTUAL LEBIH DARI 0");
 
   const newTotalAktual = round2(parseNum(p.qty_aktual) + addQty);
   const sisaKurang = Math.max(0, round2(parseNum(p.qty_plan) - newTotalAktual));
@@ -624,8 +750,8 @@ window.__submitPick = async (planId) => {
 
   if (lebihKirim > 0) {
     const ok = confirm(
-      `Aktual total (${fmt(newTotalAktual)}) melebihi Qty Plan (${fmt(p.qty_plan)}) sebesar +${fmt(lebihKirim)} ${it.uom || ""}.\n` +
-      `Rencana ini akan ditandai SELESAI dan kelebihannya dicatat sebagai kredit untuk Nota Kerja berikutnya. Lanjutkan?`
+      `AKTUAL TOTAL (${fmt(newTotalAktual)}) MELEBIHI QTY PLAN (${fmt(p.qty_plan)}) SEBESAR +${fmt(lebihKirim)} ${upper(it.uom || "")}.\n` +
+      `RENCANA INI AKAN DITANDAI SELESAI DAN KELEBIHANNYA DICATAT SEBAGAI KREDIT UNTUK NOTA KERJA BERIKUTNYA. LANJUTKAN?`
     );
     if (!ok) return;
   }
@@ -648,39 +774,41 @@ window.__submitPick = async (planId) => {
   updates[`balances/${bKey}`] = netBalance === 0 ? null : {
     net_balance: netBalance,
     tipe: netBalance > 0 ? "KURANG" : "LEBIH",
-    ref_nota_terakhir: p.work_no,
+    ref_nota_terakhir: upper(p.work_no),
     updated_at: Date.now()
   };
   updates[`transactions/${txId}`] = {
     timestamp: Date.now(),
-    work_no: p.work_no,
+    work_no: upper(p.work_no),
     plan_id: planId,
-    destination: p.destination,
+    destination: upper(p.destination),
     item_uid: p.item_uid,
-    material_no: it.material_no,
+    material_no: upper(it.material_no),
     qty: addQty,
-    uom: it.uom,
+    uom: upper(it.uom),
     status_after: newStatus,
-    note
+    note,
+    operator: `${currentUser.role} · ${currentUser.username}`
   };
 
   await update(ref(db), updates);
-  toast(newStatus === "SELESAI" ? "Supply SELESAI" : `Tersimpan · Sisa kurang ${fmt(sisaKurang)}`);
+  toast(newStatus === "SELESAI" ? "SUPPLY SELESAI" : `TERSIMPAN · SISA KURANG ${fmt(sisaKurang)}`);
 };
 
 // 7. RIWAYAT TRANSAKSI
 function renderHistory() {
   const rows = Object.values(transactions).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
   $("#transactionList").innerHTML = rows.length
-    ? `<table><thead><tr><th>Waktu</th><th>Nota</th><th>Tujuan</th><th>Material</th><th>Qty Kirim</th><th>Status</th><th>Catatan</th></tr></thead><tbody>` +
+    ? `<table><thead><tr><th>WAKTU</th><th>NOTA</th><th>TUJUAN</th><th>MATERIAL</th><th>QTY KIRIM</th><th>STATUS</th><th>OPERATOR</th><th>CATATAN</th></tr></thead><tbody>` +
       rows.slice(0, 100).map((t) => `<tr>
-        <td>${new Date(t.timestamp).toLocaleString("id-ID")}</td>
-        <td>${esc(t.work_no)}</td>
-        <td>${esc(t.destination)}</td>
-        <td>${esc(t.material_no || t.item_uid)}</td>
-        <td><strong>${fmt(t.qty)}</strong> ${esc(t.uom || "")}</td>
-        <td>${esc(t.status_after || "-")}</td>
-        <td>${esc(t.note || "")}</td>
+        <td>${esc(upper(new Date(t.timestamp).toLocaleString("id-ID")))}</td>
+        <td>${esc(upper(t.work_no))}</td>
+        <td>${esc(upper(t.destination))}</td>
+        <td>${esc(upper(t.material_no || t.item_uid))}</td>
+        <td><strong>${fmt(t.qty)}</strong> ${esc(upper(t.uom || ""))}</td>
+        <td>${esc(upper(t.status_after || "-"))}</td>
+        <td>${esc(upper(t.operator || "-"))}</td>
+        <td>${esc(upper(t.note || ""))}</td>
       </tr>`).join("") + `</tbody></table>`
-    : `<p class="muted">Belum ada transaksi tercatat.</p>`;
+    : `<p class="muted">BELUM ADA TRANSAKSI TERCATAT.</p>`;
 }
