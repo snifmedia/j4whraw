@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/fireba
 import {
   getDatabase, ref, onValue, set, update, remove
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
-import { firebaseConfig, CLOUDINARY_CONFIG, ROLE_PINS } from "./firebase-config.js";
+import { firebaseConfig, CLOUDINARY_CONFIG, ROLE_EMAILS } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
@@ -63,17 +63,17 @@ document.addEventListener("input", (e) => {
   }
 });
 
-// LOGIN & ROLE ACCESS CONTROL (TEAM LEADER, PICKER, TAMU)
+// LOGIN VIA GOOGLE & ROLE ACCESS CONTROL (TEAM LEADER, PICKER, TAMU)
 const loginDialog = $("#loginDialog");
-const SESSION_KEY = "wms_k1h_session";
 
-function updatePinVisibility() {
-  const role = $("#loginRole").value;
-  const needsPin = role !== "TAMU";
-  $("#pinFieldWrap").classList.toggle("hidden", !needsPin);
-  $("#loginPin").required = needsPin;
+function detectRole(email) {
+  const e = String(email || "").trim().toLowerCase();
+  const tlList = (ROLE_EMAILS["TEAM LEADER"] || []).map((x) => x.toLowerCase());
+  const pkList = (ROLE_EMAILS["PICKER"] || []).map((x) => x.toLowerCase());
+  if (tlList.includes(e)) return "TEAM LEADER";
+  if (pkList.includes(e)) return "PICKER";
+  return "TAMU";
 }
-$("#loginRole").addEventListener("change", updatePinVisibility);
 
 function applyRolePermissions() {
   const role = currentUser?.role || "TAMU";
@@ -89,6 +89,57 @@ function applyRolePermissions() {
   renderPlans();
   renderPicking();
 }
+
+function openLoginModal() {
+  if (!loginDialog.open) loginDialog.showModal();
+}
+
+$("#googleLoginBtn").addEventListener("click", async () => {
+  try {
+    const res = await signInWithPopup(auth, provider);
+    const user = res.user;
+    const role = detectRole(user.email);
+    currentUser = {
+      role,
+      username: upper(user.displayName || user.email.split("@")[0]),
+      email: user.email
+    };
+    loginDialog.close();
+    applyRolePermissions();
+    toast(`LOGIN SEBAGAI ${role} (${currentUser.username})`);
+  } catch (err) {
+    toast("LOGIN GOOGLE DIBATALKAN / GAGAL");
+  }
+});
+
+$("#guestLoginBtn").addEventListener("click", () => {
+  currentUser = { role: "TAMU", username: "TAMU", email: "" };
+  loginDialog.close();
+  applyRolePermissions();
+  toast("MASUK SEBAGAI TAMU (READ-ONLY)");
+});
+
+$("#logoutBtn").addEventListener("click", async () => {
+  try { await signOut(auth); } catch {}
+  currentUser = null;
+  openLoginModal();
+});
+
+// Pantau sesi login Google otomatis
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    const role = detectRole(user.email);
+    currentUser = {
+      role,
+      username: upper(user.displayName || user.email.split("@")[0]),
+      email: user.email
+    };
+    if (loginDialog.open) loginDialog.close();
+    applyRolePermissions();
+  } else if (!currentUser) {
+    openLoginModal();
+  }
+});
 
 function openLoginModal() {
   updatePinVisibility();
