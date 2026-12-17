@@ -507,9 +507,10 @@ $("#importFile").addEventListener("change", (e) => {
     });
     const validCount = pendingImportRows.filter((r) => r.valid).length;
     $("#importSummary").textContent = `TOTAL ${pendingImportRows.length} BARIS DIBACA (${validCount} VALID).`;
-    $("#importPreview").innerHTML = `<table><thead><tr><th>BARIS</th><th>STATUS</th><th>MATERIAL NO</th><th>NAMA ID</th><th>AREA</th><th>STOK</th><th>UOM</th></tr></thead><tbody>` +
+    $("#importPreview").innerHTML = `<table><thead><tr><th>BARIS</th><th>PHOTO</th><th>STATUS</th><th>MATERIAL NO</th><th>NAMA ID</th><th>AREA</th><th>STOK</th><th>UOM</th></tr></thead><tbody>` +
       pendingImportRows.slice(0, 50).map((r) => `<tr>
         <td>${r.row}</td>
+        <td>${itemPhoto(r, upper(r.nama_id || r.material_no || "Item photo"))}</td>
         <td><span class="badge ${r.valid ? "ok" : "danger"}">${r.valid ? r.action : "INVALID"}</span></td>
         <td>${esc(r.material_no)}</td>
         <td>${esc(r.nama_id)}</td>
@@ -787,6 +788,7 @@ window.__submitPick = async (planId) => {
     destination: upper(p.destination),
     item_uid: p.item_uid,
     material_no: upper(it.material_no),
+    foto_url: it.foto_url || "",
     qty: addQty,
     uom: upper(it.uom),
     status_after: newStatus,
@@ -807,7 +809,7 @@ function renderHistory() {
         <td>${esc(upper(new Date(t.timestamp).toLocaleString("id-ID")))}</td>
         <td>${esc(upper(t.work_no))}</td>
         <td>${esc(upper(t.destination))}</td>
-        <td class="item-cell">${itemPhoto(items[t.item_uid], upper(t.material_no || "Item photo"))}<span>${esc(upper(t.material_no || t.item_uid))}</span></td>
+        <td class="item-cell">${itemPhoto(items[t.item_uid] || { foto_url: t.foto_url }, upper(t.material_no || "Item photo"))}<span>${esc(upper(t.material_no || t.item_uid))}</span></td>
         <td><strong>${fmt(t.qty)}</strong> ${esc(upper(t.uom || ""))}</td>
         <td>${esc(upper(t.status_after || "-"))}</td>
         <td>${esc(upper(t.operator || "-"))}</td>
