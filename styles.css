@@ -24,3 +24,12 @@ dialog{border:1px solid var(--line);border-radius:8px;padding:0;width:min(720px,
 button:focus-visible,.tab:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #d66a2255;outline-offset:2px}
 @media(max-width:760px){main{padding:14px}.topbar{padding:16px}.tabs{padding:0 5px}.tab{padding:12px}.form-grid{grid-template-columns:1fr}.toolbar{flex-direction:column}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-overview{grid-template-columns:1fr}.overview-facts{grid-template-columns:repeat(3,minmax(0,1fr))}.feature-overview{grid-template-columns:42px minmax(0,1fr);padding:13px}.feature-icon{width:42px;height:42px}.overview-tag{grid-column:2;justify-self:start}}
 @media(max-width:460px){.stats{grid-template-columns:1fr}.overview-facts{grid-template-columns:1fr}.overview-facts div{flex-direction:row}.section-head{align-items:flex-start}}
+
+/* Planner cockpit and operational color coding */
+.planner-queue-panel{border-top-color:#d66a22}.planner-queue-panel th{background:#283740}.planner-queue-panel tbody tr:nth-child(4n+1){background:#fffaf4}.planner-queue-panel tbody tr:nth-child(4n+2){background:#f3f7f8}
+#view-plans .panel:last-child{border-top-color:#d66a22}#view-plans .panel:last-child th{background:#34434c}
+#view-picking .pick-card:nth-child(3n+1){border-left-color:#d66a22;background:linear-gradient(100deg,#fff8f1,#fff)}#view-picking .pick-card:nth-child(3n+2){border-left-color:#2e829d;background:linear-gradient(100deg,#f0f8fa,#fff)}#view-picking .pick-card:nth-child(3n){border-left-color:#6b8c56;background:linear-gradient(100deg,#f3f8f1,#fff)}
+#view-picking .pick-card .badge.info{background:#dcecf2;color:#205a72}#view-picking .pick-card .badge.warn{background:#fff0d4;color:#935c0b}
+#view-history .table-wrap th{background:#283740}#view-history tbody tr:nth-child(even){background:#f0f4f5}#view-history tbody tr:hover{background:#fff0e5}
+#view-history td:nth-child(5){font-weight:850;color:#b9571b}#view-history td:nth-child(6){font-weight:800}
+@media(max-width:700px){.planner-queue-panel{padding:12px}.planner-queue-panel .panel-head{align-items:flex-start}}
