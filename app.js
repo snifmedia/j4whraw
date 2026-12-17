@@ -221,6 +221,12 @@ function renderDashboard() {
       }).join("")
     : `<p class="muted">TIDAK ADA REMINDER JATUH TEMPO HARI INI.</p>`;
 
+  const plannerRows = Object.entries(plans).filter(([,p]) => p.status !== "SELESAI").sort((x,y) => String(x[1].due_date || "").localeCompare(String(y[1].due_date || ""))).slice(0,12);
+  $("#plannerQueue").innerHTML = plannerRows.length
+    ? `<table><thead><tr><th>Due Date</th><th>Work Order</th><th>ERP Code</th><th>Paikong / Versi / Tahap / Batch</th><th>Destination</th><th>Material</th><th>Plan</th><th>Actual</th><th>Remaining</th><th>Status</th></tr></thead><tbody>` +
+      plannerRows.map(([id,p]) => { const it=items[p.item_uid]||{}; const cls=p.status==="PARTIAL"?"warn":"info"; return `<tr><td><strong>${esc(p.due_date || "-")}</strong></td><td>${esc(upper(p.work_no))}</td><td>${esc(upper(p.erp_code || "-"))}</td><td>${esc(upper(p.plan_reference || "-"))}</td><td>${esc(upper(p.destination))}</td><td>${esc(upper(it.material_no || p.item_uid))}</td><td>${fmt(p.qty_plan)}</td><td>${fmt(p.qty_aktual)}</td><td><strong>${fmt(p.sisa_kurang)}</strong> ${esc(upper(it.uom || ""))}</td><td><span class="badge ${cls}">${esc(upper(p.status))}</span></td></tr>`; }).join("") + `</tbody></table>`
+    : `<p class="muted">Tidak ada workload aktif. Semua supply plan telah selesai.</p>`;
+
   $("#balanceList").innerHTML = activeBalances.length
     ? `<table><thead><tr><th>TUJUAN</th><th>ITEM</th><th>SALDO</th><th>KETERANGAN</th><th>NOTA TERAKHIR</th></tr></thead><tbody>` +
       activeBalances.map(([key, b]) => {
@@ -534,7 +540,7 @@ $("#importFile").addEventListener("change", (e) => {
         action: existingUid ? "UPDATE" : "BARU",
         uid: existingUid || `item_${Date.now()}_${idx}`,
         material_no: mat,
-        aliases: String(pickField(r, "aliases") || "").split(/[;,]/).map((s) => upper(s.trim())).filter(Boolean),
+        aliases: String(pickField(r, "nama_lain") || pickField(r, "aliases") || "").split(/[;,]/).map((s) => upper(s.trim())).filter(Boolean),
         nama_id: nama,
         category: upper(String(pickField(r, "category") || "").trim()),
         location: upper(String(pickField(r, "location") || pickField(r, "slot") || "").trim()),
