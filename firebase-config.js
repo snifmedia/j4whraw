@@ -12,3 +12,13 @@ export const CLOUDINARY_CONFIG = {
   cloudName: "dvq2zaomo",
   uploadPreset: "j4whraw"
 };
+// Whitelist email Google per level (tulis huruf kecil semua)
+export const ROLE_EMAILS = {
+  "TEAM LEADER": [
+    "manoramasnif@gmail.com"
+  ],
+  "PICKER": [
+    "aaltezzaofficial@gmail.com",
+    "picker2@gmail.com"
+  ]
+};
