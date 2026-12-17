@@ -333,6 +333,7 @@ th { background: #f8faf8; color: var(--muted); font-weight: 700; }
   flex-direction: column;
   gap: 8px;
 }
+.pick-card.priority { border-left: 4px solid var(--warn); }
 .pick-top {
   display: flex;
   justify-content: space-between;
