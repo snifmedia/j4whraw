@@ -63,38 +63,53 @@
   </nav>
 
   <main>
-    <!-- DASHBOARD -->
+    <!-- DASHBOARD / PLANNER ANALYTICS -->
     <section id="view-dashboard" class="view active">
-      <div class="section-head">
+      <div class="dashboard-heading">
         <div>
-          <div class="eyebrow">REAL-TIME OVERVIEW</div>
-          <h2>Operasional Gudang Hari Ini</h2>
+          <div class="eyebrow">PLANNER WORKSPACE · K1 / H</div>
+          <h2>Operations Overview</h2>
+          <p class="muted">Ringkasan rencana, kebutuhan material, prioritas pengiriman, dan performa pemenuhan.</p>
         </div>
-        <button class="primary tl-only" data-goto="plans">＋ Buat Supply Plan</button>
+        <div class="dashboard-actions"><span class="date-chip" id="dashboardDate">TODAY</span><button class="primary tl-only" data-goto="plans">＋ New Supply Plan</button></div>
       </div>
-
-      <div class="feature-overview dashboard-overview"><div class="overview-copy"><span class="overview-kicker">CONTROL CENTER · K1 / H</span><h3>Warehouse Operations at a Glance</h3><p>Pantau kesiapan material, rencana supply, prioritas pengiriman, dan saldo carry-over dalam satu pusat kendali.</p></div><div class="overview-facts"><div><b>01</b><span>Inventory visibility</span></div><div><b>02</b><span>Supply readiness</span></div><div><b>03</b><span>Movement tracking</span></div></div></div><div class="stats" id="stats"></div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <h3>Reminder &amp; Prioritas Picking</h3>
-          <span class="muted">Berdasarkan tanggal kirim &amp; pengingat H-X</span>
-        </div>
-        <div id="reminders" class="stack"></div>
+      <div class="dashboard-hero">
+        <div class="hero-copy"><span class="hero-kicker">PLANNING &amp; MATERIAL CONTROL</span><h3>Plan clearly.<br>Deliver on time.</h3><p>Gunakan dashboard ini untuk membaca beban kerja, mengidentifikasi plan berisiko, dan memantau realisasi supply dari K1 menuju area H / produksi.</p></div>
+        <div class="hero-summary" id="dashboardPulse"></div>
       </div>
-
-      <div class="panel planner-queue-panel">
-        <div class="panel-head"><h3>Planner Schedule &amp; Open Workload</h3><span class="muted">Rencana aktif diurutkan berdasarkan tanggal kirim</span></div>
+      <div class="stats planner-stats" id="stats"></div>
+      <div class="analytics-grid">
+        <article class="analytics-card analytics-wide">
+          <div class="analytics-title"><div><span class="eyebrow">FULFILLMENT PERFORMANCE</span><h3>Supply Plan Completion</h3></div><span class="analytics-period">ALL ACTIVE &amp; COMPLETED PLANS</span></div>
+          <div id="fulfillmentAnalytics"></div>
+        </article>
+        <article class="analytics-card">
+          <div class="analytics-title"><div><span class="eyebrow">WORKLOAD DISTRIBUTION</span><h3>Plan by Destination</h3></div></div>
+          <div id="destinationAnalytics" class="analytics-bars"></div>
+        </article>
+        <article class="analytics-card">
+          <div class="analytics-title"><div><span class="eyebrow">PLAN HEALTH</span><h3>Status Breakdown</h3></div></div>
+          <div id="statusAnalytics" class="status-breakdown"></div>
+        </article>
+        <article class="analytics-card analytics-wide">
+          <div class="analytics-title"><div><span class="eyebrow">DAILY MOVEMENT</span><h3>Transaction Activity · 7 Days</h3></div><span class="analytics-period">RECENT STOCK MOVEMENT</span></div>
+          <div id="activityAnalytics" class="activity-chart"></div>
+        </article>
+      </div>
+      <div class="dashboard-lower-grid">
+        <section class="analytics-card">
+          <div class="analytics-title"><div><span class="eyebrow">ACTION REQUIRED</span><h3>Priority &amp; Due Alerts</h3></div><button class="text-button" data-goto="picking">Open Picking →</button></div>
+          <div id="reminders" class="stack"></div>
+        </section>
+        <section class="analytics-card">
+          <div class="analytics-title"><div><span class="eyebrow">INVENTORY CONTROL</span><h3>Carry-over Balance</h3></div><button class="text-button" data-goto="plans">View Plans →</button></div>
+          <div id="balanceList" class="table-wrap"></div>
+        </section>
+      </div>
+      <section class="analytics-card planner-queue-panel">
+        <div class="analytics-title"><div><span class="eyebrow">PLANNER CONTROL BOARD</span><h3>Upcoming Workload</h3><p class="muted">Open plans diurutkan berdasarkan tanggal kebutuhan.</p></div><button class="text-button" data-goto="plans">Manage Supply Plans →</button></div>
         <div id="plannerQueue" class="table-wrap"></div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <h3>Saldo Carry-Over &amp; Kredit Kelebihan Kirim</h3>
-          <span class="muted">+ = Sisa Kurang · - = Kredit Lebih (Nota Berikutnya)</span>
-        </div>
-        <div id="balanceList" class="table-wrap"></div>
-      </div>
+      </section>
     </section>
 
     <!-- MASTER BARANG (CRUD + EXCEL + KAMERA CLOUDINARY) -->
