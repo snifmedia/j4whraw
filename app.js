@@ -185,65 +185,40 @@ function renderAll() {
 
 // 1. DASHBOARD
 function renderDashboard() {
-  const itemList = Object.values(items);
-  const planList = Object.values(plans);
-  const openPlans = planList.filter((p) => p.status !== "SELESAI");
-  const today = todayStr();
-  const dueReminders = openPlans.filter((p) => addDays(p.due_date, -Number(p.reminder_hari || 0)) <= today);
-  const activeBalances = Object.entries(balances).filter(([, b]) => Math.abs(parseNum(b.net_balance)) > 0);
-  const dueToday = openPlans.filter(p => p.due_date === today);
-  const totalOpenQty = round2(openPlans.reduce((sum,p)=>sum+Math.max(0,parseNum(p.sisa_kurang)),0));
-  const recentTx = Object.values(transactions).filter(t => new Date(t.timestamp || 0).toDateString() === new Date().toDateString()).length;
-
-  $("#stats").innerHTML = `
-    <div class="stat-card"><div class="label">ACTIVE MATERIAL / SKU</div><div class="val">${itemList.length}</div></div>
-    <div class="stat-card"><div class="label">OPEN SUPPLY PLANS</div><div class="val">${openPlans.length}</div></div>
-    <div class="stat-card"><div class="label">DUE / REMINDER ALERTS</div><div class="val">${dueReminders.length}</div></div>
-    <div class="stat-card"><div class="label">DUE TODAY</div><div class="val">${dueToday.length}</div></div>
-    <div class="stat-card"><div class="label">OPEN QTY TO FULFILL</div><div class="val">${fmt(totalOpenQty)}</div></div>
-    <div class="stat-card"><div class="label">TODAY TRANSACTIONS</div><div class="val">${recentTx}</div></div>
-  `;
-
-  $("#reminders").innerHTML = dueReminders.length
-    ? dueReminders.map((p) => {
-        const it = items[p.item_uid] || {};
-        return `<div class="pick-card priority">
-          <div class="pick-top">
-            <div>
-              <strong>${esc(upper(p.work_no))}</strong> · ${esc(upper(p.destination))}
-              <span class="badge info">${esc(upper(it.area || "-"))} ${esc(upper(it.slot || ""))}</span><br>
-              <span class="muted">${esc(upper(it.material_no || p.item_uid))} — ${esc(upper(it.nama_id || ""))}</span>
-            </div>
-            <span class="badge warn">KIRIM: ${esc(p.due_date)} (H-${Number(p.reminder_hari || 0)})</span>
-          </div>
-          <div class="muted">PLAN: ${fmt(p.qty_plan)} · AKTUAL: ${fmt(p.qty_aktual)} · SISA KURANG: <strong>${fmt(p.sisa_kurang)}</strong> ${esc(upper(it.uom || ""))}</div>
-        </div>`;
-      }).join("")
-    : `<p class="muted">TIDAK ADA REMINDER JATUH TEMPO HARI INI.</p>`;
-
-  const plannerRows = Object.entries(plans).filter(([,p]) => p.status !== "SELESAI").sort((x,y) => String(x[1].due_date || "").localeCompare(String(y[1].due_date || ""))).slice(0,12);
-  $("#plannerQueue").innerHTML = plannerRows.length
-    ? `<table><thead><tr><th>Due Date</th><th>Work Order</th><th>ERP Code</th><th>Paikong / Versi / Tahap / Batch</th><th>Destination</th><th>Material</th><th>Plan</th><th>Actual</th><th>Remaining</th><th>Status</th></tr></thead><tbody>` +
-      plannerRows.map(([id,p]) => { const it=items[p.item_uid]||{}; const cls=p.status==="PARTIAL"?"warn":"info"; return `<tr><td><strong>${esc(p.due_date || "-")}</strong></td><td>${esc(upper(p.work_no))}</td><td>${esc(upper(p.erp_code || "-"))}</td><td>${esc(upper(p.plan_reference || "-"))}</td><td>${esc(upper(p.destination))}</td><td>${esc(upper(it.material_no || p.item_uid))}</td><td>${fmt(p.qty_plan)}</td><td>${fmt(p.qty_aktual)}</td><td><strong>${fmt(p.sisa_kurang)}</strong> ${esc(upper(it.uom || ""))}</td><td><span class="badge ${cls}">${esc(upper(p.status))}</span></td></tr>`; }).join("") + `</tbody></table>`
-    : `<p class="muted">Tidak ada workload aktif. Semua supply plan telah selesai.</p>`;
-
-  $("#balanceList").innerHTML = activeBalances.length
-    ? `<table><thead><tr><th>TUJUAN</th><th>ITEM</th><th>SALDO</th><th>KETERANGAN</th><th>NOTA TERAKHIR</th></tr></thead><tbody>` +
-      activeBalances.map(([key, b]) => {
-        const [dest, uid] = key.split("__");
-        const it = items[uid] || {};
-        const nb = round2(b.net_balance);
-        const cls = nb > 0 ? "warn" : "info";
-        const label = nb > 0 ? "SISA KURANG (+)" : "KREDIT LEBIH (-)";
-        return `<tr>
-          <td>${esc(upper(dest))}</td>
-          <td>${esc(upper(it.material_no || uid))} · ${esc(upper(it.nama_id || ""))}</td>
-          <td><strong>${fmt(Math.abs(nb))}</strong> ${esc(upper(it.uom || ""))}</td>
-          <td><span class="badge ${cls}">${label}</span></td>
-          <td>${esc(upper(b.ref_nota_terakhir || "-"))}</td>
-        </tr>`;
-      }).join("") + `</tbody></table>`
-    : `<p class="muted">TIDAK ADA SALDO CARRY-OVER ATAU KREDIT KELEBIHAN KIRIM YANG MENGGANTUNG.</p>`;
+  const itemList=Object.values(items), entries=Object.entries(plans), all=entries.map(x=>x[1]);
+  const open=all.filter(p=>p.status!=="SELESAI"), done=all.filter(p=>p.status==="SELESAI");
+  const today=todayStr(), overdue=open.filter(p=>p.due_date&&p.due_date<today), dueToday=open.filter(p=>p.due_date===today);
+  const reminders=open.filter(p=>p.due_date&&addDays(p.due_date,-Number(p.reminder_hari||0))<=today);
+  const balancesActive=Object.entries(balances).filter(([,b])=>Math.abs(parseNum(b.net_balance))>0);
+  const planned=round2(all.reduce((s,p)=>s+Math.max(0,parseNum(p.qty_plan)),0));
+  const actual=round2(all.reduce((s,p)=>s+Math.max(0,parseNum(p.qty_aktual)),0));
+  const remaining=round2(open.reduce((s,p)=>s+Math.max(0,parseNum(p.sisa_kurang)),0));
+  const rate=planned?Math.min(100,Math.round(actual/planned*100)):0;
+  const tx=Object.values(transactions), todayTx=tx.filter(t=>new Date(t.timestamp||0).toDateString()===new Date().toDateString()).length;
+  $("#dashboardDate").textContent=new Date().toLocaleDateString("id-ID",{weekday:"long",day:"2-digit",month:"long",year:"numeric"}).toUpperCase();
+  $("#dashboardPulse").innerHTML=`<div class="pulse-label">TODAY'S FOCUS</div><div class="pulse-number">${overdue.length}</div><div class="pulse-caption">Overdue plans need attention</div><div class="pulse-divider"></div><div class="pulse-pair"><span>Due today</span><strong>${dueToday.length} plans</strong></div><div class="pulse-pair"><span>Open workload</span><strong>${fmt(remaining)} units</strong></div>`;
+  $("#stats").innerHTML=`
+    <div class="stat-card stat-blue"><div class="stat-label">ACTIVE MATERIALS</div><div class="stat-value">${itemList.length}</div><div class="stat-foot">Registered SKU</div></div>
+    <div class="stat-card stat-violet"><div class="stat-label">OPEN SUPPLY PLANS</div><div class="stat-value">${open.length}</div><div class="stat-foot">Awaiting fulfillment</div></div>
+    <div class="stat-card stat-orange"><div class="stat-label">OVERDUE / DUE TODAY</div><div class="stat-value">${overdue.length} / ${dueToday.length}</div><div class="stat-foot">Priority monitoring</div></div>
+    <div class="stat-card stat-green"><div class="stat-label">FULFILLMENT RATE</div><div class="stat-value">${rate}%</div><div class="stat-foot">${done.length} completed plans</div></div>
+    <div class="stat-card stat-cyan"><div class="stat-label">OPEN QTY</div><div class="stat-value">${fmt(remaining)}</div><div class="stat-foot">Remaining to deliver</div></div>
+    <div class="stat-card stat-slate"><div class="stat-label">TRANSACTIONS TODAY</div><div class="stat-value">${todayTx}</div><div class="stat-foot">${balancesActive.length} active balances</div></div>`;
+  $("#fulfillmentAnalytics").innerHTML=`<div class="fulfillment-top"><div><strong>${rate}%</strong><span>quantity fulfillment</span></div><div class="fulfillment-numbers"><span>Plan <b>${fmt(planned)}</b></span><span>Actual <b>${fmt(actual)}</b></span><span>Remaining <b>${fmt(remaining)}</b></span></div></div><div class="progress-track"><div class="progress-fill" style="width:${rate}%"></div></div><div class="progress-legend"><span><i class="legend-dot done"></i> Delivered</span><span><i class="legend-dot remaining"></i> Outstanding</span></div>`;
+  const dests=["ASSEMBLING-B1","ASSEMBLING-B2","ASSEMBLING-B3","FG"].map(n=>({name:n,count:open.filter(p=>p.destination===n).length,qty:round2(open.filter(p=>p.destination===n).reduce((s,p)=>s+Math.max(0,parseNum(p.sisa_kurang)),0))}));
+  const maxD=Math.max(1,...dests.map(d=>d.count));
+  $("#destinationAnalytics").innerHTML=dests.map((d,i)=>`<div class="bar-row"><div class="bar-meta"><span>${d.name.replace("ASSEMBLING-","LINE ")}</span><strong>${d.count} plans · ${fmt(d.qty)}</strong></div><div class="bar-track"><div class="bar-fill bar-${i}" style="width:${d.count/maxD*100}%"></div></div></div>`).join("");
+  const partial=all.filter(p=>p.status==="PARTIAL").length, opened=all.filter(p=>p.status!=="SELESAI"&&p.status!=="PARTIAL").length;
+  const status=[["Completed",done.length,"#34a56a"],["Partial",partial,"#e6a23c"],["Open",opened,"#6d8fe8"]];
+  $("#statusAnalytics").innerHTML=status.map(([n,v,col])=>`<div class="status-row"><span class="status-dot" style="background:${col}"></span><span>${n}</span><strong>${v}</strong><div class="status-mini-track"><i style="width:${all.length?v/all.length*100:0}%;background:${col}"></i></div></div>`).join("")+`<div class="status-total">${all.length} total plans</div>`;
+  const keys=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);keys.push(d.toLocaleDateString("en-CA"));}
+  const daily=keys.map(k=>({key:k,count:tx.filter(t=>new Date(t.timestamp||0).toLocaleDateString("en-CA")===k).length})),maxTx=Math.max(1,...daily.map(d=>d.count));
+  $("#activityAnalytics").innerHTML=daily.map(d=>`<div class="activity-col"><div class="activity-value">${d.count||""}</div><div class="activity-bar-wrap"><div class="activity-bar" style="height:${Math.max(4,d.count/maxTx*100)}%"></div></div><span>${new Date(d.key+"T12:00:00").toLocaleDateString("id-ID",{weekday:"short"})}</span></div>`).join("");
+  const urgent=open.filter(p=>reminders.includes(p)|| (p.due_date&&p.due_date<today)).sort((x,y)=>String(x.due_date||"9999").localeCompare(String(y.due_date||"9999"))).slice(0,8);
+  $("#reminders").innerHTML=urgent.length?urgent.map(p=>{const it=items[p.item_uid]||{},late=p.due_date&&p.due_date<today;return `<div class="priority-row"><div class="priority-indicator ${late?"is-overdue":"is-due"}"></div><div class="priority-content"><div class="priority-main"><strong>${esc(upper(p.work_no))}</strong><span class="badge ${late?"danger":"warn"}">${late?"OVERDUE":"DUE "+esc(p.due_date||"-")}</span></div><div class="muted">${esc(upper(p.destination))} · ${esc(upper(it.material_no||p.item_uid))} · ${esc(upper(it.nama_id||""))}</div><div class="priority-qty">Remaining: <b>${fmt(p.sisa_kurang)} ${esc(upper(it.uom||""))}</b> · ERP: ${esc(upper(p.erp_code||"-"))}</div></div></div>`;}).join(""):`<div class="empty-state">Tidak ada plan yang melewati reminder atau due date.</div>`;
+  const queue=entries.filter(([,p])=>p.status!=="SELESAI").sort((x,y)=>String(x[1].due_date||"9999").localeCompare(String(y[1].due_date||"9999"))).slice(0,12);
+  $("#plannerQueue").innerHTML=queue.length?`<table><thead><tr><th>Due Date</th><th>Work Order</th><th>ERP Code</th><th>Paikong / Versi / Tahap / Batch</th><th>Destination</th><th>Material</th><th>Plan</th><th>Actual</th><th>Remaining</th><th>Status</th></tr></thead><tbody>`+queue.map(([id,p])=>{const it=items[p.item_uid]||{},late=p.due_date&&p.due_date<today;return `<tr><td><strong>${esc(p.due_date||"-")}</strong></td><td>${esc(upper(p.work_no))}</td><td>${esc(upper(p.erp_code||"-"))}</td><td>${esc(upper(p.plan_reference||"-"))}</td><td>${esc(upper(p.destination))}</td><td>${esc(upper(it.material_no||p.item_uid))}</td><td>${fmt(p.qty_plan)}</td><td>${fmt(p.qty_aktual)}</td><td><strong>${fmt(p.sisa_kurang)}</strong> ${esc(upper(it.uom||""))}</td><td><span class="badge ${late?"danger":p.status==="PARTIAL"?"warn":"info"}">${late?"OVERDUE":esc(upper(p.status))}</span></td></tr>`;}).join("")+`</tbody></table>`:`<div class="empty-state">Belum ada workload aktif.</div>`;
+  $("#balanceList").innerHTML=balancesActive.length?`<table><thead><tr><th>Destination</th><th>Item</th><th>Balance</th><th>Type</th><th>Last Note</th></tr></thead><tbody>`+balancesActive.map(([key,b])=>{const [dest,uid]=key.split("__"),it=items[uid]||{},nb=round2(b.net_balance);return `<tr><td>${esc(upper(dest))}</td><td>${esc(upper(it.material_no||uid))} · ${esc(upper(it.nama_id||""))}</td><td><strong>${fmt(Math.abs(nb))}</strong> ${esc(upper(it.uom||""))}</td><td><span class="badge ${nb>0?"warn":"info"}">${nb>0?"SHORTAGE":"OVER DELIVERY CREDIT"}</span></td><td>${esc(upper(b.ref_nota_terakhir||"-"))}</td></tr>`;}).join("")+`</tbody></table>`:`<div class="empty-state">Tidak ada saldo carry-over yang menggantung.</div>`;
 }
 
 // 2. MASTER BARANG (CRUD)
