@@ -191,12 +191,17 @@ function renderDashboard() {
   const today = todayStr();
   const dueReminders = openPlans.filter((p) => addDays(p.due_date, -Number(p.reminder_hari || 0)) <= today);
   const activeBalances = Object.entries(balances).filter(([, b]) => Math.abs(parseNum(b.net_balance)) > 0);
+  const dueToday = openPlans.filter(p => p.due_date === today);
+  const totalOpenQty = round2(openPlans.reduce((sum,p)=>sum+Math.max(0,parseNum(p.sisa_kurang)),0));
+  const recentTx = Object.values(transactions).filter(t => new Date(t.timestamp || 0).toDateString() === new Date().toDateString()).length;
 
   $("#stats").innerHTML = `
-    <div class="stat-card"><div class="label">TOTAL SKU AKTIF</div><div class="val">${itemList.length}</div></div>
-    <div class="stat-card"><div class="label">PLAN BELUM SELESAI</div><div class="val">${openPlans.length}</div></div>
-    <div class="stat-card"><div class="label">REMINDER JATUH TEMPO</div><div class="val">${dueReminders.length}</div></div>
-    <div class="stat-card"><div class="label">SALDO CARRY-OVER / LEBIH</div><div class="val">${activeBalances.length}</div></div>
+    <div class="stat-card"><div class="label">ACTIVE MATERIAL / SKU</div><div class="val">${itemList.length}</div></div>
+    <div class="stat-card"><div class="label">OPEN SUPPLY PLANS</div><div class="val">${openPlans.length}</div></div>
+    <div class="stat-card"><div class="label">DUE / REMINDER ALERTS</div><div class="val">${dueReminders.length}</div></div>
+    <div class="stat-card"><div class="label">DUE TODAY</div><div class="val">${dueToday.length}</div></div>
+    <div class="stat-card"><div class="label">OPEN QTY TO FULFILL</div><div class="val">${fmt(totalOpenQty)}</div></div>
+    <div class="stat-card"><div class="label">TODAY TRANSACTIONS</div><div class="val">${recentTx}</div></div>
   `;
 
   $("#reminders").innerHTML = dueReminders.length
@@ -246,7 +251,7 @@ function renderItems() {
   const list = Object.entries(items).filter(([uid, it]) => {
     if (area && upper(it.area) !== area) return false;
     if (!q) return true;
-    const hay = [uid, it.material_no, it.nama_id, it.nama_cn, it.slot, ...(it.aliases || [])]
+    const hay = [uid, it.material_no, it.nama_id, it.nama_cn, it.category, it.location, it.slot, ...(it.aliases || [])]
       .join(" ")
       .toUpperCase();
     return hay.includes(q);
@@ -258,8 +263,9 @@ function renderItems() {
       <div class="item-body">
         <div class="item-title">${esc(upper(it.nama_id))}</div>
         <div class="item-sub">${esc(upper(it.material_no))} ${it.nama_cn ? `· ${esc(upper(it.nama_cn))}` : ""}</div>
-        <div class="item-sub"><span class="badge info">AREA ${esc(upper(it.area))}</span> ${it.slot ? `· ${esc(upper(it.slot))}` : ""}</div>
-        ${(it.aliases && it.aliases.length) ? `<div class="item-sub">ALIAS: ${esc(it.aliases.map(upper).join("; "))}</div>` : ""}
+        <div class="item-sub"><span class="badge info">${esc(upper(it.category || "UNCATEGORIZED"))}</span> <span class="badge">${esc(upper(it.area || "-"))}</span></div>
+        <div class="item-sub">LOKASI: ${esc(upper(it.location || it.slot || "-"))}${it.slot ? ` · SLOT: ${esc(upper(it.slot))}` : ""}</div>
+        ${(it.aliases && it.aliases.length) ? `<div class="item-sub">NAMA LAIN: ${esc(it.aliases.map(upper).join("; "))}</div>` : ""}
         <div class="item-stock">${fmt(it.stok)} <span class="muted">${esc(upper(it.uom))}</span></div>
       </div>
       ${isTL ? `<div class="item-actions">
@@ -294,6 +300,8 @@ window.__editItem = (uid) => {
   f.material_no.value = upper(it.material_no || "");
   f.nama_id.value = upper(it.nama_id || "");
   f.nama_cn.value = upper(it.nama_cn || "");
+  f.category.value = upper(it.category || "");
+  f.location.value = upper(it.location || it.slot || "");
   f.aliases.value = (it.aliases || []).map(upper).join("; ");
   f.area.value = upper(it.area || "K1");
   f.slot.value = upper(it.slot || "");
@@ -342,6 +350,8 @@ $("#itemForm").addEventListener("submit", async (e) => {
     aliases: Array.from(aliasSet),
     nama_id: upper(f.nama_id.value.trim()),
     nama_cn: upper(f.nama_cn.value.trim()),
+    category: upper(f.category.value.trim()),
+    location: upper(f.location.value.trim()),
     area: upper(f.area.value),
     slot: upper(f.slot.value.trim()),
     uom: upper(f.uom.value.trim()),
@@ -446,6 +456,8 @@ $("#templateBtn").addEventListener("click", () => {
     ITEM_UID: "",
     MATERIAL_NO: "NKG0600236",
     ALIASES: "",
+    CATEGORY: "CARTON",
+    LOCATION: "K1-FAST-01",
     NAMA_ID: "3M SCOTCH REMOVABLE TAPE",
     NAMA_CN: "3M无痕胶带",
     AREA: "H",
@@ -465,8 +477,10 @@ $("#exportItemsBtn").addEventListener("click", () => {
   const rows = Object.entries(items).map(([uid, it]) => ({
     ITEM_UID: uid,
     MATERIAL_NO: upper(it.material_no),
-    ALIASES: (it.aliases || []).map(upper).join("; "),
-    NAMA_ID: upper(it.nama_id),
+    NAMA_LAIN: (it.aliases || []).map(upper).join("; "),
+    CATEGORY: upper(it.category || ""),
+    LOCATION: upper(it.location || it.slot || ""),
+    ITEM_NAME: upper(it.nama_id),
     NAMA_CN: upper(it.nama_cn),
     AREA: upper(it.area),
     SLOT: upper(it.slot),
@@ -507,7 +521,7 @@ $("#importFile").addEventListener("change", (e) => {
     pendingImportRows = raw.map((r, idx) => {
       const rawUid = String(pickField(r, "item_uid") || "").trim();
       const mat = upper(String(pickField(r, "material_no") || "").trim());
-      const nama = upper(String(pickField(r, "nama_id") || "").trim());
+      const nama = upper(String(pickField(r, "item_name") || pickField(r, "nama_id") || "").trim());
       const areaRaw = upper(String(pickField(r, "area") || "K1").trim());
       const uom = upper(String(pickField(r, "uom") || "PCS").trim());
       const valid = Boolean(mat && nama);
@@ -522,6 +536,8 @@ $("#importFile").addEventListener("change", (e) => {
         material_no: mat,
         aliases: String(pickField(r, "aliases") || "").split(/[;,]/).map((s) => upper(s.trim())).filter(Boolean),
         nama_id: nama,
+        category: upper(String(pickField(r, "category") || "").trim()),
+        location: upper(String(pickField(r, "location") || pickField(r, "slot") || "").trim()),
         nama_cn: upper(String(pickField(r, "nama_cn") || "").trim()),
         area: areaRaw === "H" ? "H" : "K1",
         slot: upper(String(pickField(r, "slot") || "").trim()),
@@ -560,6 +576,8 @@ $("#confirmImport").addEventListener("click", async () => {
       material_no: r.material_no,
       aliases: r.aliases,
       nama_id: r.nama_id,
+      category: r.category || "",
+      location: r.location || r.slot || "",
       nama_cn: r.nama_cn,
       area: r.area,
       slot: r.slot,
@@ -655,6 +673,8 @@ pf.addEventListener("submit", async (e) => {
   const planId = `plan_${Date.now()}`;
   updates[`supply_plans/${planId}`] = {
     work_no: upper(pf.work_no.value.trim()),
+    erp_code: upper(pf.erp_code.value.trim()),
+    plan_reference: upper(pf.plan_reference.value.trim()),
     input_date: pf.input_date.value,
     due_date: pf.due_date.value,
     reminder_hari: getReminderDays(),
@@ -672,6 +692,8 @@ pf.addEventListener("submit", async (e) => {
 
   await update(ref(db), updates);
   pf.work_no.value = "";
+  pf.erp_code.value = "";
+  pf.plan_reference.value = "";
   pf.qty_plan.value = "";
   pf.note.value = "";
   balanceAction = null;
@@ -683,12 +705,14 @@ function renderPlans() {
   const isTL = currentUser?.role === "TEAM LEADER";
   const rows = Object.entries(plans).sort((a, b) => (b[1].created_at || 0) - (a[1].created_at || 0));
   $("#planList").innerHTML = rows.length
-    ? `<table><thead><tr><th>NOTA</th><th>KIRIM</th><th>TUJUAN</th><th>ITEM</th><th>PLAN</th><th>AKTUAL</th><th>SISA KURANG</th><th>LEBIH KIRIM</th><th>STATUS</th><th></th></tr></thead><tbody>` +
+    ? `<table><thead><tr><th>NOTA KERJA</th><th>KODE ERP</th><th>PAIKONG / VERSI / TAHAP / BATCH</th><th>KIRIM</th><th>TUJUAN</th><th>ITEM</th><th>PLAN</th><th>AKTUAL</th><th>SISA KURANG</th><th>LEBIH KIRIM</th><th>STATUS</th><th></th></tr></thead><tbody>` +
       rows.map(([id, p]) => {
         const it = items[p.item_uid] || {};
         const cls = p.status === "SELESAI" ? "ok" : p.status === "PARTIAL" ? "warn" : "info";
         return `<tr>
           <td><strong>${esc(upper(p.work_no))}</strong></td>
+          <td>${esc(upper(p.erp_code || "-"))}</td>
+          <td>${esc(upper(p.plan_reference || "-"))}</td>
           <td>${esc(p.due_date)}</td>
           <td>${esc(upper(p.destination))}</td>
           <td>${esc(upper(it.material_no || p.item_uid))} · ${esc(upper(it.nama_id || ""))}</td>
@@ -728,6 +752,7 @@ function renderPicking() {
         <div>
           <span class="badge info">${esc(upper(it.area || "-"))} ${esc(upper(it.slot || ""))}</span>
           <strong>${esc(upper(p.work_no))}</strong> → <strong>${esc(upper(p.destination))}</strong>
+          <div class="muted">ERP: ${esc(upper(p.erp_code || "-"))} · REF: ${esc(upper(p.plan_reference || "-"))}</div>
           <div>${esc(upper(it.material_no || p.item_uid))} · ${esc(upper(it.nama_id || ""))}</div>
           <div class="muted">STOK GUDANG: ${fmt(it.stok)} ${esc(upper(it.uom || ""))} · TARGET KIRIM: ${esc(p.due_date)} ${p.note ? `· "${esc(upper(p.note))}"` : ""}</div>
         </div>
