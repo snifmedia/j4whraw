@@ -58,7 +58,7 @@
     <button class="tab" data-view="items">Item Master</button>
     <button class="tab" data-view="plans">Supply Plan</button>
     <button class="tab" data-view="picking">Picking & Dispatch</button>
-    <button class="tab" data-view="history">Transaksi</button>
+    <button class="tab" data-view="history">Transaction History</button>
   </nav>
 
   <main>
@@ -189,9 +189,9 @@
           </select>
         </label>
         <label>Item (Material No. / Item Name / Stock)
-          <select name="item_uid" id="planItem" required></select><div id="planItemPreview" class="selected-item-preview hidden"></div>
+          <select name="item_uid" id="planItem" required></select>
         </label>
-        <div id="planItemPreview" class="selected-item-preview span2" aria-live="polite"><span class="muted">Pilih barang untuk melihat foto dan detail material.</span></div>
+        <div id="planItemPreview" class="selected-item-preview span2 hidden" aria-live="polite"></div>
         <label>Qty Plan (Bebas Bulat / Desimal)
           <input name="qty_plan" inputmode="decimal" placeholder="CONTOH: 120 ATAU 1,5" required>
         </label>
