@@ -19,7 +19,7 @@
         <div class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM · J4</div>
         <h2>WH Raw Material <span class="login-title-accent">- J4</span></h2>
         <p class="login-subtitle">Area K1 &amp; H · Penyimpanan dan Distribusi Material</p>
-        <p class="login-description">Masuk untuk mengakses Master Barang, Supply Plan, Picking, dan Riwayat Transaksi.</p>
+        <p class="login-description">Masuk untuk mengakses Item Master, Supply Plan, Picking, dan Transaction History.</p>
       </div>
 
       <p class="login-access-copy">Gunakan akun Google yang terdaftar untuk masuk ke sistem.</p>
@@ -55,7 +55,7 @@
 
   <nav class="tabs" aria-label="Navigasi Utama">
     <button class="tab active" data-view="dashboard">Dashboard</button>
-    <button class="tab" data-view="items">Master Barang</button>
+    <button class="tab" data-view="items">Item Master</button>
     <button class="tab" data-view="plans">Supply Plan</button>
     <button class="tab" data-view="picking">Picking (K1 → H)</button>
     <button class="tab" data-view="history">Transaksi</button>
@@ -116,12 +116,12 @@
       <div class="section-head">
         <div>
           <div class="eyebrow">ITEM CATALOG &amp; ALIASES</div>
-          <h2>Master Barang (K1 &amp; H)</h2>
+          <h2>Item Master (K1 &amp; H)</h2>
         </div>
-        <button class="primary tl-only" id="addItemBtn">＋ Tambah Barang</button>
+        <button class="primary tl-only" id="addItemBtn">＋ Add Item</button>
       </div>
 
-      <div class="feature-overview"><div class="feature-icon">▦</div><div><span class="overview-kicker">INVENTORY FOUNDATION</span><h3>Identitas &amp; kondisi setiap material</h3><p>Kelola Material No, Item Name, nama Mandarin, Nama Lain, kategori, lokasi barang, area, dan UoM, foto referensi, dan saldo stok. Gunakan filter area atau pencarian untuk menemukan SKU dengan cepat.</p></div><div class="overview-tag">MASTER DATA</div></div><div class="toolbar"><input id="itemSearch" placeholder="CARI MATERIAL NO, ALIAS LAMA, NAMA ID/CN, SLOT…">
+      <div class="feature-overview"><div class="feature-icon">▦</div><div><span class="overview-kicker">INVENTORY FOUNDATION</span><h3>Identitas &amp; kondisi setiap material</h3><p>Kelola Material No, Item Name, nama Mandarin, Other Names, kategori, lokasi barang, area, dan UoM, foto referensi, dan saldo stok. Gunakan filter area atau pencarian untuk menemukan SKU dengan cepat.</p></div><div class="overview-tag">MASTER DATA</div></div><div class="toolbar"><input id="itemSearch" placeholder="CARI MATERIAL NO, ALIAS LAMA, NAMA ID/CN, SLOT…">
         <select id="areaFilter">
           <option value="">SEMUA AREA</option>
           <option value="K1">AREA K1</option>
@@ -135,7 +135,7 @@
           Import Excel / CSV
           <input id="importFile" type="file" accept=".xlsx,.xls,.csv">
         </label>
-        <button id="exportItemsBtn" class="secondary" type="button">Export Master Barang</button>
+        <button id="exportItemsBtn" class="secondary" type="button">Export Item Master</button>
       </div>
 
       <div id="itemGrid" class="item-grid"></div>
@@ -188,8 +188,8 @@
             <option value="FG">FINISH GOODS · FG</option>
           </select>
         </label>
-        <label>Barang (Material No / Nama / Stok)
-          <select name="item_uid" id="planItem" required></select>
+        <label>Item (Material No. / Item Name / Stock)
+          <select name="item_uid" id="planItem" required></select><div id="planItemPreview" class="selected-item-preview hidden"></div>
         </label>
         <div id="planItemPreview" class="plan-item-preview span2" aria-live="polite"><span class="muted">Pilih barang untuk melihat foto dan detail material.</span></div>
         <label>Qty Plan (Bebas Bulat / Desimal)
@@ -208,7 +208,7 @@
 
       <div class="panel">
         <div class="panel-head">
-          <h3>Daftar Supply Plan</h3>
+          <h3>Supply Plan Register</h3>
           <button id="exportPlansBtn" class="secondary small tl-only" type="button">Export Plan &amp; Saldo</button>
         </div>
         <div id="planList" class="table-wrap"></div>
@@ -232,7 +232,7 @@
       <div class="section-head">
         <div>
           <div class="eyebrow">LOG PERGERAKAN STOK</div>
-          <h2>Riwayat Transaksi</h2>
+          <h2>Transaction History</h2>
         </div>
       </div>
       <div class="feature-overview"><div class="feature-icon">▤</div><div><span class="overview-kicker">AUDIT TRAIL · STOCK MOVEMENT</span><h3>Jejak pergerakan material</h3><p>Telusuri aktivitas picking aktual berdasarkan referensi nota, material, kuantitas, waktu transaksi, dan pelaksana. Riwayat membantu pengecekan silang antara stok dan pengiriman.</p></div><div class="overview-tag">HISTORY</div></div><div id="transactionList" class="table-wrap"></div>
@@ -245,7 +245,7 @@
       <div class="dialog-head">
         <div>
           <div class="eyebrow">MASTER BARANG</div>
-          <h2 id="itemDialogTitle">Tambah Barang</h2>
+          <h2 id="itemDialogTitle">Add Item</h2>
         </div>
         <button type="button" class="icon-btn" id="closeItem" aria-label="Tutup">✕</button>
       </div>
@@ -259,34 +259,34 @@
         <label>Item Name
           <input name="nama_id" required placeholder="CONTOH: 3M SCOTCH REMOVABLE TAPE">
         </label>
-        <label>Nama Mandarin
+        <label>Chinese Name
           <input name="nama_cn" placeholder="CONTOH: 3M无痕胶带">
         </label>
         <label>Kategori
           <input name="category" list="categoryOptions" placeholder="CONTOH: CARTON / INNER BOX / LABEL">
           <datalist id="categoryOptions"><option value="CARTON"><option value="INNER BOX"><option value="LABEL"><option value="STICKER"><option value="TAPE"><option value="HANGTAG"></datalist>
         </label>
-        <label>Nama Lain
+        <label>Other Names
           <input name="aliases" placeholder="PISAHKAN DENGAN TITIK KOMA (;)">
         </label>
-        <label>Area Gudang
+        <label>Warehouse Area
           <select name="area">
             <option value="K1">K1 (KARTON / INNER BOX / ROLL KERTAS)</option>
             <option value="H">H (STIKER / HANGTAG / TAPE / LABEL)</option>
           </select>
         </label>
-        <label>Lokasi Barang
+        <label>Item Location
           <input name="location" list="locationOptions" placeholder="CONTOH: RACK A-01 / K1-FAST-01">
           <datalist id="locationOptions"></datalist>
         </label>
         <label>Slot / Kode Lokasi Detail
           <input name="slot" placeholder="CONTOH: A-01-02">
         </label>
-        <label>Satuan (UoM)
+        <label>Unit of Measure (UoM)
           <input name="uom" list="uomOptions" required placeholder="PCS / ROLL / SHEET / BOX">
           <datalist id="uomOptions"><option value="PCS"><option value="ROLL"><option value="SHEET"><option value="BOX"><option value="SET"><option value="KG"><option value="METER"></datalist>
         </label>
-        <label>Stok Saat Ini
+        <label>Current Stock
           <input name="stok" inputmode="decimal" value="0" required>
         </label>
         <label class="span2">Ambil Foto (Kamera / File)
@@ -312,7 +312,7 @@
 
       <div class="dialog-actions">
         <button type="button" class="secondary" id="cancelItem">Batal</button>
-        <button type="submit" class="primary">Simpan Barang</button>
+        <button type="submit" class="primary">Save Item</button>
       </div>
     </form>
   </dialog>
