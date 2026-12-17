@@ -157,6 +157,7 @@ function renderAll() {
   renderPlanItemOptions();
   renderPlans();
   renderPicking();
+  renderHistory();
   updateBalanceBanner();
 }
 
