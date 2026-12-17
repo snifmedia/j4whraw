@@ -28,6 +28,11 @@ body {
   padding-bottom: 44px;
 }
 
+input:not([type="date"]):not([type="file"]):not([type="password"]):not([type="number"]),
+textarea {
+  text-transform: uppercase;
+}
+
 .topbar {
   background: var(--ink);
   color: #fff;
@@ -41,6 +46,24 @@ body {
 .topbar h1 { margin: 2px 0; font-size: 1.25rem; }
 .topbar h1 span { color: #6ee7b7; }
 .topbar p { margin: 0; font-size: 0.78rem; color: #b7c9c2; }
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.user-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  padding: 4px 6px 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
 
 .eyebrow {
   font-size: 0.68rem;
@@ -262,6 +285,15 @@ button.small { padding: 6px 10px; font-size: 0.78rem; }
 }
 .span2 { grid-column: 1 / -1; }
 
+.login-hint {
+  background: #f4f7f5;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
 .balance-banner {
   padding: 10px 12px;
   border-radius: 8px;
@@ -301,7 +333,6 @@ th { background: #f8faf8; color: var(--muted); font-weight: 700; }
   flex-direction: column;
   gap: 8px;
 }
-.pick-card.priority { border-left: 4px solid var(--warn); }
 .pick-top {
   display: flex;
   justify-content: space-between;
