@@ -9,9 +9,9 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
-  <!-- MODAL LOGIN -->
+<!-- MODAL LOGIN VIA GOOGLE -->
   <dialog id="loginDialog">
-    <form id="loginForm" method="dialog" class="dialog-form">
+    <div class="dialog-form">
       <div class="dialog-head">
         <div>
           <div class="eyebrow">AKSES WAREHOUSE</div>
@@ -19,32 +19,20 @@
         </div>
       </div>
 
-      <div class="form-grid">
-        <label class="span2">Level Pengguna
-          <select id="loginRole" name="role" required>
-            <option value="TEAM LEADER">TEAM LEADER (Akses Penuh)</option>
-            <option value="PICKER">PICKER (Picking &amp; Aktual Kirim)</option>
-            <option value="TAMU">TAMU (Lihat Saja / Read-Only)</option>
-          </select>
-        </label>
+      <p class="muted">Masuk menggunakan akun Google untuk identifikasi otomatis level akses (<b>TEAM LEADER</b>, <b>PICKER</b>, atau <b>TAMU</b>).</p>
 
-        <label class="span2">Nama User / Operator
-          <input id="loginName" name="username" required placeholder="CONTOH: MASFIYAL / PICKER K1">
-        </label>
+      <button type="button" id="googleLoginBtn" class="primary" style="width:100%; padding:12px;">
+        G &nbsp; Masuk dengan Google
+      </button>
 
-        <label id="pinFieldWrap" class="span2">PIN / Kode Akses
-          <input id="loginPin" name="pin" type="password" inputmode="numeric" placeholder="WAJIB UNTUK TEAM LEADER & PICKER">
-        </label>
-      </div>
+      <button type="button" id="guestLoginBtn" class="secondary" style="width:100%;">
+        Masuk sebagai TAMU (Lihat Saja)
+      </button>
 
       <div class="login-hint">
-        <strong>Info Akses:</strong> Level <b>TEAM LEADER</b> (PIN default: <code>1234</code>) &amp; <b>PICKER</b> (PIN default: <code>0000</code>) dapat diubah di <code>firebase-config.js</code>. Level <b>TAMU</b> bisa langsung masuk tanpa PIN.
+        <strong>Info:</strong> Email yang terdaftar di <code>ROLE_EMAILS</code> otomatis menjadi <b>TEAM LEADER</b> atau <b>PICKER</b>. Email lain otomatis masuk sebagai <b>TAMU</b> (Read-Only).
       </div>
-
-      <div class="dialog-actions">
-        <button type="submit" class="primary">Masuk Sistem</button>
-      </div>
-    </form>
+    </div>
   </dialog>
 
   <header class="topbar">
