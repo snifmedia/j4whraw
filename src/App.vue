@@ -1,0 +1,51 @@
+<script setup>
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useAuthStore } from './stores/auth'
+import { useWarehouseStore } from './stores/warehouse'
+import DashboardView from './views/DashboardView.vue'
+import ItemsView from './views/ItemsView.vue'
+import StockView from './views/StockView.vue'
+import PlansView from './views/PlansView.vue'
+import HistoryView from './views/HistoryView.vue'
+const auth = useAuthStore(), warehouse = useWarehouseStore()
+const active = ref('dashboard')
+const views = [
+  ['dashboard','Dashboard'],['items','Item Master'],['plans','Supply Plan'],
+  ['picking','Picking & Dispatch'],['history','Transaction History'],['stock','Stock Control']
+]
+const pageTitle = computed(()=>views.find(v=>v[0]===active.value)?.[1] || 'Dashboard')
+onMounted(()=>{auth.init();warehouse.start()})
+onUnmounted(()=>warehouse.stop())
+</script>
+
+<template>
+  <div class="min-h-screen">
+    <header class="topbar">
+      <div class="brand-lockup">
+        <div class="brand-mark">J4</div>
+        <div><p class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM</p><h1>WH Raw Material <span>- J4</span></h1><p class="subtle">Building K1 &amp; Building H2 · Material Storage and Distribution</p></div>
+      </div>
+      <div class="flex items-center gap-3 flex-wrap">
+        <span class="status-pill"><i :class="warehouse.connected?'online':''"></i>{{warehouse.connected?'ONLINE':'OFFLINE'}}</span>
+        <template v-if="auth.user"><span class="user-email">{{auth.user.email}} · {{auth.role}}</span><button class="btn btn-light" @click="auth.logout()">Sign Out</button></template>
+      </div>
+    </header>
+    <template v-if="!auth.ready"><main class="page-wrap"><div class="panel">Checking authentication…</div></main></template>
+    <template v-else-if="!auth.user">
+      <main class="login-wrap"><section class="login-card"><div class="brand-mark large">J4</div><p class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM</p><h2>WH Raw Material - J4</h2><p class="subtle">Sign in with your authorized Google account to manage raw material operations.</p><button class="btn btn-primary w-full mt-6" @click="auth.login()">Continue with Google</button><p v-if="auth.error" class="error-text">{{auth.error}}</p></section></main>
+    </template>
+    <template v-else>
+      <nav class="nav-tabs"><button v-for="v in views" :key="v[0]" :class="{active:active===v[0]}" @click="active=v[0]">{{v[1]}}</button></nav>
+      <main class="page-wrap">
+        <div class="page-heading"><div><p class="eyebrow">J4 OPERATIONS WORKSPACE</p><h2>{{pageTitle}}</h2></div><span class="subtle">{{auth.role}}</span></div>
+        <DashboardView v-if="active==='dashboard'"/>
+        <ItemsView v-else-if="active==='items'"/>
+        <PlansView v-else-if="active==='plans'"/>
+        <HistoryView v-else-if="active==='history'"/>
+        <StockView v-else-if="active==='stock'"/>
+        <section v-else class="panel"><h3>Picking &amp; Dispatch</h3><p class="subtle">Picking module is being migrated. Existing production application remains available on the main branch during migration.</p></section>
+      </main>
+    </template>
+    <div v-if="warehouse.errors.length" class="toast-error">{{warehouse.errors.join(' · ')}}</div>
+  </div>
+</template>
