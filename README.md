@@ -55,9 +55,10 @@ The authentication store separately reads `member_roles` to resolve assigned rol
 
 ## Known production-readiness blockers
 1. The live Firebase Rules must be reviewed and updated by an authorized project administrator to cover `master_options` and `member_roles`, and to allow only the required writes for Team Leader and Picker.
-2. Picking currently uses a client-side stock read followed by a multi-location update. It is **not concurrency-safe** when two Picker sessions dispatch the same material at nearly the same time. A trusted server-side atomic operation (for example, a callable Cloud Function or authenticated backend) is required before claiming protection against overselling.
+2. A callable Firebase Cloud Function named `dispatchPicking` now performs role authorization and atomically commits stock, plan actuals, balance, and transaction data in a Realtime Database root transaction. This prevents concurrent dispatch requests from overselling stock, but requires deployment with `firebase deploy --only functions` by an authorized Firebase project administrator. Root-level transactions are atomic but read/serialize the complete RTDB root, so monitor database size and transaction contention.
 3. Full end-to-end tests using the real Team Leader and Picker Firebase accounts, real records, Cloudinary uploads, and the deployed Preview have not been performed by CI. A successful Vite build verifies compilation only; it does not verify Firebase authorization or operational correctness.
-4. Dependency and vulnerability review, browser/device testing, and operational acceptance remain separate from the build check.
+4. Firebase Rules still need an administrator review for `master_options` and `member_roles` reads and narrowly scoped Team Leader writes. The callable uses Admin SDK and does not rely on client write permission for dispatch.
+5. Dependency and vulnerability review, browser/device testing, and operational acceptance remain separate from the build check.
 
 ## Production protection
 Do not merge this migration into `main` or change the production Cloudflare Pages project until the Firebase permission work, server-side stock integrity, and real-account acceptance tests are complete.
