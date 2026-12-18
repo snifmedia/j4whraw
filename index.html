@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -18,17 +18,17 @@
         <img class="company-logo login-logo" src="https://www.disnakerja.com/wp-content/uploads/2020/12/PT-Golden-Victory-Manufacturies.jpg" alt="PT Golden Victory Manufacturies">
         <div class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM · J4</div>
         <h2>WH Raw Material <span class="login-title-accent">- J4</span></h2>
-        <p class="login-subtitle">Area K1 &amp; H · Penyimpanan dan Distribusi Material</p>
-        <p class="login-description">Masuk untuk mengakses Material Master, Supply Plan, Picking, and Transaction History.</p>
+        <p class="login-subtitle">K1 &amp; H Areas · Material Storage and Distribution</p>
+        <p class="login-description">Sign in to access Item Master, Supply Planning, Picking, and Transaction History.</p>
       </div>
 
-      <p class="login-access-copy">Gunakan akun Google yang terdaftar untuk masuk ke sistem.</p>
+      <p class="login-access-copy">Use your authorized Google account to sign in.</p>
 
       <button type="button" id="googleLoginBtn" class="primary google-login-button">
         <span class="google-mark" aria-hidden="true">G</span> Continue with Google
       </button>
 
-      <p class="login-footnote">Akses ditentukan berdasarkan email dan level pengguna.</p>
+      <p class="login-footnote">Access is determined by your registered email and assigned permissions.</p>
     </div>
   </dialog>
 
@@ -38,13 +38,13 @@
       <div class="topbar-title">
       <div class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM</div>
       <h1>WH Raw Material <span>- J4</span></h1>
-      <p>Area K1 &amp; H · Penyimpanan dan Distribusi Material</p>
+      <p>K1 &amp; H Areas · Material Storage and Distribution</p>
       </div>
     </div>
     <div class="topbar-right">
       <div class="user-badge" id="userBadge">
-        <span id="userInfo">BELUM LOGIN</span>
-        <button type="button" class="secondary small" id="logoutBtn">Keluar</button>
+        <span id="userInfo">NOT SIGNED IN</span>
+        <button type="button" class="secondary small" id="logoutBtn">Sign Out</button>
       </div>
       <div class="connection">
         <i id="connectionDot"></i>
@@ -53,7 +53,7 @@
     </div>
   </header>
 
-  <nav class="tabs" aria-label="Navigasi Utama">
+  <nav class="tabs" aria-label="Main Navigation">
     <button class="tab active" data-view="dashboard">Dashboard</button>
     <button class="tab" data-view="items">Item Master</button>
     <button class="tab" data-view="plans">Supply Plan</button>
@@ -68,12 +68,12 @@
         <div>
           <div class="eyebrow">PLANNER WORKSPACE · K1 / H</div>
           <h2>Operations Overview</h2>
-          <p class="muted">Ringkasan rencana, kebutuhan material, prioritas pengiriman, dan performa pemenuhan.</p>
+          <p class="muted">An overview of plans, material requirements, delivery priorities, and fulfillment performance.</p>
         </div>
         <div class="dashboard-actions"><span class="date-chip" id="dashboardDate">TODAY</span><button class="primary tl-only" data-goto="plans">＋ New Supply Plan</button></div>
       </div>
       <div class="dashboard-hero">
-        <div class="hero-copy"><span class="hero-kicker">PLANNING &amp; MATERIAL CONTROL</span><h3>Plan clearly.<br>Deliver on time.</h3><p>Gunakan dashboard ini untuk membaca beban kerja, mengidentifikasi plan berisiko, dan memantau realisasi supply dari K1 menuju area H / produksi.</p></div>
+        <div class="hero-copy"><span class="hero-kicker">PLANNING &amp; MATERIAL CONTROL</span><h3>Plan clearly.<br>Deliver on time.</h3><p>Use this dashboard to review workloads, identify at-risk plans, and monitor material deliveries from K1 to Area H and production.</p></div>
         <div class="hero-summary" id="dashboardPulse"></div>
       </div>
       <div class="stats planner-stats" id="stats"></div>
@@ -106,12 +106,12 @@
         </section>
       </div>
       <section class="analytics-card planner-queue-panel">
-        <div class="analytics-title"><div><span class="eyebrow">PLANNER CONTROL BOARD</span><h3>Upcoming Workload</h3><p class="muted">Open plans diurutkan berdasarkan tanggal kebutuhan.</p></div><button class="text-button" data-goto="plans">Manage Supply Plans →</button></div>
+        <div class="analytics-title"><div><span class="eyebrow">PLANNER CONTROL BOARD</span><h3>Upcoming Workload</h3><p class="muted">Open plans are sorted by their required delivery dates.</p></div><button class="text-button" data-goto="plans">Manage Supply Plans →</button></div>
         <div id="plannerQueue" class="table-wrap"></div>
       </section>
     </section>
 
-    <!-- MASTER BARANG (CRUD + EXCEL + KAMERA CLOUDINARY) -->
+    <!-- ITEM MASTER (CRUD + EXCEL + CLOUDINARY CAMERA) -->
     <section id="view-items" class="view">
       <div class="section-head">
         <div>
@@ -121,16 +121,16 @@
         <button class="primary tl-only" id="addItemBtn">＋ Add Item</button>
       </div>
 
-      <div class="feature-overview"><div class="feature-icon">▦</div><div><span class="overview-kicker">INVENTORY FOUNDATION</span><h3>Identitas &amp; kondisi setiap material</h3><p>Kelola Material No, Item Name, nama Mandarin, Other Names, kategori, area dan UoM, foto referensi, dan saldo stok. Gunakan filter area atau pencarian untuk menemukan SKU dengan cepat.</p></div><div class="overview-tag">MASTER DATA</div></div><div class="toolbar"><input id="itemSearch" placeholder="SEARCH MATERIAL NO, ITEM NAME, ALIASES…">
+      <div class="feature-overview"><div class="feature-icon">▦</div><div><span class="overview-kicker">INVENTORY FOUNDATION</span><h3>Material identity and condition</h3><p>Manage material numbers, item names, Chinese names, aliases, categories, warehouse areas, units of measure, reference photos, and stock balances. Filter by area or search to find an SKU quickly.</p></div><div class="overview-tag">MASTER DATA</div></div><div class="toolbar"><input id="itemSearch" placeholder="SEARCH MATERIAL NO, ITEM NAME, ALIASES…">
         <select id="areaFilter">
-          <option value="">SEMUA AREA</option>
+          <option value="">ALL AREAS</option>
           <option value="K1">AREA K1</option>
           <option value="H">AREA H</option>
         </select>
       </div>
 
       <div class="toolbar wrap tl-only">
-        <button id="templateBtn" class="secondary" type="button">Download Template Excel</button>
+        <button id="templateBtn" class="secondary" type="button">Download Excel Template</button>
         <label class="file-btn secondary">
           Import Excel / CSV
           <input id="importFile" type="file" accept=".xlsx,.xls,.csv">
@@ -145,42 +145,42 @@
     <section id="view-plans" class="view">
       <div class="section-head">
         <div>
-          <div class="eyebrow">NO MATERIAL &amp; REMINDER</div>
+          <div class="eyebrow">MATERIAL PLAN &amp; REMINDERS</div>
           <h2>Supply Plan (Assembling B1–B3 &amp; FG)</h2>
         </div>
       </div>
 
-      <div class="feature-overview"><div class="feature-icon">▦</div><div><span class="overview-kicker">PRODUCTION SUPPLY CONTROL</span><h3>Plan register &amp; delivery readiness</h3><p>Setiap rencana dilengkapi identitas nota, referensi ERP, Paikong/Versi/Tahap/Batch, material, tujuan, due date, kuantitas, progress dan status pemenuhan.</p></div><div class="overview-tag">PLANNER DESK</div></div><form id="planForm" class="panel form-grid tl-only">
+      <div class="feature-overview"><div class="feature-icon">▦</div><div><span class="overview-kicker">PRODUCTION SUPPLY CONTROL</span><h3>Plan register &amp; delivery readiness</h3><p>Each plan includes a material reference, ERP reference, Paikong, materials, destination, due date, quantities, progress, and fulfillment status.</p></div><div class="overview-tag">PLANNER DESK</div></div><form id="planForm" class="panel form-grid tl-only">
         <label>No Material
-          <input name="work_no" required placeholder="CONTOH: NK-20261218-01">
+          <input name="work_no" required placeholder="E.G.: NK-20261218-01">
         </label>
         <label>Kode ERP
-          <input name="erp_code" placeholder="CONTOH: ERP-000123">
+          <input name="erp_code" placeholder="E.G.: ERP-000123">
         </label>
         <label>Paikong
           <input name="plan_reference" placeholder="ISI PAIKONG, VERSI, TAHAP, ATAU BATCH">
         </label>
-        <label>Tanggal Input Plan
+        <label>Plan Entry Date
           <input name="input_date" type="date" required>
         </label>
-        <label>Tanggal Kirim Dibutuhkan
+        <label>Required Delivery Date
           <input name="due_date" type="date" required>
         </label>
-        <label>Hari Reminder (H-X)
+        <label>Reminder Lead Time (Days)
           <div class="inline-group">
             <select id="reminderPreset" name="reminder_preset">
               <option value="2">H-2</option>
               <option value="1">H-1</option>
-              <option value="0">HARI H</option>
+              <option value="0">DUE DATE</option>
               <option value="3">H-3</option>
               <option value="5">H-5</option>
               <option value="7">H-7</option>
-              <option value="custom">CUSTOM HARI…</option>
+              <option value="custom">CUSTOM DAYS…</option>
             </select>
-            <input id="reminderCustom" name="reminder_custom" type="number" min="0" max="60" placeholder="HARI" class="hidden" style="width:84px">
+            <input id="reminderCustom" name="reminder_custom" type="number" min="0" max="60" placeholder="DAYS" class="hidden" style="width:84px">
           </div>
         </label>
-        <label>Tujuan Pengiriman
+        <label>Delivery Destination
           <select name="destination" required>
             <option value="ASSEMBLING-B1">ASSEMBLING · LINE B1</option>
             <option value="ASSEMBLING-B2">ASSEMBLING · LINE B2</option>
@@ -196,25 +196,25 @@
           <label>Qty Plan<input class="plan-line-qty" inputmode="decimal" placeholder="120 / 1,5" required></label>
           <button class="danger small remove-plan-line" type="button">Remove</button>
         </div></template>
-        <label>Catatan Rencana
-          <input name="note" placeholder="CATATAN KEBUTUHAN (OPSIONAL)">
+        <label>Planning Notes
+          <input name="note" placeholder="OPTIONAL PLANNING NOTES">
         </label>
 
         <div id="balanceBanner" class="balance-banner span2 hidden"></div>
 
         <div class="span2">
-          <button class="primary" type="submit">Simpan Supply Plan</button>
+          <button class="primary" type="submit">Save Supply Plan</button>
         </div>
       </form>
 
       <div class="panel">
         <div class="panel-head">
           <h3>Supply Plan Register</h3>
-          <button id="exportPlansBtn" class="secondary small tl-only" type="button">Export Plan &amp; Saldo</button>
+          <button id="exportPlansBtn" class="secondary small tl-only" type="button">Export Plans &amp; Balances</button>
         </div>
         <div class="plan-filter-toolbar">
           <input id="planSearch" type="search" placeholder="SEARCH NO MATERIAL, ERP, MATERIAL NO, ITEM NAME…">
-          <select id="planStatusFilter" aria-label="Filter plan status"><option value="">ALL STATUS</option><option value="OPEN">OPEN</option><option value="PARTIAL">PARTIAL</option><option value="SELESAI">COMPLETED</option></select>
+          <select id="planStatusFilter" aria-label="Filter plan status"><option value="">ALL STATUS</option><option value="OPEN">OPEN</option><option value="PARTIAL">PARTIAL</option><option value="COMPLETED">COMPLETED</option></select>
         </div>
         <div id="planList" class="table-wrap"></div>
       </div>
@@ -224,23 +224,23 @@
     <section id="view-picking" class="view">
       <div class="section-head">
         <div>
-          <div class="eyebrow">STAGING SUPPLY READY → KIRIM</div>
-          <h2>Picking &amp; Input Aktual Kirim</h2>
-          <p class="muted">Urutan lokasi: <strong>K1 → H</strong>. Input qty aktual bebas (bulat/desimal, koma/titik), tanpa pembulatan pack. Jika aktual ≥ plan, rencana otomatis <strong>SELESAI</strong> dan kelebihannya dicatat untuk No Material berikutnya.</p>
+          <div class="eyebrow">PICKING &amp; DISPATCH READINESS</div>
+          <h2>Picking &amp; Actual Dispatch Entry</h2>
+          <p class="muted">Picking sequence: <strong>K1 → H</strong>. Enter actual quantities as whole numbers or decimals, using a comma or period as the decimal separator. No pack-size rounding is applied. When the actual quantity meets or exceeds the planned quantity, the plan is automatically <strong>COMPLETED</strong> and any excess is recorded as a credit against the next Material Number.</p>
         </div>
       </div>
-      <div class="feature-overview"><div class="feature-icon">⇢</div><div><span class="overview-kicker">EXECUTION · K1 TO H</span><h3>Kontrol pengambilan dan aktual pengiriman</h3><p>Periksa material dan lokasi, bandingkan kuantitas plan dengan aktual, masukkan jumlah pengambilan, dan pantau sisa kurang maupun kelebihan kirim. Akses tindakan mengikuti role pengguna.</p></div><div class="overview-tag">OPERATIONS</div></div><div id="pickingList" class="stack"></div>
+      <div class="feature-overview"><div class="feature-icon">⇢</div><div><span class="overview-kicker">EXECUTION · K1 TO H</span><h3>Picking and dispatch control</h3><p>Verify the material and warehouse area, compare planned and actual quantities, enter the picked quantity, and monitor shortages or over-deliveries. Available actions depend on user permissions.</p></div><div class="overview-tag">OPERATIONS</div></div><div id="pickingList" class="stack"></div>
     </section>
 
     <!-- RIWAYAT TRANSAKSI -->
     <section id="view-history" class="view">
       <div class="section-head">
         <div>
-          <div class="eyebrow">LOG PERGERAKAN STOK</div>
+          <div class="eyebrow">STOCK MOVEMENT LOG</div>
           <h2>Transaction History</h2>
         </div>
       </div>
-      <div class="feature-overview"><div class="feature-icon">▤</div><div><span class="overview-kicker">AUDIT TRAIL · STOCK MOVEMENT</span><h3>Jejak pergerakan material</h3><p>Telusuri aktivitas picking aktual berdasarkan referensi nota, material, kuantitas, waktu transaksi, dan pelaksana. Riwayat membantu pengecekan silang antara stok dan pengiriman.</p></div><div class="overview-tag">HISTORY</div></div><div id="transactionList" class="table-wrap"></div>
+      <div class="feature-overview"><div class="feature-icon">▤</div><div><span class="overview-kicker">AUDIT TRAIL · STOCK MOVEMENT</span><h3>Material movement audit trail</h3><p>Review actual picking activity by material reference, item, quantity, transaction time, and operator. Use the history to reconcile stock balances and deliveries.</p></div><div class="overview-tag">HISTORY</div></div><div id="transactionList" class="table-wrap"></div>
     </section>
   </main>
 
@@ -249,26 +249,26 @@
     <form id="itemForm" method="dialog" class="dialog-form">
       <div class="dialog-head">
         <div>
-          <div class="eyebrow">MASTER BARANG</div>
+          <div class="eyebrow">ITEM MASTER</div>
           <h2 id="itemDialogTitle">Add Item</h2>
         </div>
-        <button type="button" class="icon-btn" id="closeItem" aria-label="Tutup">✕</button>
+        <button type="button" class="icon-btn" id="closeItem" aria-label="Close">✕</button>
       </div>
 
       <input type="hidden" name="uid">
 
       <div class="form-grid">
         <label>Material No
-          <input name="material_no" required placeholder="CONTOH: NKG0600236">
+          <input name="material_no" required placeholder="E.G.: NKG0600236">
         </label>
         <label>Item Name
-          <input name="nama_id" required placeholder="CONTOH: 3M SCOTCH REMOVABLE TAPE">
+          <input name="nama_id" required placeholder="E.G.: 3M SCOTCH REMOVABLE TAPE">
         </label>
         <label>Chinese Name
-          <input name="nama_cn" placeholder="CONTOH: 3M无痕胶带">
+          <input name="nama_cn" placeholder="E.G.: 3M无痕胶带">
         </label>
-        <label>Kategori
-          <input name="category" list="categoryOptions" placeholder="CONTOH: CARTON / INNER BOX / LABEL">
+        <label>Category
+          <input name="category" list="categoryOptions" placeholder="E.G.: CARTON / INNER BOX / LABEL">
           <datalist id="categoryOptions"><option value="CARTON"><option value="INNER BOX"><option value="LABEL"><option value="STICKER"><option value="TAPE"><option value="HANGTAG"></datalist>
         </label>
         <label>Other Names
@@ -287,29 +287,29 @@
         <label>Current Stock
           <input name="stok" inputmode="decimal" value="0" required>
         </label>
-        <label class="span2">Ambil Foto (Kamera / File)
+        <label class="span2">Add Photo (Camera / File)
           <input id="photoFile" type="file" accept="image/*" capture="environment">
         </label>
 
         <div class="span2 camera-box">
           <video id="cameraVideo" playsinline autoplay muted></video>
           <div class="toolbar wrap">
-            <button type="button" id="cameraStart" class="secondary small">Buka Kamera</button>
-            <button type="button" id="cameraCapture" class="primary small">Ambil &amp; Kompres Foto</button>
+            <button type="button" id="cameraStart" class="secondary small">Open Camera</button>
+            <button type="button" id="cameraCapture" class="primary small">Capture &amp; Compress Photo</button>
           </div>
           <canvas id="photoCanvas"></canvas>
-          <img id="photoPreview" class="photo-preview hidden" alt="Preview foto barang">
+          <img id="photoPreview" class="photo-preview hidden" alt="Item photo preview">
         </div>
 
         <div class="span2">
-          <label>Foto URL (Cloudinary / Manual)
-            <input name="foto_url" id="photoUrl" placeholder="TERISI OTOMATIS SETELAH UPLOAD KE CLOUDINARY">
+          <label>Photo URL (Cloudinary / Manual)
+            <input name="foto_url" id="photoUrl" placeholder="AUTO-FILLED AFTER UPLOADING TO CLOUDINARY">
           </label>
         </div>
       </div>
 
       <div class="dialog-actions">
-        <button type="button" class="secondary" id="cancelItem">Batal</button>
+        <button type="button" class="secondary" id="cancelItem">Cancel</button>
         <button type="submit" class="primary">Save Item</button>
       </div>
     </form>
@@ -328,15 +328,15 @@
     <div class="dialog-form">
       <div class="dialog-head">
         <div>
-          <div class="eyebrow">VALIDASI IMPORT EXCEL</div>
+          <div class="eyebrow">EXCEL IMPORT VALIDATION</div>
           <h2>Material Import Preview</h2>
         </div>
-        <button type="button" id="closeImport" class="icon-btn" aria-label="Tutup">✕</button>
+        <button type="button" id="closeImport" class="icon-btn" aria-label="Close">✕</button>
       </div>
       <p id="importSummary" class="muted"></p>
       <div id="importPreview" class="table-wrap"></div>
       <div class="dialog-actions">
-        <button type="button" id="cancelImport" class="secondary">Batal</button>
+        <button type="button" id="cancelImport" class="secondary">Cancel</button>
         <button type="button" id="confirmImport" class="primary">Import Valid Rows</button>
       </div>
     </div>
