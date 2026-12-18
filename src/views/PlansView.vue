@@ -10,6 +10,10 @@ const auth = useAuthStore()
 const store = useWarehouseStore()
 const search = ref('')
 const statusFilter = ref('ALL')
+const selectedGroupKey = ref('')
+const selectedGroupPlans = computed(() => store.planList.filter(p => [p.work_no || '-', p.erp_code || '-'].join('::') === selectedGroupKey.value))
+function openWorkDetail(p) { selectedGroupKey.value = [p.work_no || '-', p.erp_code || '-'].join('::') }
+function closeWorkDetail() { selectedGroupKey.value = '' }
 const saving = ref(false)
 const localDate = (date = new Date()) => { const y = date.getFullYear(); const m = String(date.getMonth() + 1).padStart(2, '0'); const day = String(date.getDate()).padStart(2, '0'); return `${y}-${m}-${day}` }
 const actualOf = p => Number(p.qty_aktual ?? p.qty_actual ?? 0)
@@ -154,8 +158,17 @@ async function savePlan() {
     <div class="panel-head"><div><p class="eyebrow">PRODUCTION SUPPLY CONTROL</p><h3>Supply Plan Register</h3></div><button v-if="auth.isTeamLeader" class="btn btn-light" @click="exportPlans">Export Plans &amp; Balances</button></div>
     <div class="toolbar wrap"><input v-model="search" class="field search-field" placeholder="Search No Material, ERP, Paikong, material…"><select v-model="statusFilter" class="field"><option value="ALL">All Status</option><option value="OPEN">Open</option><option value="PARTIAL">Partial</option><option value="COMPLETED">Completed</option></select></div>
     <div class="table-scroll mt-4"><table><thead><tr><th>No Material</th><th>ERP Code</th><th>Paikong</th><th>Material</th><th>Destination</th><th>Due Date</th><th>Plan</th><th>Actual</th><th>Remaining</th><th>Status</th></tr></thead>
-      <tbody><tr v-for="p in filtered" :key="p.id"><td>{{p.work_no}}</td><td>{{p.erp_code || '—'}}</td><td>{{p.plan_reference || '—'}}</td><td>{{store.items[p.item_uid]?.material_no || p.item_uid}}</td><td>{{String(p.destination || '').toUpperCase()==='FG' ? 'FINISH GOODS' : p.destination}}</td><td>{{p.due_date || '—'}}</td><td>{{p.qty_plan ?? 0}}</td><td>{{actualOf(p)}}</td><td>{{remainingOf(p)}}</td><td>{{p.status === 'SELESAI' ? 'COMPLETED' : p.status || 'OPEN'}}</td></tr><tr v-if="!filtered.length"><td colspan="10" class="empty-state">No supply plans found.</td></tr></tbody>
+      <tbody><tr v-for="p in filtered" :key="p.id"><td><button type="button" class="table-link" @click="openWorkDetail(p)">{{p.work_no || '—'}}</button></td><td>{{p.erp_code || '—'}}</td><td>{{p.plan_reference || '—'}}</td><td>{{store.items[p.item_uid]?.material_no || p.item_uid}}</td><td>{{String(p.destination || '').toUpperCase()==='FG' ? 'FINISH GOODS' : p.destination}}</td><td>{{p.due_date || '—'}}</td><td>{{p.qty_plan ?? 0}}</td><td>{{actualOf(p)}}</td><td>{{remainingOf(p)}}</td><td>{{p.status === 'SELESAI' ? 'COMPLETED' : p.status || 'OPEN'}}</td></tr><tr v-if="!filtered.length"><td colspan="10" class="empty-state">No supply plans found.</td></tr></tbody>
     </table></div>
     <p class="migration-note">{{grouped.length}} No Material groups · Plan creation supports multiple material lines.</p>
   </section>
+  <div v-if="selectedGroupKey" class="modal-backdrop" @click.self="closeWorkDetail">
+    <section class="detail-modal panel" role="dialog" aria-modal="true" aria-label="No Material details">
+      <div class="panel-head"><div><p class="eyebrow">SUPPLY PLAN · NO MATERIAL DETAIL</p><h3>{{selectedGroupPlans[0]?.work_no || 'No Material'}}</h3><p class="subtle">ERP Code: {{selectedGroupPlans[0]?.erp_code || '—'}} · {{selectedGroupPlans.length}} material lines</p></div><button class="btn btn-light" type="button" @click="closeWorkDetail">Close</button></div>
+      <div class="table-scroll"><table><thead><tr><th>Material</th><th>Item Name</th><th>Paikong</th><th>Destination</th><th>Due Date</th><th>Plan</th><th>Actual</th><th>Remaining</th><th>Status</th></tr></thead><tbody>
+        <tr v-for="line in selectedGroupPlans" :key="line.id"><td>{{store.items[line.item_uid]?.material_no || line.item_uid}}</td><td>{{store.items[line.item_uid]?.nama_id || '—'}}</td><td>{{line.plan_reference || '—'}}</td><td>{{String(line.destination || '').toUpperCase()==='FG'?'FINISH GOODS':line.destination || '—'}}</td><td>{{line.due_date || '—'}}</td><td>{{line.qty_plan ?? 0}} {{store.items[line.item_uid]?.uom || ''}}</td><td>{{actualOf(line)}}</td><td>{{remainingOf(line)}}</td><td>{{line.status==='SELESAI'?'COMPLETED':line.status || 'OPEN'}}</td></tr>
+      </tbody></table></div>
+      <p v-if="selectedGroupPlans[0]?.note" class="migration-note">Planning Notes: {{selectedGroupPlans[0].note}}</p>
+    </section>
+  </div>
 </template>
