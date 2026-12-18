@@ -1,5 +1,114 @@
 <script setup>
+import { computed, reactive, ref } from 'vue'
+import { update, ref as dbRef } from 'firebase/database'
+import { db } from '../services/firebase'
+import { useAuthStore } from '../stores/auth'
 import { useWarehouseStore } from '../stores/warehouse'
-const store=useWarehouseStore()
+
+const auth = useAuthStore()
+const store = useWarehouseStore()
+const search = ref('')
+const statusFilter = ref('ALL')
+const saving = ref(false)
+const today = new Date().toISOString().slice(0, 10)
+const form = reactive({ work_no: '', erp_code: '', plan_reference: '', input_date: today, due_date: today, reminder_hari: 2, destination: 'ASSEMBLING-B1', note: '' })
+const lines = ref([{ item_uid: '', qty: '' }])
+const parseQty = value => {
+  const n = Number(String(value ?? '').trim().replace(/\s/g, '').replace(',', '.'))
+  return Number.isFinite(n) ? n : NaN
+}
+const filtered = computed(() => store.planList.filter(p => {
+  const status = p.status === 'SELESAI' ? 'COMPLETED' : (p.status || 'OPEN')
+  if (statusFilter.value !== 'ALL' && status !== statusFilter.value) return false
+  const item = store.items[p.item_uid] || {}
+  return [p.work_no, p.erp_code, p.plan_reference, p.destination, item.material_no, item.nama_id].join(' ').toLowerCase().includes(search.value.trim().toLowerCase())
+}).sort((a,b) => String(a.due_date || '9999').localeCompare(String(b.due_date || '9999'))))
+const grouped = computed(() => {
+  const map = new Map()
+  for (const p of filtered.value) {
+    const key = [p.work_no || '-', p.erp_code || '-'].join('::')
+    if (!map.has(key)) map.set(key, { key, work_no: p.work_no, erp_code: p.erp_code, rows: [], plan: 0, actual: 0, remaining: 0 })
+    const g = map.get(key)
+    g.rows.push(p)
+    g.plan += Number(p.qty_plan || 0)
+    g.actual += Number(p.qty_aktual || 0)
+    g.remaining += Math.max(0, Number(p.sisa_kurang ?? (Number(p.qty_plan || 0) - Number(p.qty_aktual || 0))))
+  }
+  return [...map.values()]
+})
+function addLine() { lines.value.push({ item_uid: '', qty: '' }) }
+function removeLine(index) { if (lines.value.length > 1) lines.value.splice(index, 1) }
+async function savePlan() {
+  if (!auth.isTeamLeader || saving.value) return
+  const workNo = form.work_no.trim().toUpperCase()
+  if (!workNo) return alert('Enter No Material.')
+  const normalized = lines.value.map(line => ({ item_uid: line.item_uid, qty: parseQty(line.qty) }))
+  if (normalized.some(x => !x.item_uid || !Number.isFinite(x.qty) || x.qty <= 0)) return alert('Complete every material and quantity with a value greater than zero.')
+  if (new Set(normalized.map(x => x.item_uid)).size !== normalized.length) return alert('A material can only appear once in this plan entry.')
+  if (!form.input_date || !form.due_date) return alert('Enter both plan and required delivery dates.')
+  const now = Date.now()
+  const updates = {}
+  normalized.forEach((line, index) => {
+    const id = 'plan_' + now + '_' + index + '_' + Math.random().toString(36).slice(2, 7)
+    updates['supply_plans/' + id] = {
+      work_no: workNo,
+      erp_code: form.erp_code.trim().toUpperCase(),
+      work_order_id: 'wo_' + workNo.replace(/[^A-Z0-9_-]/g, '_') + '_' + form.erp_code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '_'),
+      plan_reference: form.plan_reference.trim().toUpperCase(),
+      input_date: form.input_date,
+      due_date: form.due_date,
+      reminder_hari: Math.max(0, Number(form.reminder_hari || 0)),
+      destination: form.destination,
+      item_uid: line.item_uid,
+      qty_plan: line.qty,
+      qty_aktual: 0,
+      sisa_kurang: line.qty,
+      lebih_kirim: 0,
+      status: 'OPEN',
+      note: form.note.trim().toUpperCase(),
+      created_by: auth.user?.displayName || auth.user?.email || 'USER',
+      created_at: now + index
+    }
+  })
+  saving.value = true
+  try {
+    await update(dbRef(db), updates)
+    Object.assign(form, { work_no: '', erp_code: '', plan_reference: '', input_date: today, due_date: today, reminder_hari: 2, destination: 'ASSEMBLING-B1', note: '' })
+    lines.value = [{ item_uid: '', qty: '' }]
+  } catch (error) {
+    alert('Unable to save supply plan: ' + error.message)
+  } finally { saving.value = false }
+}
 </script>
-<template><section class="panel"><div class="panel-head"><div><p class="eyebrow">PRODUCTION SUPPLY CONTROL</p><h3>Supply Plan Register</h3></div></div><div class="table-scroll"><table><thead><tr><th>No Material</th><th>ERP Code</th><th>Paikong</th><th>Destination</th><th>Due Date</th><th>Status</th></tr></thead><tbody><tr v-for="p in store.planList" :key="p.id"><td>{{p.work_no}}</td><td>{{p.erp_code||'—'}}</td><td>{{p.plan_reference||'—'}}</td><td>{{String(p.destination||'').toUpperCase()==='FG'?'FINISH GOODS':p.destination}}</td><td>{{p.due_date}}</td><td>{{p.status}}</td></tr><tr v-if="!store.planList.length"><td colspan="6" class="empty-state">No supply plans found.</td></tr></tbody></table></div><p class="migration-note">Plan creation, multi-material lines, balance carry-over, picking dispatch, and proof-photo upload are being ported from the legacy workflow before this branch can replace production.</p></section></template>
+
+<template>
+  <section v-if="auth.isTeamLeader" class="panel">
+    <div class="panel-head"><div><p class="eyebrow">PRODUCTION SUPPLY CONTROL</p><h3>Create Supply Plan</h3></div></div>
+    <form class="form-grid" @submit.prevent="savePlan">
+      <label>No Material<input v-model="form.work_no" class="field" required placeholder="e.g. NK-20261218-01"></label>
+      <label>ERP Code<input v-model="form.erp_code" class="field"></label>
+      <label>Paikong<input v-model="form.plan_reference" class="field"></label>
+      <label>Plan Entry Date<input v-model="form.input_date" class="field" type="date" required></label>
+      <label>Required Delivery Date<input v-model="form.due_date" class="field" type="date" required></label>
+      <label>Reminder Lead Time (Days)<input v-model.number="form.reminder_hari" class="field" type="number" min="0" max="60"></label>
+      <label>Destination<select v-model="form.destination" class="field"><option value="ASSEMBLING-B1">ASSEMBLING · LINE B1</option><option value="ASSEMBLING-B2">ASSEMBLING · LINE B2</option><option value="ASSEMBLING-B3">ASSEMBLING · LINE B3</option><option value="FINISH GOODS">FINISH GOODS</option></select></label>
+      <label class="span-all">Planning Notes<input v-model="form.note" class="field"></label>
+      <div class="span-all"><div class="panel-head"><strong>Material Lines</strong><button type="button" class="btn btn-light" @click="addLine">＋ Add Material</button></div>
+        <div v-for="(line,index) in lines" :key="index" class="form-grid mt-2">
+          <label>Material<select v-model="line.item_uid" class="field" required><option value="">Select material</option><option v-for="item in store.itemList" :key="item.id" :value="item.id">{{item.material_no}} · {{item.nama_id}} (Stock: {{item.stok ?? 0}} {{item.uom}})</option></select></label>
+          <label>Planned Quantity<input v-model="line.qty" class="field" inputmode="decimal" placeholder="e.g. 120 or 1,5" required></label>
+          <div class="flex items-end"><button type="button" class="btn btn-light" :disabled="lines.length===1" @click="removeLine(index)">Remove</button></div>
+        </div>
+      </div>
+      <div class="span-all"><button class="btn btn-primary" :disabled="saving">{{saving ? 'Saving…' : 'Save Supply Plan'}}</button></div>
+    </form>
+  </section>
+  <section class="panel mt-4">
+    <div class="panel-head"><div><p class="eyebrow">PRODUCTION SUPPLY CONTROL</p><h3>Supply Plan Register</h3></div></div>
+    <div class="toolbar wrap"><input v-model="search" class="field search-field" placeholder="Search No Material, ERP, Paikong, material…"><select v-model="statusFilter" class="field"><option value="ALL">All Status</option><option value="OPEN">Open</option><option value="PARTIAL">Partial</option><option value="COMPLETED">Completed</option></select></div>
+    <div class="table-scroll mt-4"><table><thead><tr><th>No Material</th><th>ERP Code</th><th>Paikong</th><th>Material</th><th>Destination</th><th>Due Date</th><th>Plan</th><th>Actual</th><th>Remaining</th><th>Status</th></tr></thead>
+      <tbody><tr v-for="p in filtered" :key="p.id"><td>{{p.work_no}}</td><td>{{p.erp_code || '—'}}</td><td>{{p.plan_reference || '—'}}</td><td>{{store.items[p.item_uid]?.material_no || p.item_uid}}</td><td>{{String(p.destination || '').toUpperCase()==='FG' ? 'FINISH GOODS' : p.destination}}</td><td>{{p.due_date || '—'}}</td><td>{{p.qty_plan ?? 0}}</td><td>{{p.qty_aktual ?? 0}}</td><td>{{p.sisa_kurang ?? 0}}</td><td>{{p.status === 'SELESAI' ? 'COMPLETED' : p.status || 'OPEN'}}</td></tr><tr v-if="!filtered.length"><td colspan="10" class="empty-state">No supply plans found.</td></tr></tbody>
+    </table></div>
+    <p class="migration-note">{{grouped.length}} No Material groups · Plan creation supports multiple material lines.</p>
+  </section>
+</template>
