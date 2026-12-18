@@ -217,7 +217,7 @@ function renderItems() {
   }).sort((a, b) => String(a[1].area || "").localeCompare(String(b[1].area || "")) || String(a[1].material_no || "").localeCompare(String(b[1].material_no || ""), undefined, {numeric:true, sensitivity:"base"}));
 
   $("#itemGrid").innerHTML = list.length ? list.map(([uid, it]) => {
-    return `<article class="item-card">
+    return `<article class="item-card item-card-clickable" data-item-uid="${esc(uid)}" role="button" tabindex="0">
       ${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}
       <div class="item-body">
         <div class="item-title">${esc(upper(it.nama_id))}</div>
@@ -234,6 +234,30 @@ function renderItems() {
     </article>`;
   }).join("") : `<p class="muted">NO MATCHING ITEMS FOUND.</p>`;
 }
+
+const itemDetailDialog = $("#itemDetailDialog");
+function closeItemDetail() { if (itemDetailDialog && itemDetailDialog.open) itemDetailDialog.close(); }
+["#closeItemDetail", "#closeItemDetailBottom"].forEach((s) => $(s).addEventListener("click", closeItemDetail));
+function showItemDetail(uid) {
+  const it = items[uid];
+  if (!it || !itemDetailDialog) return;
+  const aliases = Array.isArray(it.aliases) ? it.aliases : [];
+  const photo = esc(it.foto_url || ITEM_PLACEHOLDER);
+  $("#itemDetailBody").innerHTML =
+    '<div class="item-detail-main"><img class="item-detail-photo" src="' + photo + '" alt="Item photo"><div class="item-detail-identity"><span class="badge info">' + esc(upper(it.category || "UNCATEGORIZED")) + '</span><h3>' + esc(upper(it.nama_id || "-")) + '</h3><div class="item-detail-material">' + esc(upper(it.material_no || "-")) + '</div><div class="item-detail-cn">' + esc(it.nama_cn || "-") + '</div><div class="item-detail-stock">' + fmt(it.stok) + '<span> ' + esc(upper(it.uom || "")) + '</span></div></div></div>' +
+    '<div class="item-detail-grid"><div><span>Material No</span><strong>' + esc(upper(it.material_no || "-")) + '</strong></div><div><span>Item Name</span><strong>' + esc(upper(it.nama_id || "-")) + '</strong></div><div><span>Chinese Name</span><strong>' + esc(it.nama_cn || "-") + '</strong></div><div><span>Category</span><strong>' + esc(upper(it.category || "-")) + '</strong></div><div><span>Warehouse Area</span><strong>' + esc(upper(it.area || "-")) + '</strong></div><div><span>Unit of Measure</span><strong>' + esc(upper(it.uom || "-")) + '</strong></div><div><span>Current Stock</span><strong>' + fmt(it.stok) + " " + esc(upper(it.uom || "")) + '</strong></div><div class="item-detail-alias"><span>Other Names / Aliases</span><strong>' + esc(aliases.length ? aliases.map(upper).join("; ") : "-") + '</strong></div></div>';
+  itemDetailDialog.showModal();
+}
+$("#itemGrid").addEventListener("click", (event) => {
+  if (event.target.closest("button")) return;
+  const card = event.target.closest("[data-item-uid]");
+  if (card) showItemDetail(card.dataset.itemUid);
+});
+$("#itemGrid").addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  const card = event.target.closest("[data-item-uid]");
+  if (card) { event.preventDefault(); showItemDetail(card.dataset.itemUid); }
+});
 
 const itemDialog = $("#itemDialog");
 $("#addItemBtn").addEventListener("click", () => {
