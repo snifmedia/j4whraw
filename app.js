@@ -594,35 +594,9 @@ function renderPlanItemOptions() {
 }
 
 pf.destination.addEventListener("change", updateBalanceBanner);
-pf.item_uid.addEventListener("change", () => { updateBalanceBanner(); updatePlanItemPreview(); });
-
 function updateBalanceBanner() {
-  const dest = upper(pf.destination.value);
-  const uid = pf.item_uid.value;
-  const banner = $("#balanceBanner");
-  balanceAction = null;
-  if (!dest || !uid) return banner.classList.add("hidden");
-  const bal = balances[balKey(dest, uid)];
-  if (!bal || round2(bal.net_balance) === 0) return banner.classList.add("hidden");
-  const nb = round2(bal.net_balance);
-  const uom = upper(items[uid]?.uom || "");
-  banner.classList.remove("hidden");
-  banner.classList.toggle("credit", nb < 0);
-  banner.innerHTML = nb > 0
-    ? `<span><strong>SISA KURANG (+${fmt(nb)} ${esc(uom)})</strong> DARI NOTA <strong>${esc(upper(bal.ref_nota_terakhir))}</strong>.</span>
-       <button type="button" class="secondary small" id="applyBalBtn">GABUNGKAN (+)</button>
-       <button type="button" class="secondary small" id="ignoreBalBtn">ABAIKAN</button>`
-    : `<span><strong>KREDIT KELEBIHAN KIRIM (-${fmt(Math.abs(nb))} ${esc(uom)})</strong> DARI NOTA <strong>${esc(upper(bal.ref_nota_terakhir))}</strong>.</span>
-       <button type="button" class="secondary small" id="applyBalBtn">POTONG KEBUTUHAN BARU</button>
-       <button type="button" class="secondary small" id="ignoreBalBtn">ABAIKAN (BUFFER)</button>`;
-  $("#applyBalBtn").onclick = () => {
-    balanceAction = "APPLY";
-    toast("SALDO AKAN DIGABUNGKAN / DIPOTONG SAAT SIMPAN PLAN");
-  };
-  $("#ignoreBalBtn").onclick = () => {
-    balanceAction = "IGNORE";
-    toast("SALDO AKAN DIABAIKAN & DITUTUP SAAT SIMPAN PLAN");
-  };
+  const banner=$("#balanceBanner");
+  if (banner) banner.classList.add("hidden");
 }
 
 pf.addEventListener("submit", async (e) => {
