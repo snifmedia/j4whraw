@@ -97,7 +97,8 @@ async function submit(plan) {
     const transactionRef = push(dbRef(db, 'transactions'))
     const updates = {
       ['items/' + plan.item_uid + '/stok']: nextStock,
-      ['supply_plans/' + plan.id + '/qty_aktual']: newActual,\n      ['supply_plans/' + plan.id + '/qty_actual']: newActual,
+      ['supply_plans/' + plan.id + '/qty_aktual']: newActual,
+      ['supply_plans/' + plan.id + '/qty_actual']: newActual,
       ['supply_plans/' + plan.id + '/sisa_kurang']: remaining,
       ['supply_plans/' + plan.id + '/lebih_kirim']: excess,
       ['supply_plans/' + plan.id + '/status']: status,
