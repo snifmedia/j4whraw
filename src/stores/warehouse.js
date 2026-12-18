@@ -16,9 +16,10 @@ export const useWarehouseStore = defineStore('warehouse', {
     start() {
       if (this.stops.length) return
       this.loadedPaths=[]
+      this.errors=[]
       this.loading=true
       this.stops.push(onValue(ref(db,'.info/connected'),s=>{this.connected=s.val()===true}))
-      for (const path of paths) this.stops.push(onValue(ref(db,path),s=>{this[path]=s.val()||{};if(!this.loadedPaths.includes(path))this.loadedPaths.push(path);this.loading=this.loadedPaths.length<paths.length},e=>{this.errors.push(path+': '+e.message);if(!this.loadedPaths.includes(path))this.loadedPaths.push(path);this.loading=this.loadedPaths.length<paths.length}))
+      for (const path of paths) this.stops.push(onValue(ref(db,path),s=>{this[path]=s.val()||{};this.errors=this.errors.filter(message=>!message.startsWith(path+':'));if(!this.loadedPaths.includes(path))this.loadedPaths.push(path);this.loading=this.loadedPaths.length<paths.length},e=>{const message=path+': '+e.message;if(!this.errors.includes(message))this.errors.push(message);if(!this.loadedPaths.includes(path))this.loadedPaths.push(path);this.loading=this.loadedPaths.length<paths.length}))
     },
     stop() { this.stops.forEach(fn=>fn()); this.stops=[]; this.items={}; this.supply_plans={}; this.balances={}; this.transactions={}; this.master_options={}; this.connected=false; this.loading=true; this.loadedPaths=[]; this.errors=[] }
   }
