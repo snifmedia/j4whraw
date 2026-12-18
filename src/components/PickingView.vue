@@ -72,8 +72,6 @@ async function submit(plan) {
   const stock = Number(item.stok || 0)
   if (qty > stock) return alert('Insufficient stock. Available: ' + fmt(stock) + ' ' + (item.uom || ''))
   const oldActual = actualOf(plan)
-  const oldRemaining = remainingOf(plan)
-  const oldExcess = Number(plan.lebih_kirim || 0)
   const newActual = Math.round((oldActual + qty + Number.EPSILON) * 100) / 100
   const planned = Number(plan.qty_plan || 0)
   const remaining = Math.max(0, Math.round((planned - newActual + Number.EPSILON) * 100) / 100)
