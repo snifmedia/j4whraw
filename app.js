@@ -591,7 +591,7 @@ pf.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!requireRole(["TEAM LEADER"])) return;
   const dest=upper(pf.destination.value), workNo=upper(pf.work_no.value.trim()), erpCode=upper(pf.erp_code.value.trim());
-  if (!workNo) return toast("MASUKKAN NO NO MATERIAL");
+  if (!workNo) return toast("MASUKKAN NO MATERIAL");
   const rows=[...document.querySelectorAll("#planLines .plan-line-row")].map(row=>({uid:row.querySelector(".plan-line-item").value,line:upper(row.querySelector(".plan-line-number").value.trim()),qty:round2(parseNum(row.querySelector(".plan-line-qty").value))}));
   if (!rows.length || rows.some(r=>!r.uid || !r.line || r.qty<=0)) return toast("LENGKAPI MATERIAL, LINE, DAN QTY DI SEMUA BARIS");
   const keys=rows.map(r=>r.uid+"|"+r.line);
@@ -652,7 +652,7 @@ function renderPicking() {
     const ia = items[a[1].item_uid] || {};
     const ib = items[b[1].item_uid] || {};
     if (ia.area !== ib.area) return String(ia.area || "Z").localeCompare(String(ib.area || "Z"));
-    return String(ia.slot || "").localeCompare(String(ib.slot || ""));
+    return String(ia.material_no || "").localeCompare(String(ib.material_no || ""), undefined, {numeric:true, sensitivity:"base"});
   });
 
   $("#pickingList").innerHTML = open.length ? open.map(([id, p]) => {
@@ -745,7 +745,7 @@ window.__submitPick = async (planId) => {
 function renderHistory() {
   const rows = Object.values(transactions).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
   $("#transactionList").innerHTML = rows.length
-    ? `<table><thead><tr><th>WAKTU</th><th>NOTA</th><th>TUJUAN</th><th>MATERIAL</th><th>QTY KIRIM</th><th>STATUS</th><th>OPERATOR</th><th>CATATAN</th></tr></thead><tbody>` +
+    ? `<table><thead><tr><th>WAKTU</th><th>NO MATERIAL</th><th>TUJUAN</th><th>MATERIAL</th><th>QTY KIRIM</th><th>STATUS</th><th>OPERATOR</th><th>CATATAN</th></tr></thead><tbody>` +
       rows.slice(0, 100).map((t) => `<tr>
         <td>${esc(upper(new Date(t.timestamp).toLocaleString("id-ID")))}</td>
         <td>${esc(upper(t.work_no))}</td>
