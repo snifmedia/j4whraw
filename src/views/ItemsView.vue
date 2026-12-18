@@ -36,7 +36,7 @@ async function save() {
   const stock = Number(form.value.stok), minimum = Number(form.value.min_stock)
   if (!material || !name || !Number.isFinite(stock) || stock < 0 || !Number.isFinite(minimum) || minimum < 0) return alert('Check material number, item name, and stock values.')
   if (store.itemList.some(i => i.material_no?.toUpperCase() === material && i.id !== form.value.id)) return alert('This Material No already exists.')
-  const data = { material_no: material, nama_id: name, nama_cn: form.value.nama_cn.trim().toUpperCase(), aliases: String(form.value.aliases || '').split(/[;,]/).map(x => x.trim().toUpperCase()).filter(Boolean), category: form.value.category.trim().toUpperCase(), area: form.value.area, location: form.value.location.trim().toUpperCase(), uom: form.value.uom.trim().toUpperCase(), stok: stock, min_stock: minimum, kondisi: form.value.kondisi, foto_url: form.value.foto_url.trim(), updated_at: Date.now() }
+  const data = { material_no: material, nama_id: name, nama_cn: form.value.nama_cn.trim().toUpperCase(), aliases: String(form.value.aliases || '').split(/[;,]/).map(x => x.trim().toUpperCase()).filter(Boolean), category: String(form.value.category || 'CARTON').trim().toUpperCase(), area: String(form.value.area || 'K1').trim().toUpperCase(), location: String(form.value.location || '').trim().toUpperCase(), uom: String(form.value.uom || 'PCS').trim().toUpperCase(), stok: stock, min_stock: minimum, kondisi: form.value.kondisi, foto_url: form.value.foto_url.trim(), updated_at: Date.now() }
   saving.value = true
   try {
     if (form.value.id) await update(dbRef(db, 'items/' + form.value.id), data)
@@ -62,7 +62,7 @@ async function uploadItemPhoto(event) {
     const bitmap=await createImageBitmap(file)
     const scale=Math.min(1,900/Math.max(bitmap.width,bitmap.height))
     const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale))
-    const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.()
+    const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Image processing is unavailable in this browser.');ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.()
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.72))
     if(!blob)throw new Error('Photo compression failed.')
     const body=new FormData();body.append('file',blob,'item.jpg');body.append('upload_preset',CLOUDINARY_CONFIG.uploadPreset)
