@@ -188,7 +188,7 @@
             <option value="FG">FINISH GOODS · FG</option>
           </select>
         </label>
-        <div class="span2 plan-bulk-head"><strong>Material Lines</strong><button id="addPlanLineBtn" class="secondary small" type="button">+ Add Material</button></div>
+        <div class="span2 plan-bulk-head"><strong>Materials</strong><button id="addPlanLineBtn" class="secondary small" type="button">+ Add Material</button></div>
         <div id="planLines" class="span2 plan-lines"></div>
         <template id="planLineTemplate"><div class="plan-line-row">
           <label>Material<select class="plan-line-item" required></select></label>
@@ -211,6 +211,10 @@
         <div class="panel-head">
           <h3>Supply Plan Register</h3>
           <button id="exportPlansBtn" class="secondary small tl-only" type="button">Export Plan &amp; Saldo</button>
+        </div>
+        <div class="plan-filter-toolbar">
+          <input id="planSearch" type="search" placeholder="SEARCH NO MATERIAL, ERP, MATERIAL NO, ITEM NAME…">
+          <select id="planStatusFilter" aria-label="Filter plan status"><option value="">ALL STATUS</option><option value="OPEN">OPEN</option><option value="PARTIAL">PARTIAL</option><option value="SELESAI">COMPLETED</option></select>
         </div>
         <div id="planList" class="table-wrap"></div>
       </div>
@@ -335,6 +339,14 @@
         <button type="button" id="cancelImport" class="secondary">Batal</button>
         <button type="button" id="confirmImport" class="primary">Import Valid Rows</button>
       </div>
+    </div>
+  </dialog>
+
+  <dialog id="workDetailDialog" class="work-detail-dialog">
+    <div class="work-detail-content">
+      <div class="dialog-head"><div><div class="eyebrow">SUPPLY PLAN · NO MATERIAL DETAIL</div><h2 id="workDetailTitle">No Material</h2></div><button type="button" class="icon-btn" id="closeWorkDetail" aria-label="Close detail">✕</button></div>
+      <div id="workDetailSummary" class="work-detail-summary"></div><div id="workDetailRows" class="table-wrap"></div>
+      <div class="dialog-actions"><button type="button" class="secondary" id="closeWorkDetailBottom">Close</button></div>
     </div>
   </dialog>
 
