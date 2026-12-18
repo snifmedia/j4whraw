@@ -11,7 +11,8 @@ const search = ref('')
 const statusFilter = ref('ALL')
 const saving = ref(false)
 const today = new Date().toISOString().slice(0, 10)
-const form = reactive({ work_no: '', erp_code: '', plan_reference: '', input_date: today, due_date: today, reminder_hari: 2, destination: 'ASSEMBLING-B1', note: '' })
+const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10)
+const form = reactive({ work_no: '', erp_code: '', plan_reference: '', input_date: today, due_date: tomorrow, reminder_hari: 2, destination: 'ASSEMBLING-B1', note: '' })
 const lines = ref([{ item_uid: '', qty: '' }])
 const parseQty = value => {
   const n = Number(String(value ?? '').trim().replace(/\s/g, '').replace(',', '.'))
@@ -46,6 +47,7 @@ async function savePlan() {
   if (normalized.some(x => !x.item_uid || !Number.isFinite(x.qty) || x.qty <= 0)) return alert('Complete every material and quantity with a value greater than zero.')
   if (new Set(normalized.map(x => x.item_uid)).size !== normalized.length) return alert('A material can only appear once in this plan entry.')
   if (!form.input_date || !form.due_date) return alert('Enter both plan and required delivery dates.')
+  if (form.due_date < form.input_date) return alert('Required delivery date cannot be earlier than the plan entry date.')
   const now = Date.now()
   const updates = {}
   normalized.forEach((line, index) => {
@@ -73,7 +75,7 @@ async function savePlan() {
   saving.value = true
   try {
     await update(dbRef(db), updates)
-    Object.assign(form, { work_no: '', erp_code: '', plan_reference: '', input_date: today, due_date: today, reminder_hari: 2, destination: 'ASSEMBLING-B1', note: '' })
+    Object.assign(form, { work_no: '', erp_code: '', plan_reference: '', input_date: today, due_date: tomorrow, reminder_hari: 2, destination: 'ASSEMBLING-B1', note: '' })
     lines.value = [{ item_uid: '', qty: '' }]
   } catch (error) {
     alert('Unable to save supply plan: ' + error.message)
