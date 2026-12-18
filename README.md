@@ -31,6 +31,18 @@ The migration uses the existing Firebase project and preserves these Realtime Da
 
 No database migration or deletion is performed. Existing data is read in its legacy shape where supported; no automatic destructive conversion is included.
 
+### Deploy the atomic Picking backend
+The `dispatchPicking` callable is in `functions/`. Deploy it from the repository root using an authorized Firebase CLI account:
+
+```bash
+npm install --global firebase-tools
+firebase login
+firebase use j4whraw
+firebase deploy --only functions
+```
+
+Cloud Functions deployment requires the Firebase project to use the Blaze billing plan and the deploying account to have the required Firebase/IAM permissions. Confirm the billing plan and project access before deployment. The function runs in `asia-southeast1`. The frontend calls this function; direct client writes for Picking are no longer used.
+
 ### Required access paths
 The Vue application subscribes to all five warehouse collections before enabling warehouse operations:
 - `items`
