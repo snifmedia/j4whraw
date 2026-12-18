@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { update, ref as dbRef } from 'firebase/database'
+import { push, update, ref as dbRef } from 'firebase/database'
 import { db } from '../services/firebase'
 import { CLOUDINARY_CONFIG } from '../../firebase-config.js'
 import { useAuthStore } from '../stores/auth'
@@ -25,14 +25,24 @@ async function compressImage(file) {
     const canvas = document.createElement('canvas')
     canvas.width = Math.max(1, Math.round(bitmap.width * scale))
     canvas.height = Math.max(1, Math.round(bitmap.height * scale))
-    const ctx = canvas.getContext('2d')
+    const ctx = canvas.getContext('2d', { alpha: false })
     if (!ctx) throw new Error('Image processing is unavailable in this browser.')
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-    let quality = 0.82
+    let quality = 0.78
     let blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality))
-    while (blob && blob.size > 1.2 * 1024 * 1024 && quality > 0.45) {
-      quality -= 0.1
+    while (blob && blob.size > 1.2 * 1024 * 1024 && quality > 0.5) {
+      quality = Math.max(0.5, quality - 0.1)
       blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality))
+    }
+    if (blob && blob.size > 1.2 * 1024 * 1024) {
+      canvas.width = Math.max(1, Math.round(canvas.width * 0.82))
+      canvas.height = Math.max(1, Math.round(canvas.height * 0.82))
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+      blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.65))
     }
     if (!blob) throw new Error('Photo compression failed.')
     return new File([blob], (file.name || 'handover').replace(/\.[^.]+$/, '') + '-compressed.jpg', { type: 'image/jpeg' })
@@ -73,6 +83,7 @@ async function submit(plan) {
     const balanceKey = String(plan.destination || '').toUpperCase() + '__' + plan.item_uid
     const netBalance = remaining > 0 ? remaining : excess > 0 ? -excess : 0
     const now = Date.now()
+    const transactionRef = push(dbRef(db, 'transactions'))
     const updates = {
       ['items/' + plan.item_uid + '/stok']: nextStock,
       ['supply_plans/' + plan.id + '/qty_aktual']: newActual,
@@ -80,7 +91,7 @@ async function submit(plan) {
       ['supply_plans/' + plan.id + '/lebih_kirim']: excess,
       ['supply_plans/' + plan.id + '/status']: status,
       ['balances/' + balanceKey]: netBalance === 0 ? null : { net_balance: netBalance, tipe: netBalance > 0 ? 'KURANG' : 'LEBIH', ref_nota_terakhir: String(plan.work_no || '').toUpperCase(), updated_at: now },
-      ['transactions/tx_' + now]: {
+      ['transactions/' + transactionRef.key]: {
         type: 'PICKING_ACTUAL', timestamp: now, work_no: plan.work_no || '', plan_id: plan.id,
         destination: String(plan.destination || '').toUpperCase() === 'FG' ? 'FINISH GOODS' : plan.destination,
         item_uid: plan.item_uid, material_no: item.material_no || '', foto_url: item.foto_url || '',
