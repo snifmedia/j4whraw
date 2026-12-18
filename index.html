@@ -188,13 +188,14 @@
             <option value="FG">FINISH GOODS · FG</option>
           </select>
         </label>
-        <label>Item (Material No. / Item Name / Stock)
-          <select name="item_uid" id="planItem" required></select>
-        </label>
-        <div id="planItemPreview" class="selected-item-preview span2 hidden" aria-live="polite"></div>
-        <label>Qty Plan (Bebas Bulat / Desimal)
-          <input name="qty_plan" inputmode="decimal" placeholder="CONTOH: 120 ATAU 1,5" required>
-        </label>
+        <div class="span2 plan-bulk-head"><strong>Material Lines</strong><button id="addPlanLineBtn" class="secondary small" type="button">+ Add Material</button></div>
+        <div id="planLines" class="span2 plan-lines"></div>
+        <template id="planLineTemplate"><div class="plan-line-row">
+          <label>Material<select class="plan-line-item" required></select></label>
+          <label>Line<input class="plan-line-number" placeholder="LINE 1 / B1" required></label>
+          <label>Qty Plan<input class="plan-line-qty" inputmode="decimal" placeholder="120 / 1,5" required></label>
+          <button class="danger small remove-plan-line" type="button">Remove</button>
+        </div></template>
         <label>Catatan Rencana
           <input name="note" placeholder="CATATAN KEBUTUHAN (OPSIONAL)">
         </label>
