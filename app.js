@@ -121,7 +121,7 @@ function startRealtimeListeners() {
   listen("items", (snap) => { items = snap.val() || {}; renderAll(); });
   listen("supply_plans", (snap) => { plans = snap.val() || {}; renderAll(); });
   listen("balances", (snap) => { balances = snap.val() || {}; renderAll(); });
-  listen("transactions", (snap) => { transactions = snap.val() || {}; renderHistory(); });
+  listen("transactions", (snap) => { transactions = snap.val() || {}; renderHistory(); renderStockControl(); });
   listen("master_options", (snap) => { masterOptions = snap.val() || {}; renderMasterOptionLists(); });
   listen("member_roles", (snap) => { memberRoles = snap.val() || {}; renderMemberRoleList(); if (auth.currentUser && currentUser) { const r=detectRole(auth.currentUser.email); if (r!==currentUser.role) { currentUser.role=r; applyRolePermissions(); } } });
 }
@@ -863,6 +863,7 @@ window.__submitPick = async (planId) => {
     updated_at: Date.now()
   };
   updates[`transactions/${txId}`] = {
+    type: "PICKING_ACTUAL",
     timestamp: Date.now(),
     work_no: upper(p.work_no),
     plan_id: planId,
@@ -872,6 +873,9 @@ window.__submitPick = async (planId) => {
     foto_url: it.foto_url || "",
     proof_url: proofUrl,
     qty: addQty,
+    stock_before: round2(parseNum(it.stok)),
+    stock_after: newStock,
+    reference: upper(p.work_no),
     uom: upper(it.uom),
     status_after: newStatus,
     note,
