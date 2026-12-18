@@ -637,7 +637,7 @@ function renderPlans() {
   const natural=(a,b)=>String(a||"").localeCompare(String(b||""),undefined,{numeric:true,sensitivity:"base"});
   const rows=Object.entries(plans).sort((a,b)=>natural(a[1].erp_code,b[1].erp_code)||natural(items[a[1].item_uid]?.material_no,items[b[1].item_uid]?.material_no)||(a[1].created_at||0)-(b[1].created_at||0));
   $("#planList").innerHTML = rows.length
-    ? `<table><thead><tr><th>NO ERP</th><th>NO MATERIAL</th><th>LINE</th><th>NO MATERIAL</th><th>PAIKONG</th><th>KIRIM</th><th>TUJUAN</th><th>ITEM</th><th>PLAN</th><th>AKTUAL</th><th>SISA KURANG</th><th>LEBIH KIRIM</th><th>STATUS</th><th></th></tr></thead><tbody>` +
+    ? `<table><thead><tr><th>NO ERP</th><th>MATERIAL NO</th><th>NO MATERIAL</th><th>PAIKONG</th><th>KIRIM</th><th>TUJUAN</th><th>ITEM</th><th>PLAN</th><th>AKTUAL</th><th>SISA KURANG</th><th>LEBIH KIRIM</th><th>STATUS</th><th></th></tr></thead><tbody>` +
       rows.map(([id, p]) => {
         const it = items[p.item_uid] || {};
         const cls = p.status === "SELESAI" ? "ok" : p.status === "PARTIAL" ? "warn" : "info";
