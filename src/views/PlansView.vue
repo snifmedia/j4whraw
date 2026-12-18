@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
 import { update, ref as dbRef } from 'firebase/database'
+import * as XLSX from 'xlsx'
 import { db } from '../services/firebase'
 import { useAuthStore } from '../stores/auth'
 import { useWarehouseStore } from '../stores/warehouse'
@@ -39,6 +40,32 @@ const grouped = computed(() => {
   }
   return [...map.values()]
 })
+function exportPlans() {
+  if (!auth.isTeamLeader) return
+  const planRows = store.planList.map(p => ({
+    PLAN_ID: p.id, NO_MATERIAL: p.work_no || '', ERP_CODE: p.erp_code || '',
+    PAIKONG: p.plan_reference || '', INPUT_DATE: p.input_date || '',
+    DUE_DATE: p.due_date || '', DESTINATION: String(p.destination || '').toUpperCase() === 'FG' ? 'FINISH GOODS' : (p.destination || ''),
+    MATERIAL_NO: store.items[p.item_uid]?.material_no || p.item_uid,
+    ITEM_NAME: store.items[p.item_uid]?.nama_id || '', QTY_PLAN: p.qty_plan ?? 0,
+    QTY_ACTUAL: p.qty_aktual ?? 0, REMAINING: p.sisa_kurang ?? 0,
+    OVER_DELIVERY: p.lebih_kirim ?? 0, STATUS: p.status || 'OPEN', NOTES: p.note || ''
+  }))
+  const balanceRows = Object.entries(store.balances).map(([key, b]) => {
+    const [destination, itemUid] = key.split('__')
+    return {
+      BALANCE_KEY: key, DESTINATION: destination,
+      MATERIAL_NO: store.items[itemUid]?.material_no || itemUid,
+      ITEM_NAME: store.items[itemUid]?.nama_id || '',
+      NET_BALANCE: b.net_balance ?? 0, TYPE: b.tipe || '',
+      LAST_REFERENCE: b.ref_nota_terakhir || '', UPDATED_AT: b.updated_at || ''
+    }
+  })
+  const workbook = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(planRows), 'SUPPLY_PLANS')
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(balanceRows), 'BALANCES')
+  XLSX.writeFile(workbook, 'SUPPLY_PLAN_WMS_' + localDate() + '.xlsx')
+}
 function addLine() { lines.value.push({ item_uid: '', qty: '' }) }
 function removeLine(index) { if (lines.value.length > 1) lines.value.splice(index, 1) }
 async function savePlan() {
@@ -122,7 +149,7 @@ async function savePlan() {
     </form>
   </section>
   <section class="panel mt-4">
-    <div class="panel-head"><div><p class="eyebrow">PRODUCTION SUPPLY CONTROL</p><h3>Supply Plan Register</h3></div></div>
+    <div class="panel-head"><div><p class="eyebrow">PRODUCTION SUPPLY CONTROL</p><h3>Supply Plan Register</h3></div><button v-if="auth.isTeamLeader" class="btn btn-light" @click="exportPlans">Export Plans &amp; Balances</button></div>
     <div class="toolbar wrap"><input v-model="search" class="field search-field" placeholder="Search No Material, ERP, Paikong, material…"><select v-model="statusFilter" class="field"><option value="ALL">All Status</option><option value="OPEN">Open</option><option value="PARTIAL">Partial</option><option value="COMPLETED">Completed</option></select></div>
     <div class="table-scroll mt-4"><table><thead><tr><th>No Material</th><th>ERP Code</th><th>Paikong</th><th>Material</th><th>Destination</th><th>Due Date</th><th>Plan</th><th>Actual</th><th>Remaining</th><th>Status</th></tr></thead>
       <tbody><tr v-for="p in filtered" :key="p.id"><td>{{p.work_no}}</td><td>{{p.erp_code || '—'}}</td><td>{{p.plan_reference || '—'}}</td><td>{{store.items[p.item_uid]?.material_no || p.item_uid}}</td><td>{{String(p.destination || '').toUpperCase()==='FG' ? 'FINISH GOODS' : p.destination}}</td><td>{{p.due_date || '—'}}</td><td>{{p.qty_plan ?? 0}}</td><td>{{p.qty_aktual ?? 0}}</td><td>{{p.sisa_kurang ?? 0}}</td><td>{{p.status === 'SELESAI' ? 'COMPLETED' : p.status || 'OPEN'}}</td></tr><tr v-if="!filtered.length"><td colspan="10" class="empty-state">No supply plans found.</td></tr></tbody>
