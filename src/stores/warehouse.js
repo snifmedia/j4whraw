@@ -4,7 +4,7 @@ import { db } from '../services/firebase'
 
 const paths = ['items','supply_plans','balances','transactions','master_options']
 export const useWarehouseStore = defineStore('warehouse', {
-  state: () => ({ items:{}, supply_plans:{}, balances:{}, transactions:{}, master_options:{}, connected:false, loading:true, errors:[], stops:[] }),
+  state: () => ({ items:{}, supply_plans:{}, balances:{}, transactions:{}, master_options:{}, connected:false, loading:true, loadedPaths:[], errors:[], stops:[] }),
   getters: {
     itemList: s => Object.entries(s.items).map(([id,item]) => ({ id, ...item })),
     planList: s => Object.entries(s.supply_plans).map(([id,plan]) => ({ id, ...plan })),
@@ -15,9 +15,11 @@ export const useWarehouseStore = defineStore('warehouse', {
   actions: {
     start() {
       if (this.stops.length) return
+      this.loadedPaths=[]
+      this.loading=true
       this.stops.push(onValue(ref(db,'.info/connected'),s=>{this.connected=s.val()===true}))
-      for (const path of paths) this.stops.push(onValue(ref(db,path),s=>{this[path]=s.val()||{};this.loading=false},e=>{this.errors.push(path+': '+e.message);this.loading=false}))
+      for (const path of paths) this.stops.push(onValue(ref(db,path),s=>{this[path]=s.val()||{};if(!this.loadedPaths.includes(path))this.loadedPaths.push(path);this.loading=this.loadedPaths.length<paths.length},e=>{this.errors.push(path+': '+e.message);if(!this.loadedPaths.includes(path))this.loadedPaths.push(path);this.loading=this.loadedPaths.length<paths.length}))
     },
-    stop() { this.stops.forEach(fn=>fn()); this.stops=[]; this.items={}; this.supply_plans={}; this.balances={}; this.transactions={}; this.master_options={}; this.connected=false; this.loading=true; this.errors=[] }
+    stop() { this.stops.forEach(fn=>fn()); this.stops=[]; this.items={}; this.supply_plans={}; this.balances={}; this.transactions={}; this.master_options={}; this.connected=false; this.loading=true; this.loadedPaths=[]; this.errors=[] }
   }
 })
