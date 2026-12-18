@@ -30,12 +30,12 @@ export const useAuthStore = defineStore('auth', {
           this.stopMembers = onValue(ref(db, 'member_roles'), snap => {
             this.memberRoles = snap.val() || {}
             this.role = this.resolveRole(user.email)
-          }, error => { this.error = error.message })
+          }, error => { this.error = error.message; this.role = 'VIEWER' })
         } else {
           this.memberRoles = {}
         }
         this.ready = true
-      })
+      }, error => { this.error = error.message; this.user = null; this.role = 'VIEWER'; this.memberRoles = {}; this.ready = true })
     },
     async login() { this.error = ''; try { await signInWithPopup(auth, googleProvider) } catch (error) { this.error = error.message; throw error } },
     async logout() { await signOut(auth); this.user = null; this.role = 'VIEWER' }
