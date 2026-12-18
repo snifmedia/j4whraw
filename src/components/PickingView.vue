@@ -136,8 +136,8 @@ async function submit(plan) {
       </div>
       <div class="form-grid mt-3">
         <label>Planned Quantity<input class="field" :value="fmt(p.qty_plan)" disabled></label>
-        <label>Previously Dispatched<input class="field" :value="fmt(p.qty_aktual)" disabled></label>
-        <label>Remaining Quantity<input class="field" :value="fmt(p.sisa_kurang ?? p.qty_plan)" disabled></label>
+        <label>Previously Dispatched<input class="field" :value="fmt(actualOf(p))" disabled></label>
+        <label>Remaining Quantity<input class="field" :value="fmt(remainingOf(p))" disabled></label>
         <label>Available Stock<input class="field" :value="fmt(store.items[p.item_uid]?.stok) + ' ' + (store.items[p.item_uid]?.uom || '')" disabled></label>
         <label>Actual Dispatch Quantity<input v-model="quantities[p.id]" class="field" inputmode="decimal" placeholder="Enter quantity"></label>
         <label>Handover Photo (Required)<input class="field" type="file" accept="image/*" capture="environment" @change="setFile(p.id, $event)"></label>
