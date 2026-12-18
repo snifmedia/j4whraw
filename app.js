@@ -661,7 +661,7 @@ function renderPlans(){
     return (!statusFilter||g.status===statusFilter)&&(!query||upper(hay).includes(query));
   }).sort((a,b)=>natural(a.erp,b.erp)||natural(a.workNo,b.workNo));
   if(!groups.length){$("#planList").innerHTML='<p class="muted">'+(Object.keys(plans).length?'NO SUPPLY PLANS MATCH THE FILTER.':'NO SUPPLY PLANS HAVE BEEN CREATED YET.')+'</p>';return;}
-  let out='<table><thead><tr><th>ERP CODE</th><th>NO MATERIAL</th><th>PAIKONG</th><th>ITEMS</th><th>DESTINATION</th><th>PLAN TOTAL</th><th>AKTUAL</th><th>SISA</th><th>STATUS</th><th></th></tr></thead><tbody>';
+  let out='<table><thead><tr><th>ERP CODE</th><th>NO MATERIAL</th><th>PAIKONG</th><th>ITEMS</th><th>DESTINATION</th><th>PLAN TOTAL</th><th>ACTUAL</th><th>REMAINING</th><th>STATUS</th><th></th></tr></thead><tbody>';
   groups.forEach(g=>{
     const destinations=[...new Set(g.rows.map(x=>upper(x[1].destination||"-")))].join(", ");
     const names=g.rows.map(x=>upper((items[x[1].item_uid]||{}).material_no||x[1].item_uid));
@@ -693,7 +693,7 @@ window.__delPlan = async (id) => {
   toast("SUPPLY PLAN DELETED");
 };
 
-// 6. PICKING (K1 -> H) & AKTUAL KIRIM BEBAS
+// 6. PICKING (K1 -> H) & ACTUAL DISPATCH
 function renderPicking() {
   const canPick = currentUser?.role === "TEAM LEADER" || currentUser?.role === "PICKER";
   const open = Object.entries(plans).filter(([, p]) => p.status !== "SELESAI");
@@ -768,7 +768,7 @@ window.__submitPick = async (planId) => {
   updates[`supply_plans/${planId}/status`] = newStatus;
   updates[`balances/${bKey}`] = netBalance === 0 ? null : {
     net_balance: netBalance,
-    tipe: netBalance > 0 ? "SHORTAGE" : "OVERAGE",
+    tipe: netBalance > 0 ? "KURANG" : "LEBIH",
     ref_nota_terakhir: upper(p.work_no),
     updated_at: Date.now()
   };
