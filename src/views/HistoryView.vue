@@ -1,0 +1,5 @@
+<script setup>
+import { useWarehouseStore } from '../stores/warehouse'
+const store=useWarehouseStore()
+</script>
+<template><section class="panel"><div class="panel-head"><div><p class="eyebrow">AUDIT &amp; TRACEABILITY</p><h3>Transaction History</h3></div></div><div class="table-scroll"><table><thead><tr><th>Date</th><th>Type</th><th>Material</th><th>Quantity</th><th>Reference</th><th>Operator</th></tr></thead><tbody><tr v-for="t in store.transactionList" :key="t.id"><td>{{new Date(t.timestamp||t.at||0).toLocaleString()}</td><td>{{t.type||'TRANSACTION'}}</td><td>{{store.items[t.item_uid]?.material_no||t.item_uid}}</td><td>{{t.qty}}</td><td>{{t.reference||'—'}}</td><td>{{t.operator||'—'}}</td></tr><tr v-if="!store.transactionList.length"><td colspan="6" class="empty-state">No transactions recorded.</td></tr></tbody></table></div></section></template>
