@@ -10,8 +10,10 @@ const store = useWarehouseStore()
 const search = ref('')
 const statusFilter = ref('ALL')
 const saving = ref(false)
-const today = new Date().toISOString().slice(0, 10)
-const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10)
+const localDate = (date = new Date()) => { const y = date.getFullYear(); const m = String(date.getMonth() + 1).padStart(2, '0'); const day = String(date.getDate()).padStart(2, '0'); return `${y}-${m}-${day}` }
+const today = localDate()
+const tomorrowDate = new Date(); tomorrowDate.setDate(tomorrowDate.getDate() + 1)
+const tomorrow = localDate(tomorrowDate)
 const form = reactive({ work_no: '', erp_code: '', plan_reference: '', input_date: today, due_date: tomorrow, reminder_hari: 2, destination: 'ASSEMBLING-B1', note: '' })
 const lines = ref([{ item_uid: '', qty: '' }])
 const parseQty = value => {
