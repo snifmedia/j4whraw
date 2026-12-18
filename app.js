@@ -555,6 +555,18 @@ $("#confirmImport").addEventListener("click", async () => {
 // 5. SUPPLY PLAN & SALDO KURANG / KREDIT LEBIH
 const pf = $("#planForm");
 pf.input_date.value = todayStr();
+function addPlanLine() {
+  const row = $("#planLineTemplate").content.firstElementChild.cloneNode(true);
+  const select = row.querySelector(".plan-line-item");
+  select.innerHTML = '<option value="">-- SELECT MATERIAL --</option>' + Object.entries(items).map(([uid,it]) => `<option value="${esc(uid)}">${esc(upper(it.material_no))} · ${esc(upper(it.nama_id))} (STOCK: ${fmt(it.stok)} ${esc(upper(it.uom))})</option>`).join("");
+  row.querySelector(".remove-plan-line").addEventListener("click", () => {
+    if ($("#planLines").children.length === 1) { select.value = ""; row.querySelector(".plan-line-number").value = ""; row.querySelector(".plan-line-qty").value = ""; }
+    else row.remove();
+  });
+  $("#planLines").append(row);
+}
+$("#addPlanLineBtn").addEventListener("click", addPlanLine);
+addPlanLine();
 pf.due_date.value = addDays(todayStr(), 1);
 
 $("#reminderPreset").addEventListener("change", (e) => {
@@ -577,14 +589,8 @@ function updatePlanItemPreview() {
 }
 
 function renderPlanItemOptions() {
-  const sel = $("#planItem");
-  const cur = sel.value;
-  sel.innerHTML = `<option value="">-- PILIH BARANG --</option>` +
-    Object.entries(items).map(([uid, it]) =>
-      `<option value="${uid}">${esc(upper(it.area))} · ${esc(upper(it.material_no))} · ${esc(upper(it.nama_id))} (STOK: ${fmt(it.stok)} ${esc(upper(it.uom))})</option>`
-    ).join("");
-  if (cur && items[cur]) sel.value = cur;
-  updatePlanItemPreview();
+  const options = '<option value="">-- SELECT MATERIAL --</option>' + Object.entries(items).map(([uid,it]) => `<option value="${esc(uid)}">${esc(upper(it.area))} · ${esc(upper(it.material_no))} · ${esc(upper(it.nama_id))} (STOCK: ${fmt(it.stok)} ${esc(upper(it.uom))})</option>`).join("");
+  document.querySelectorAll(".plan-line-item").forEach(sel => { const cur=sel.value; sel.innerHTML=options; if(cur && items[cur]) sel.value=cur; });
 }
 
 pf.destination.addEventListener("change", updateBalanceBanner);
@@ -622,65 +628,38 @@ function updateBalanceBanner() {
 pf.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!requireRole(["TEAM LEADER"])) return;
-  const dest = upper(pf.destination.value);
-  const uid = pf.item_uid.value;
-  if (!uid) return toast("PILIH BARANG TERLEBIH DAHULU");
-  let qtyPlan = round2(parseNum(pf.qty_plan.value));
-  if (qtyPlan <= 0) return toast("QTY PLAN HARUS LEBIH DARI 0");
-
-  const bKey = balKey(dest, uid);
-  const bal = balances[bKey];
-  const updates = {};
-
-  if (bal && round2(bal.net_balance) !== 0 && balanceAction) {
-    if (balanceAction === "APPLY") {
-      qtyPlan = Math.max(0, round2(qtyPlan + round2(bal.net_balance)));
-    }
-    updates[`balances/${bKey}`] = null;
-  }
-
-  const planId = `plan_${Date.now()}`;
-  updates[`supply_plans/${planId}`] = {
-    work_no: upper(pf.work_no.value.trim()),
-    erp_code: upper(pf.erp_code.value.trim()),
-    plan_reference: upper(pf.plan_reference.value.trim()),
-    input_date: pf.input_date.value,
-    due_date: pf.due_date.value,
-    reminder_hari: getReminderDays(),
-    destination: dest,
-    item_uid: uid,
-    qty_plan: qtyPlan,
-    qty_aktual: 0,
-    sisa_kurang: qtyPlan,
-    lebih_kirim: 0,
-    status: qtyPlan === 0 ? "SELESAI" : "OPEN",
-    note: upper(pf.note.value.trim()),
-    created_by: currentUser.username,
-    created_at: Date.now()
-  };
-
-  await update(ref(db), updates);
-  pf.work_no.value = "";
-  pf.erp_code.value = "";
-  pf.plan_reference.value = "";
-  pf.qty_plan.value = "";
-  pf.note.value = "";
-  balanceAction = null;
-  updateBalanceBanner();
-  toast("SUPPLY PLAN TERSIMPAN");
+  const dest=upper(pf.destination.value), workNo=upper(pf.work_no.value.trim()), erpCode=upper(pf.erp_code.value.trim());
+  if (!workNo) return toast("MASUKKAN NO NOTA KERJA");
+  const rows=[...document.querySelectorAll("#planLines .plan-line-row")].map(row=>({uid:row.querySelector(".plan-line-item").value,line:upper(row.querySelector(".plan-line-number").value.trim()),qty:round2(parseNum(row.querySelector(".plan-line-qty").value))}));
+  if (!rows.length || rows.some(r=>!r.uid || !r.line || r.qty<=0)) return toast("LENGKAPI MATERIAL, LINE, DAN QTY DI SEMUA BARIS");
+  const keys=rows.map(r=>r.uid+"|"+r.line);
+  if(new Set(keys).size!==keys.length) return toast("MATERIAL + LINE DUPLIKAT DI INPUT INI");
+  const prior=Object.values(plans).filter(p=>erpCode && upper(p.erp_code)===erpCode);
+  if(rows.some(r=>prior.some(p=>p.item_uid===r.uid && upper(p.line||"")===r.line)) && !confirm("ERP + MATERIAL + LINE SUDAH PERNAH DIINPUT. SIMPAN SEBAGAI RECORD BARU?")) return;
+  const now=Date.now(), updates={};
+  rows.forEach((row,index)=>{
+    const id=`plan_${now}_${index}_${Math.random().toString(36).slice(2,7)}`;
+    updates[`supply_plans/${id}`]={work_no:workNo,erp_code:erpCode,work_order_id:`wo_${workNo.replace(/[^A-Z0-9_-]/g,"_")}_${erpCode.replace(/[^A-Z0-9_-]/g,"_")}`,plan_reference:upper(pf.plan_reference.value.trim()),line:row.line,input_date:pf.input_date.value,due_date:pf.due_date.value,reminder_hari:getReminderDays(),destination:dest,item_uid:row.uid,qty_plan:row.qty,qty_aktual:0,sisa_kurang:row.qty,lebih_kirim:0,status:"OPEN",note:upper(pf.note.value.trim()),created_by:currentUser.username,created_at:now+index};
+  });
+  await update(ref(db),updates);
+  pf.work_no.value="";pf.erp_code.value="";pf.plan_reference.value="";pf.note.value="";
+  $("#planLines").innerHTML="";addPlanLine();toast(`${rows.length} MATERIAL BERHASIL DITAMBAHKAN KE NOTA KERJA`);
 });
 
 function renderPlans() {
   const isTL = currentUser?.role === "TEAM LEADER";
-  const rows = Object.entries(plans).sort((a, b) => (b[1].created_at || 0) - (a[1].created_at || 0));
+  const natural=(a,b)=>String(a||"").localeCompare(String(b||""),undefined,{numeric:true,sensitivity:"base"});
+  const rows=Object.entries(plans).sort((a,b)=>natural(a[1].erp_code,b[1].erp_code)||natural(items[a[1].item_uid]?.material_no,items[b[1].item_uid]?.material_no)||natural(a[1].line,b[1].line)||(a[1].created_at||0)-(b[1].created_at||0));
   $("#planList").innerHTML = rows.length
-    ? `<table><thead><tr><th>NOTA KERJA</th><th>KODE ERP</th><th>PAIKONG / VERSI / TAHAP / BATCH</th><th>KIRIM</th><th>TUJUAN</th><th>ITEM</th><th>PLAN</th><th>AKTUAL</th><th>SISA KURANG</th><th>LEBIH KIRIM</th><th>STATUS</th><th></th></tr></thead><tbody>` +
+    ? `<table><thead><tr><th>NO ERP</th><th>NO MATERIAL</th><th>LINE</th><th>NOTA KERJA</th><th>PAIKONG / VERSI / TAHAP / BATCH</th><th>KIRIM</th><th>TUJUAN</th><th>ITEM</th><th>PLAN</th><th>AKTUAL</th><th>SISA KURANG</th><th>LEBIH KIRIM</th><th>STATUS</th><th></th></tr></thead><tbody>` +
       rows.map(([id, p]) => {
         const it = items[p.item_uid] || {};
         const cls = p.status === "SELESAI" ? "ok" : p.status === "PARTIAL" ? "warn" : "info";
         return `<tr>
-          <td><strong>${esc(upper(p.work_no))}</strong></td>
           <td>${esc(upper(p.erp_code || "-"))}</td>
+          <td>${esc(upper(it.material_no || p.item_uid || "-"))}</td>
+          <td>${esc(upper(p.line || "-"))}</td>
+          <td><strong>${esc(upper(p.work_no))}</strong></td>
           <td>${esc(upper(p.plan_reference || "-"))}</td>
           <td>${esc(p.due_date)}</td>
           <td>${esc(upper(p.destination))}</td>
