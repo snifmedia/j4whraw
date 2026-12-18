@@ -14,3 +14,5 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run build
+      - name: Check Firebase Function syntax
+        run: node --check functions/index.js
