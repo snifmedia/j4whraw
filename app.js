@@ -622,6 +622,8 @@ pf.addEventListener("submit", async (e) => {
   if(new Set(keys).size!==keys.length) return toast("MATERIAL DUPLIKAT DI INPUT INI");
   const prior=Object.values(plans).filter(p=>erpCode && upper(p.erp_code)===erpCode);
   if(rows.some(r=>prior.some(p=>p.item_uid===r.uid)) && !confirm("ERP + MATERIAL SUDAH PERNAH DIINPUT. SIMPAN SEBAGAI RECORD BARU?")) return;
+  const stockWarnings=rows.map(row=>{const item=items[row.uid]||{};const reserved=Object.values(plans).filter(p=>p.item_uid===row.uid&&p.status!=="SELESAI").reduce((sum,p)=>sum+Math.max(0,parseNum(p.sisa_kurang ?? (parseNum(p.qty_plan)-parseNum(p.qty_aktual)))),0);const available=round2(parseNum(item.stok)-reserved);return {row,item,available,shortage:round2(row.qty-available)};}).filter(x=>x.shortage>0);
+  if(stockWarnings.length){const message=stockWarnings.map(x=>upper(x.item.material_no||x.row.uid)+": PLAN "+fmt(x.row.qty)+" · AVAILABLE "+fmt(x.available)+" · SHORT "+fmt(x.shortage)+" "+upper(x.item.uom||"")).join("\n");if(!confirm("STOCK WARNING\n"+message+"\n\nPLAN TETAP DISIMPAN?")) return;}
   const now=Date.now(), updates={};
   rows.forEach((row,index)=>{
     const id=`plan_${now}_${index}_${Math.random().toString(36).slice(2,7)}`;
@@ -632,33 +634,57 @@ pf.addEventListener("submit", async (e) => {
   $("#planLines").innerHTML="";addPlanLine();toast(`${rows.length} MATERIAL BERHASIL DITAMBAHKAN KE NO MATERIAL`);
 });
 
-function renderPlans() {
-  const isTL = currentUser?.role === "TEAM LEADER";
-  const natural=(a,b)=>String(a||"").localeCompare(String(b||""),undefined,{numeric:true,sensitivity:"base"});
-  const rows=Object.entries(plans).sort((a,b)=>natural(a[1].erp_code,b[1].erp_code)||natural(items[a[1].item_uid]?.material_no,items[b[1].item_uid]?.material_no)||(a[1].created_at||0)-(b[1].created_at||0));
-  $("#planList").innerHTML = rows.length
-    ? `<table><thead><tr><th>NO ERP</th><th>MATERIAL NO</th><th>NO MATERIAL</th><th>PAIKONG</th><th>KIRIM</th><th>TUJUAN</th><th>ITEM</th><th>PLAN</th><th>AKTUAL</th><th>SISA KURANG</th><th>LEBIH KIRIM</th><th>STATUS</th><th></th></tr></thead><tbody>` +
-      rows.map(([id, p]) => {
-        const it = items[p.item_uid] || {};
-        const cls = p.status === "SELESAI" ? "ok" : p.status === "PARTIAL" ? "warn" : "info";
-        return `<tr>
-          <td>${esc(upper(p.erp_code || "-"))}</td>
-          <td>${esc(upper(it.material_no || p.item_uid || "-"))}</td>
-          <td><strong>${esc(upper(p.work_no))}</strong></td>
-          <td>${esc(upper(p.plan_reference || "-"))}</td>
-          <td>${esc(p.due_date)}</td>
-          <td>${esc(upper(p.destination))}</td>
-          <td class="item-cell">${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}<span>${esc(upper(it.material_no || p.item_uid))} · ${esc(upper(it.nama_id || ""))}</span></td>
-          <td>${fmt(p.qty_plan)}</td>
-          <td>${fmt(p.qty_aktual)}</td>
-          <td>${fmt(p.sisa_kurang)}</td>
-          <td>${fmt(p.lebih_kirim || 0)}</td>
-          <td><span class="badge ${cls}">${esc(upper(p.status))}</span></td>
-          <td>${isTL ? `<button class="danger small" type="button" onclick="window.__delPlan('${id}')">HAPUS</button>` : ""}</td>
-        </tr>`;
-      }).join("") + `</tbody></table>`
-    : `<p class="muted">BELUM ADA SUPPLY PLAN.</p>`;
+function getPlanGroups() {
+  const groups=new Map();
+  Object.entries(plans).forEach(([id,p])=>{
+    const workNo=upper(p.work_no||"-"),erp=upper(p.erp_code||"-"),key=workNo+"::"+erp;
+    if(!groups.has(key))groups.set(key,{key,workNo,erp,rows:[]});
+    groups.get(key).rows.push([id,p]);
+  });
+  return [...groups.values()].map(g=>{
+    const first=g.rows[0]?.[1]||{};
+    g.plan=round2(g.rows.reduce((s,x)=>s+parseNum(x[1].qty_plan),0));
+    g.actual=round2(g.rows.reduce((s,x)=>s+parseNum(x[1].qty_aktual),0));
+    g.remaining=round2(g.rows.reduce((s,x)=>s+Math.max(0,parseNum(x[1].sisa_kurang??(parseNum(x[1].qty_plan)-parseNum(x[1].qty_aktual))),0),0));
+    g.extra=round2(g.rows.reduce((s,x)=>s+parseNum(x[1].lebih_kirim),0));
+    g.first=first;
+    g.status=g.rows.every(x=>x[1].status==="SELESAI")?"SELESAI":g.rows.some(x=>x[1].status==="PARTIAL")?"PARTIAL":"OPEN";
+    return g;
+  });
 }
+function renderPlans(){
+  const isTL=currentUser?.role==="TEAM LEADER";
+  const natural=(a,b)=>String(a||"").localeCompare(String(b||""),undefined,{numeric:true,sensitivity:"base"});
+  const query=upper($("#planSearch")?.value||"").trim(),statusFilter=$("#planStatusFilter")?.value||"";
+  const groups=getPlanGroups().filter(g=>{
+    const hay=[g.workNo,g.erp,g.first.plan_reference,g.first.destination,...g.rows.flatMap(x=>{const it=items[x[1].item_uid]||{};return [it.material_no,it.nama_id,it.nama_cn,x[1].item_uid];})].join(" ");
+    return (!statusFilter||g.status===statusFilter)&&(!query||upper(hay).includes(query));
+  }).sort((a,b)=>natural(a.erp,b.erp)||natural(a.workNo,b.workNo));
+  if(!groups.length){$("#planList").innerHTML='<p class="muted">'+(Object.keys(plans).length?'NO SUPPLY PLAN MATCHES THE FILTER.':'BELUM ADA SUPPLY PLAN.')+'</p>';return;}
+  let out='<table><thead><tr><th>NO ERP</th><th>NO MATERIAL</th><th>PAIKONG</th><th>ITEMS</th><th>TUJUAN</th><th>PLAN TOTAL</th><th>AKTUAL</th><th>SISA</th><th>STATUS</th><th></th></tr></thead><tbody>';
+  groups.forEach(g=>{
+    const destinations=[...new Set(g.rows.map(x=>upper(x[1].destination||"-")))].join(", ");
+    const names=g.rows.map(x=>upper((items[x[1].item_uid]||{}).material_no||x[1].item_uid));
+    const cls=g.status==="SELESAI"?"ok":g.status==="PARTIAL"?"warn":"info";
+    out+='<tr><td>'+esc(g.erp)+'</td><td><button type="button" class="plan-detail-link" data-work-detail="'+esc(g.key)+'">'+esc(g.workNo)+'</button></td><td>'+esc(upper(g.first.plan_reference||"-"))+'</td><td>'+g.rows.length+' material · '+esc(names.slice(0,2).join(", ")+(names.length>2?" …":""))+'</td><td>'+esc(destinations)+'</td><td>'+fmt(g.plan)+'</td><td>'+fmt(g.actual)+'</td><td>'+fmt(g.remaining)+'</td><td><span class="badge '+cls+'">'+(g.status==="SELESAI"?"COMPLETED":g.status)+'</span></td><td>'+(isTL?g.rows.map(x=>'<button class="danger small" type="button" onclick="window.__delPlan(\''+x[0]+'\')">DELETE LINE</button>').join(" "):"")+'</td></tr>';
+  });
+  $("#planList").innerHTML=out+'</tbody></table>';
+}
+function showWorkDetail(key){
+  const g=getPlanGroups().find(x=>x.key===key);if(!g)return;
+  const cls=g.status==="SELESAI"?"ok":g.status==="PARTIAL"?"warn":"info";
+  $("#workDetailTitle").textContent=g.workNo;
+  $("#workDetailSummary").innerHTML='<div><span>ERP CODE</span><strong>'+esc(g.erp)+'</strong></div><div><span>PAIKONG</span><strong>'+esc(upper(g.first.plan_reference||"-"))+'</strong></div><div><span>TOTAL PLAN</span><strong>'+fmt(g.plan)+'</strong></div><div><span>TOTAL ACTUAL</span><strong>'+fmt(g.actual)+'</strong></div><div><span>REMAINING</span><strong>'+fmt(g.remaining)+'</strong></div><div><span>STATUS</span><strong><span class="badge '+cls+'">'+(g.status==="SELESAI"?"COMPLETED":g.status)+'</span></strong></div>';
+  let out='<table><thead><tr><th>MATERIAL</th><th>AREA</th><th>DESTINATION</th><th>DUE DATE</th><th>PLAN</th><th>ACTUAL</th><th>REMAINING</th><th>STATUS</th></tr></thead><tbody>';
+  g.rows.forEach(x=>{const p=x[1],it=items[p.item_uid]||{},st=p.status==="SELESAI"?"ok":p.status==="PARTIAL"?"warn":"info";out+='<tr><td class="item-cell">'+itemPhoto(it,upper(it.nama_id||it.material_no||"Item photo"))+'<span>'+esc(upper(it.material_no||p.item_uid))+' · '+esc(upper(it.nama_id||""))+'</span></td><td>'+esc(upper(it.area||"-"))+'</td><td>'+esc(upper(p.destination||"-"))+'</td><td>'+esc(p.due_date||"-")+'</td><td>'+fmt(p.qty_plan)+'</td><td>'+fmt(p.qty_aktual)+'</td><td>'+fmt(p.sisa_kurang)+'</td><td><span class="badge '+st+'">'+(p.status==="SELESAI"?"COMPLETED":esc(p.status||"OPEN"))+'</span></td></tr>';});
+  $("#workDetailRows").innerHTML=out+'</tbody></table>';
+  if(!$("#workDetailDialog").open)$("#workDetailDialog").showModal();
+}
+$("#planSearch").addEventListener("input",renderPlans);
+$("#planStatusFilter").addEventListener("change",renderPlans);
+$("#planList").addEventListener("click",e=>{const b=e.target.closest("[data-work-detail]");if(b)showWorkDetail(b.dataset.workDetail);});
+$("#closeWorkDetail").addEventListener("click",()=>$("#workDetailDialog").close());
+$("#closeWorkDetailBottom").addEventListener("click",()=>$("#workDetailDialog").close());
 
 window.__delPlan = async (id) => {
   if (!requireRole(["TEAM LEADER"])) return;
@@ -711,6 +737,7 @@ window.__submitPick = async (planId) => {
   const addQty = round2(parseNum($(`#pickQty_${planId}`).value));
   const note = upper($(`#pickNote_${planId}`).value.trim());
   if (addQty <= 0) return toast("MASUKKAN QTY AKTUAL LEBIH DARI 0");
+  if (addQty > parseNum(it.stok)) return toast("STOK TIDAK CUKUP · TERSEDIA " + fmt(it.stok) + " " + upper(it.uom||""));
 
   const newTotalAktual = round2(parseNum(p.qty_aktual) + addQty);
   const sisaKurang = Math.max(0, round2(parseNum(p.qty_plan) - newTotalAktual));
