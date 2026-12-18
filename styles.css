@@ -71,3 +71,15 @@ button:focus-visible,.tab:focus-visible,input:focus-visible,select:focus-visible
 
 /* Supply handover photo evidence */
 .proof-upload-label{display:flex;flex-direction:column;gap:6px;min-width:180px;flex:1 1 220px;padding:9px 11px;border:1px dashed #b8c8d9;border-radius:10px;background:#f8fbff;color:#526274;font-size:.7rem;font-weight:700}.proof-upload-label strong{display:inline;color:#b63b35}.proof-upload-label input{width:100%;min-width:0;font:inherit;font-weight:500;font-size:.72rem}.proof-link{display:inline-flex;align-items:center}.proof-thumb{width:58px;height:48px;object-fit:cover;border-radius:8px;border:1px solid #dce3eb;display:block}.proof-link:hover .proof-thumb{outline:2px solid #6b9ed0;outline-offset:2px}
+
+/* Stock control additions */
+.stock-kpi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 15px}
+.stock-kpi{background:#fff;border:1px solid var(--line);border-radius:15px;padding:17px 19px;box-shadow:var(--shadow)}
+.stock-kpi span{display:block;color:var(--muted);font-size:.65rem;font-weight:800;letter-spacing:.08em}
+.stock-kpi strong{display:block;font-size:2rem;line-height:1.25;letter-spacing:-.06em;margin:5px 0}
+.stock-kpi small{color:var(--muted);font-size:.7rem}
+.stock-alert-panel{margin-bottom:15px}
+.stock-negative{color:#c44740}.stock-positive{color:#258653}
+.stat-red:after{background:#d94841}
+#opnamePreview{padding:11px 13px;background:#f4f7fb;border:1px solid var(--line);border-radius:10px;font-size:.76rem;color:var(--muted)}
+@media(max-width:720px){.stock-kpi-grid{grid-template-columns:1fr}}
