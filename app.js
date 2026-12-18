@@ -195,7 +195,7 @@ function renderDashboard() {
   const urgent=open.filter(p=>reminders.includes(p)|| (p.due_date&&p.due_date<today)).sort((x,y)=>String(x.due_date||"9999").localeCompare(String(y.due_date||"9999"))).slice(0,8);
   $("#reminders").innerHTML=urgent.length?urgent.map(p=>{const it=items[p.item_uid]||{},late=p.due_date&&p.due_date<today;return `<div class="priority-row">${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}<div class="priority-indicator ${late?"is-overdue":"is-due"}"></div><div class="priority-content"><div class="priority-main"><strong>${esc(upper(p.work_no))}</strong><span class="badge ${late?"danger":"warn"}">${late?"OVERDUE":"DUE "+esc(p.due_date||"-")}</span></div><div class="muted">${esc(upper(p.destination))} · ${esc(upper(it.material_no||p.item_uid))} · ${esc(upper(it.nama_id||""))}</div><div class="priority-qty">Remaining: <b>${fmt(p.sisa_kurang)} ${esc(upper(it.uom||""))}</b> · ERP: ${esc(upper(p.erp_code||"-"))}</div></div></div>`;}).join(""):`<div class="empty-state">Tidak ada plan yang melewati reminder atau due date.</div>`;
   const queue=entries.filter(([,p])=>p.status!=="SELESAI").sort((x,y)=>String(x[1].due_date||"9999").localeCompare(String(y[1].due_date||"9999"))).slice(0,12);
-  $("#plannerQueue").innerHTML=queue.length?`<table><thead><tr><th>Due Date</th><th>Work Order</th><th>ERP Code</th><th>Paikong / Versi / Tahap / Batch</th><th>Destination</th><th>Material</th><th>Plan</th><th>Actual</th><th>Remaining</th><th>Status</th></tr></thead><tbody>`+queue.map(([id,p])=>{const it=items[p.item_uid]||{},late=p.due_date&&p.due_date<today;return `<tr><td><strong>${esc(p.due_date||"-")}</strong></td><td>${esc(upper(p.work_no))}</td><td>${esc(upper(p.erp_code||"-"))}</td><td>${esc(upper(p.plan_reference||"-"))}</td><td>${esc(upper(p.destination))}</td><td class="item-cell">${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}<span>${esc(upper(it.material_no||p.item_uid))}</span></td><td>${fmt(p.qty_plan)}</td><td>${fmt(p.qty_aktual)}</td><td><strong>${fmt(p.sisa_kurang)}</strong> ${esc(upper(it.uom||""))}</td><td><span class="badge ${late?"danger":p.status==="PARTIAL"?"warn":"info"}">${late?"OVERDUE":esc(upper(p.status))}</span></td></tr>`;}).join("")+`</tbody></table>`:`<div class="empty-state">Belum ada workload aktif.</div>`;
+  $("#plannerQueue").innerHTML=queue.length?`<table><thead><tr><th>Due Date</th><th>No Material</th><th>ERP Code</th><th>Paikong</th><th>Destination</th><th>Material</th><th>Plan</th><th>Actual</th><th>Remaining</th><th>Status</th></tr></thead><tbody>`+queue.map(([id,p])=>{const it=items[p.item_uid]||{},late=p.due_date&&p.due_date<today;return `<tr><td><strong>${esc(p.due_date||"-")}</strong></td><td>${esc(upper(p.work_no))}</td><td>${esc(upper(p.erp_code||"-"))}</td><td>${esc(upper(p.plan_reference||"-"))}</td><td>${esc(upper(p.destination))}</td><td class="item-cell">${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}<span>${esc(upper(it.material_no||p.item_uid))}</span></td><td>${fmt(p.qty_plan)}</td><td>${fmt(p.qty_aktual)}</td><td><strong>${fmt(p.sisa_kurang)}</strong> ${esc(upper(it.uom||""))}</td><td><span class="badge ${late?"danger":p.status==="PARTIAL"?"warn":"info"}">${late?"OVERDUE":esc(upper(p.status))}</span></td></tr>`;}).join("")+`</tbody></table>`:`<div class="empty-state">Belum ada workload aktif.</div>`;
   $("#balanceList").innerHTML=balancesActive.length?`<table><thead><tr><th>Destination</th><th>Item</th><th>Balance</th><th>Type</th><th>Last Note</th></tr></thead><tbody>`+balancesActive.map(([key,b])=>{const [dest,uid]=key.split("__"),it=items[uid]||{},nb=round2(b.net_balance);return `<tr><td>${esc(upper(dest))}</td><td class="item-cell">${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}<span>${esc(upper(it.material_no||uid))} · ${esc(upper(it.nama_id||""))}</span></td><td><strong>${fmt(Math.abs(nb))}</strong> ${esc(upper(it.uom||""))}</td><td><span class="badge ${nb>0?"warn":"info"}">${nb>0?"SHORTAGE":"OVER DELIVERY CREDIT"}</span></td><td>${esc(upper(b.ref_nota_terakhir||"-"))}</td></tr>`;}).join("")+`</tbody></table>`:`<div class="empty-state">Tidak ada saldo carry-over yang menggantung.</div>`;
 }
 
@@ -210,11 +210,11 @@ function renderItems() {
   const list = Object.entries(items).filter(([uid, it]) => {
     if (area && upper(it.area) !== area) return false;
     if (!q) return true;
-    const hay = [uid, it.material_no, it.nama_id, it.nama_cn, it.category, it.location, it.slot, ...(it.aliases || [])]
+    const hay = [uid, it.material_no, it.nama_id, it.nama_cn, it.category, ...(it.aliases || [])]
       .join(" ")
       .toUpperCase();
     return hay.includes(q);
-  }).sort((a, b) => String(a[1].area || "").localeCompare(String(b[1].area || "")) || String(a[1].slot || "").localeCompare(String(b[1].slot || "")));
+  }).sort((a, b) => String(a[1].area || "").localeCompare(String(b[1].area || "")) || String(a[1].material_no || "").localeCompare(String(b[1].material_no || ""), undefined, {numeric:true, sensitivity:"base"}));
 
   $("#itemGrid").innerHTML = list.length ? list.map(([uid, it]) => {
     return `<article class="item-card">
@@ -223,7 +223,7 @@ function renderItems() {
         <div class="item-title">${esc(upper(it.nama_id))}</div>
         <div class="item-sub">${esc(upper(it.material_no))} ${it.nama_cn ? `· ${esc(upper(it.nama_cn))}` : ""}</div>
         <div class="item-sub"><span class="badge info">${esc(upper(it.category || "UNCATEGORIZED"))}</span> <span class="badge">${esc(upper(it.area || "-"))}</span></div>
-        <div class="item-sub">ITEM LOCATION: ${esc(upper(it.location || it.slot || "-"))}${it.slot ? ` · SLOT: ${esc(upper(it.slot))}` : ""}</div>
+        
         ${(it.aliases && it.aliases.length) ? `<div class="item-sub">OTHER NAMES: ${esc(it.aliases.map(upper).join("; "))}</div>` : ""}
         <div class="item-stock">${fmt(it.stok)} <span class="muted">${esc(upper(it.uom))}</span></div>
       </div>
@@ -260,10 +260,8 @@ window.__editItem = (uid) => {
   f.nama_id.value = upper(it.nama_id || "");
   f.nama_cn.value = upper(it.nama_cn || "");
   f.category.value = upper(it.category || "");
-  f.location.value = upper(it.location || it.slot || "");
   f.aliases.value = (it.aliases || []).map(upper).join("; ");
   f.area.value = upper(it.area || "K1");
-  f.slot.value = upper(it.slot || "");
   f.uom.value = upper(it.uom || "");
   f.stok.value = it.stok ?? 0;
   f.foto_url.value = it.foto_url || "";
@@ -310,9 +308,7 @@ $("#itemForm").addEventListener("submit", async (e) => {
     nama_id: upper(f.nama_id.value.trim()),
     nama_cn: upper(f.nama_cn.value.trim()),
     category: upper(f.category.value.trim()),
-    location: upper(f.location.value.trim()),
     area: upper(f.area.value),
-    slot: upper(f.slot.value.trim()),
     uom: upper(f.uom.value.trim()),
     stok: round2(parseNum(f.stok.value)),
     foto_url: f.foto_url.value.trim(),
@@ -416,11 +412,9 @@ $("#templateBtn").addEventListener("click", () => {
     MATERIAL_NO: "NKG0600236",
     ALIASES: "",
     CATEGORY: "CARTON",
-    LOCATION: "K1-FAST-01",
     NAMA_ID: "3M SCOTCH REMOVABLE TAPE",
     NAMA_CN: "3M无痕胶带",
     AREA: "H",
-    SLOT: "H-TAPE-01",
     UOM: "ROLL",
     STOK: 66.39,
     FOTO_URL: ""
@@ -438,11 +432,9 @@ $("#exportItemsBtn").addEventListener("click", () => {
     MATERIAL_NO: upper(it.material_no),
     NAMA_LAIN: (it.aliases || []).map(upper).join("; "),
     CATEGORY: upper(it.category || ""),
-    LOCATION: upper(it.location || it.slot || ""),
     ITEM_NAME: upper(it.nama_id),
     NAMA_CN: upper(it.nama_cn),
     AREA: upper(it.area),
-    SLOT: upper(it.slot),
     UOM: upper(it.uom),
     STOK: it.stok,
     FOTO_URL: it.foto_url || ""
@@ -496,10 +488,8 @@ $("#importFile").addEventListener("change", (e) => {
         aliases: String(pickField(r, "nama_lain") || pickField(r, "aliases") || "").split(/[;,]/).map((s) => upper(s.trim())).filter(Boolean),
         nama_id: nama,
         category: upper(String(pickField(r, "category") || "").trim()),
-        location: upper(String(pickField(r, "location") || pickField(r, "slot") || "").trim()),
         nama_cn: upper(String(pickField(r, "nama_cn") || "").trim()),
         area: areaRaw === "H" ? "H" : "K1",
-        slot: upper(String(pickField(r, "slot") || "").trim()),
         uom,
         stok: round2(parseNum(pickField(r, "stok"))),
         foto_url: String(pickField(r, "foto_url") || "").trim()
@@ -537,10 +527,8 @@ $("#confirmImport").addEventListener("click", async () => {
       aliases: r.aliases,
       nama_id: r.nama_id,
       category: r.category || "",
-      location: r.location || r.slot || "",
       nama_cn: r.nama_cn,
       area: r.area,
-      slot: r.slot,
       uom: r.uom,
       stok: r.stok,
       foto_url: r.foto_url,
@@ -603,7 +591,7 @@ pf.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!requireRole(["TEAM LEADER"])) return;
   const dest=upper(pf.destination.value), workNo=upper(pf.work_no.value.trim()), erpCode=upper(pf.erp_code.value.trim());
-  if (!workNo) return toast("MASUKKAN NO NOTA KERJA");
+  if (!workNo) return toast("MASUKKAN NO NO MATERIAL");
   const rows=[...document.querySelectorAll("#planLines .plan-line-row")].map(row=>({uid:row.querySelector(".plan-line-item").value,line:upper(row.querySelector(".plan-line-number").value.trim()),qty:round2(parseNum(row.querySelector(".plan-line-qty").value))}));
   if (!rows.length || rows.some(r=>!r.uid || !r.line || r.qty<=0)) return toast("LENGKAPI MATERIAL, LINE, DAN QTY DI SEMUA BARIS");
   const keys=rows.map(r=>r.uid+"|"+r.line);
@@ -617,7 +605,7 @@ pf.addEventListener("submit", async (e) => {
   });
   await update(ref(db),updates);
   pf.work_no.value="";pf.erp_code.value="";pf.plan_reference.value="";pf.note.value="";
-  $("#planLines").innerHTML="";addPlanLine();toast(`${rows.length} MATERIAL BERHASIL DITAMBAHKAN KE NOTA KERJA`);
+  $("#planLines").innerHTML="";addPlanLine();toast(`${rows.length} MATERIAL BERHASIL DITAMBAHKAN KE NO MATERIAL`);
 });
 
 function renderPlans() {
@@ -625,7 +613,7 @@ function renderPlans() {
   const natural=(a,b)=>String(a||"").localeCompare(String(b||""),undefined,{numeric:true,sensitivity:"base"});
   const rows=Object.entries(plans).sort((a,b)=>natural(a[1].erp_code,b[1].erp_code)||natural(items[a[1].item_uid]?.material_no,items[b[1].item_uid]?.material_no)||natural(a[1].line,b[1].line)||(a[1].created_at||0)-(b[1].created_at||0));
   $("#planList").innerHTML = rows.length
-    ? `<table><thead><tr><th>NO ERP</th><th>NO MATERIAL</th><th>LINE</th><th>NOTA KERJA</th><th>PAIKONG / VERSI / TAHAP / BATCH</th><th>KIRIM</th><th>TUJUAN</th><th>ITEM</th><th>PLAN</th><th>AKTUAL</th><th>SISA KURANG</th><th>LEBIH KIRIM</th><th>STATUS</th><th></th></tr></thead><tbody>` +
+    ? `<table><thead><tr><th>NO ERP</th><th>NO MATERIAL</th><th>LINE</th><th>NO MATERIAL</th><th>PAIKONG</th><th>KIRIM</th><th>TUJUAN</th><th>ITEM</th><th>PLAN</th><th>AKTUAL</th><th>SISA KURANG</th><th>LEBIH KIRIM</th><th>STATUS</th><th></th></tr></thead><tbody>` +
       rows.map(([id, p]) => {
         const it = items[p.item_uid] || {};
         const cls = p.status === "SELESAI" ? "ok" : p.status === "PARTIAL" ? "warn" : "info";
@@ -672,7 +660,7 @@ function renderPicking() {
     return `<div class="pick-card">
       <div class="pick-top">
         <div class="pick-item-heading">${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}<div>
-          <span class="badge info">${esc(upper(it.area || "-"))} ${esc(upper(it.slot || ""))}</span>
+          <span class="badge info">${esc(upper(it.area || "-"))}</span>
           <strong>${esc(upper(p.work_no))}</strong> → <strong>${esc(upper(p.destination))}</strong>
           <div class="muted">ERP: ${esc(upper(p.erp_code || "-"))} · REF: ${esc(upper(p.plan_reference || "-"))}</div>
           <div>${esc(upper(it.material_no || p.item_uid))} · ${esc(upper(it.nama_id || ""))}</div>
@@ -708,7 +696,7 @@ window.__submitPick = async (planId) => {
   if (lebihKirim > 0) {
     const ok = confirm(
       `AKTUAL TOTAL (${fmt(newTotalAktual)}) MELEBIHI QTY PLAN (${fmt(p.qty_plan)}) SEBESAR +${fmt(lebihKirim)} ${upper(it.uom || "")}.\n` +
-      `RENCANA INI AKAN DITANDAI SELESAI DAN KELEBIHANNYA DICATAT SEBAGAI KREDIT UNTUK NOTA KERJA BERIKUTNYA. LANJUTKAN?`
+      `RENCANA INI AKAN DITANDAI SELESAI DAN KELEBIHANNYA DICATAT SEBAGAI KREDIT UNTUK NO MATERIAL BERIKUTNYA. LANJUTKAN?`
     );
     if (!ok) return;
   }
