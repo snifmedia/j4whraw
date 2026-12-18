@@ -48,6 +48,20 @@ async function savePlan() {
   if (new Set(normalized.map(x => x.item_uid)).size !== normalized.length) return alert('A material can only appear once in this plan entry.')
   if (!form.input_date || !form.due_date) return alert('Enter both plan and required delivery dates.')
   if (form.due_date < form.input_date) return alert('Required delivery date cannot be earlier than the plan entry date.')
+  const erp = form.erp_code.trim().toUpperCase()
+  const duplicates = normalized.filter(line => store.planList.some(p => erp && String(p.erp_code || '').toUpperCase() === erp && p.item_uid === line.item_uid))
+  if (duplicates.length && !confirm('This ERP Code and material combination already exists. Save as a new supply plan anyway?')) return
+  const warnings = normalized.map(line => {
+    const item = store.items[line.item_uid] || {}
+    const reserved = store.planList.filter(p => p.item_uid === line.item_uid && !['SELESAI','COMPLETED','DONE'].includes(String(p.status || '').toUpperCase()))
+      .reduce((sum,p) => sum + Math.max(0, Number(p.sisa_kurang ?? (Number(p.qty_plan || 0) - Number(p.qty_aktual || 0)))), 0)
+    const available = Number(item.stok || 0) - reserved
+    return { material: item.material_no || line.item_uid, requested: line.qty, available, shortage: line.qty - available, uom: item.uom || '' }
+  }).filter(x => x.shortage > 0)
+  if (warnings.length) {
+    const detail = warnings.map(x => x.material + ': planned ' + x.requested + ', available ' + x.available + ', short ' + x.shortage + ' ' + x.uom).join('\\n')
+    if (!confirm('Stock reservation warning\\n' + detail + '\\n\\nSave this plan anyway?')) return
+  }
   const now = Date.now()
   const updates = {}
   normalized.forEach((line, index) => {
