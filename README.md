@@ -1,6 +1,6 @@
-# WH Raw Material - J4 · Vue Migration
+# WH Raw Material - J4 · Vue 3 Migration
 
-This branch is the Vue 3 migration workspace. The production Vanilla JS application remains on `main` while feature parity is completed and tested.
+This branch contains the Vue 3 migration workspace. The existing production application remains on `main`; this branch is deployed separately to Cloudflare Pages Preview.
 
 ## Stack
 - Vue 3 + Vite
@@ -9,6 +9,7 @@ This branch is the Vue 3 migration workspace. The production Vanilla JS applicat
 - Tailwind CSS
 - Apache ECharts
 - SheetJS (XLSX)
+- lucide-vue-next
 
 ## Local development
 ```bash
@@ -22,21 +23,41 @@ npm run build
 npm run preview
 ```
 
-Vite outputs the production site to `dist/`.
+Vite outputs the production site to `dist/`. Cloudflare Pages uses `npm run build`, output directory `dist`, and Node.js 22.
 
-## Cloudflare Pages
-For a separate preview project/branch deployment, use:
-- Build command: `npm run build`
-- Build output directory: `dist`
-- Node.js: 22
-
-Do not change the existing production Pages project until feature parity, Firebase permissions, and real-device tests are complete.
-
-## Data compatibility
-The migration reuses the existing Firebase project and Realtime Database paths:
+## Firebase project and data compatibility
+The migration uses the existing Firebase project and preserves these Realtime Database paths:
 `items`, `supply_plans`, `balances`, `transactions`, `master_options`, and `member_roles`.
 
-No database migration or deletion is part of this frontend migration. Existing Firebase Rules remain unchanged and must be tested against the migrated workflows.
+No database migration or deletion is performed. Existing data is read in its legacy shape where supported; no automatic destructive conversion is included.
 
-## Migration status
-The Vue application shell, Google sign-in, realtime data stores, initial dashboard, item list/create, stock alert, stock opname, movement ledger, plan register, and transaction list have been scaffolded. Full parity is not yet complete: plan creation/editing, balance carry-over workflows, picking dispatch, Cloudinary proof-photo capture/compression, item detail/history, Excel import/export, master settings/member management, and end-to-end permission testing remain to be ported and verified.
+### Required access paths
+The Vue application subscribes to all five warehouse collections before enabling warehouse operations:
+- `items`
+- `supply_plans`
+- `balances`
+- `transactions`
+- `master_options`
+
+The authentication store separately reads `member_roles` to resolve assigned roles. If the current Firebase Rules do not grant authenticated read access to `master_options` and `member_roles`, the app will show a database access error or custom users will remain read-only. The Rules last shared for this project did not include those two paths.
+
+**Do not deploy a replacement Ruleset without reviewing it against the live database and the existing user-approved permissions.** In particular, Picker stock deductions, plan actuals, balances, and transaction creation need narrowly scoped write permissions. Frontend role checks are not a security boundary.
+
+## Implemented migration modules
+- Dashboard metrics, stock alerts, due-date reminders, recent stock activity, and carry-over balances.
+- Item Master create/edit, item detail popup, item transaction history, item photos, and Excel template/import/export.
+- Supply Plan multi-material entry, No Material detail popup, date validation, reservation warnings, register search/filter, and Excel export.
+- Picking & Dispatch with required compressed handover photo, actual quantity entry, stock check, plan progress, balance update, and transaction creation.
+- Stock Control with Stock Opname and searchable Stock Movement Ledger.
+- Transaction History with item photos and handover proof links.
+- Master Settings for item categories, locations, units of measure, and member access assignments.
+- Google-only authentication and role-based interface.
+
+## Known production-readiness blockers
+1. The live Firebase Rules must be reviewed and updated by an authorized project administrator to cover `master_options` and `member_roles`, and to allow only the required writes for Team Leader and Picker.
+2. Picking currently uses a client-side stock read followed by a multi-location update. It is **not concurrency-safe** when two Picker sessions dispatch the same material at nearly the same time. A trusted server-side atomic operation (for example, a callable Cloud Function or authenticated backend) is required before claiming protection against overselling.
+3. Full end-to-end tests using the real Team Leader and Picker Firebase accounts, real records, Cloudinary uploads, and the deployed Preview have not been performed by CI. A successful Vite build verifies compilation only; it does not verify Firebase authorization or operational correctness.
+4. Dependency and vulnerability review, browser/device testing, and operational acceptance remain separate from the build check.
+
+## Production protection
+Do not merge this migration into `main` or change the production Cloudflare Pages project until the Firebase permission work, server-side stock integrity, and real-account acceptance tests are complete.
