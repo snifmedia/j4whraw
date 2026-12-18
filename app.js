@@ -169,6 +169,7 @@ function renderAll() {
   renderPlans();
   renderPicking();
   renderHistory();
+  renderStockControl();
   updateBalanceBanner();
 }
 
@@ -179,6 +180,8 @@ function renderDashboard() {
   const today=todayStr(), overdue=open.filter(p=>p.due_date&&p.due_date<today), dueToday=open.filter(p=>p.due_date===today);
   const reminders=open.filter(p=>p.due_date&&addDays(p.due_date,-Number(p.reminder_hari||0))<=today);
   const balancesActive=Object.entries(balances).filter(([,b])=>Math.abs(parseNum(b.net_balance))>0);
+  const lowStockItems=itemList.filter(it=>parseNum(it.min_stock)>0 && parseNum(it.stok)<=parseNum(it.min_stock));
+  const criticalStockItems=itemList.filter(it=>parseNum(it.min_stock)>0 && parseNum(it.stok)<=parseNum(it.min_stock)*0.5);
   const planned=round2(all.reduce((s,p)=>s+Math.max(0,parseNum(p.qty_plan)),0));
   const actual=round2(all.reduce((s,p)=>s+Math.max(0,parseNum(p.qty_aktual)),0));
   const remaining=round2(open.reduce((s,p)=>s+Math.max(0,parseNum(p.sisa_kurang)),0));
@@ -192,7 +195,8 @@ function renderDashboard() {
     <div class="stat-card stat-orange"><div class="stat-label">OVERDUE / DUE TODAY</div><div class="stat-value">${overdue.length} / ${dueToday.length}</div><div class="stat-foot">Priority monitoring</div></div>
     <div class="stat-card stat-green"><div class="stat-label">FULFILLMENT RATE</div><div class="stat-value">${rate}%</div><div class="stat-foot">${done.length} completed plans</div></div>
     <div class="stat-card stat-cyan"><div class="stat-label">OPEN QTY</div><div class="stat-value">${fmt(remaining)}</div><div class="stat-foot">Remaining to deliver</div></div>
-    <div class="stat-card stat-slate"><div class="stat-label">TRANSACTIONS TODAY</div><div class="stat-value">${todayTx}</div><div class="stat-foot">${balancesActive.length} active balances</div></div>`;
+    <div class="stat-card stat-slate"><div class="stat-label">TRANSACTIONS TODAY</div><div class="stat-value">${todayTx}</div><div class="stat-foot">${balancesActive.length} active balances</div></div>
+    <div class="stat-card stat-red"><div class="stat-label">LOW STOCK ITEMS</div><div class="stat-value">${lowStockItems.length}</div><div class="stat-foot">${criticalStockItems.length} critical · minimum threshold</div></div>`;
   $("#fulfillmentAnalytics").innerHTML=`<div class="fulfillment-top"><div><strong>${rate}%</strong><span>quantity fulfillment</span></div><div class="fulfillment-numbers"><span>Plan <b>${fmt(planned)}</b></span><span>Actual <b>${fmt(actual)}</b></span><span>Remaining <b>${fmt(remaining)}</b></span></div></div><div class="progress-track"><div class="progress-fill" style="width:${rate}%"></div></div><div class="progress-legend"><span><i class="legend-dot done"></i> Delivered</span><span><i class="legend-dot remaining"></i> Outstanding</span></div>`;
   const dests=["ASSEMBLING-B1","ASSEMBLING-B2","ASSEMBLING-B3","FINISH GOODS"].map(n=>({name:n,count:open.filter(p=>destinationLabel(p.destination)===n).length,qty:round2(open.filter(p=>destinationLabel(p.destination)===n).reduce((s,p)=>s+Math.max(0,parseNum(p.sisa_kurang)),0))}));
   const maxD=Math.max(1,...dests.map(d=>d.count));
@@ -304,6 +308,7 @@ window.__editItem = (uid) => {
   f.location.value = upper(it.location || "");
   f.uom.value = upper(it.uom || "");
   f.stok.value = it.stok ?? 0;
+  if (f.min_stock) f.min_stock.value = it.min_stock ?? 0;
   f.foto_url.value = it.foto_url || "";
   if (it.foto_url) {
     $("#photoPreview").src = it.foto_url;
@@ -352,6 +357,7 @@ $("#itemForm").addEventListener("submit", async (e) => {
     location: upper(f.location.value.trim()),
     uom: upper(f.uom.value.trim()),
     stok: round2(parseNum(f.stok.value)),
+    min_stock: Math.max(0, round2(parseNum(f.min_stock?.value))),
     foto_url: f.foto_url.value.trim(),
     updated_at: Date.now()
   };
@@ -1019,7 +1025,52 @@ $("#memberRoleList")?.addEventListener("click", async (event) => {
   }
 });
 
-// 7. TRANSACTION HISTORY
+
+// STOCK CONTROL, LOW-STOCK ALERTS & STOCK OPNAME
+function renderStockControl() {
+  const list=Object.entries(items).sort((a,b)=>String(a[1].material_no||"").localeCompare(String(b[1].material_no||""),undefined,{numeric:true}));
+  const configured=list.filter(([,it])=>parseNum(it.min_stock)>0);
+  const low=configured.filter(([,it])=>parseNum(it.stok)<=parseNum(it.min_stock));
+  const critical=low.filter(([,it])=>parseNum(it.stok)<=parseNum(it.min_stock)*0.5);
+  const summary=$("#stockControlSummary");
+  if(summary) summary.innerHTML='<div class="stock-kpi"><span>TRACKED MATERIALS</span><strong>'+configured.length+'</strong><small>With minimum stock set</small></div><div class="stock-kpi"><span>LOW STOCK</span><strong>'+low.length+'</strong><small>At or below minimum</small></div><div class="stock-kpi"><span>CRITICAL</span><strong>'+critical.length+'</strong><small>At or below 50% of minimum</small></div>';
+  const lowHost=$("#lowStockList");
+  if(lowHost) lowHost.innerHTML=low.length?'<table><thead><tr><th>Material</th><th>Area</th><th>Current Stock</th><th>Minimum</th><th>Shortage</th><th>Status</th></tr></thead><tbody>'+low.map(([uid,it])=>{const shortage=Math.max(0,round2(parseNum(it.min_stock)-parseNum(it.stok))),bad=parseNum(it.stok)<=parseNum(it.min_stock)*0.5;return '<tr><td class="item-cell">'+itemPhoto(it,upper(it.nama_id||it.material_no||"Item photo"))+'<span><strong>'+esc(upper(it.material_no||uid))+'</strong><br>'+esc(upper(it.nama_id||""))+'</span></td><td>'+esc(upper(it.area==="H"?"BUILDING H2":it.area==="K1"?"BUILDING K1":it.area||"-"))+'</td><td><strong>'+fmt(it.stok)+'</strong> '+esc(upper(it.uom||""))+'</td><td>'+fmt(it.min_stock)+'</td><td>'+fmt(shortage)+'</td><td><span class="badge '+(bad?"danger":"warn")+'">'+(bad?"CRITICAL":"LOW STOCK")+'</span></td></tr>';}).join("")+'</tbody></table>':'<div class="empty-state">No low-stock items. Set a minimum stock value in Item Master to enable alerts.</div>';
+  const select=$("#opnameItem");
+  if(select){const selected=select.value;select.innerHTML='<option value="">SELECT MATERIAL</option>'+list.map(([uid,it])=>'<option value="'+esc(uid)+'">'+esc(upper(it.material_no||uid))+' · '+esc(upper(it.nama_id||""))+'</option>').join("");if(items[selected])select.value=selected;}
+  const q=upper($("#stockLedgerSearch")?.value||"").trim();
+  const rows=Object.entries(transactions).filter(([,t])=>["PICKING_ACTUAL","STOCK_OPNAME"].includes(t.type||"PICKING_ACTUAL")).sort((a,b)=>(b[1].timestamp||0)-(a[1].timestamp||0)).filter(([,t])=>{const it=items[t.item_uid]||{};return !q||upper([t.material_no,it.nama_id,t.work_no,t.operator,t.note].join(" ")).includes(q);});
+  const ledger=$("#stockLedger");
+  if(ledger) ledger.innerHTML=rows.length?'<table><thead><tr><th>Date & Time</th><th>Movement</th><th>Reference</th><th>Material</th><th>Qty Change</th><th>Stock After</th><th>Operator</th><th>Notes</th></tr></thead><tbody>'+rows.slice(0,150).map(([,t])=>{const opname=t.type==="STOCK_OPNAME",qty=parseNum(t.qty),signed=opname?qty:-qty;return '<tr><td>'+esc(new Date(t.timestamp||0).toLocaleString("en-GB"))+'</td><td><span class="badge '+(opname?"warn":"info")+'">'+(opname?"STOCK OPNAME":"PICKING DISPATCH")+'</span></td><td>'+esc(upper(t.work_no||t.reference||"-"))+'</td><td>'+esc(upper(t.material_no||t.item_uid||"-"))+'</td><td><strong class="'+(signed<0?"stock-negative":"stock-positive")+'">'+(signed>0?"+":"")+fmt(signed)+'</strong> '+esc(upper(t.uom||""))+'</td><td>'+(t.stock_after==null?"-":fmt(t.stock_after))+'</td><td>'+esc(upper(t.operator||"-"))+'</td><td>'+esc(upper(t.note||"-"))+'</td></tr>';}).join("")+'</tbody></table>':'<div class="empty-state">No stock movements found.</div>';
+  updateOpnamePreview();
+}
+function updateOpnamePreview(){
+  const uid=$("#opnameItem")?.value,it=items[uid],host=$("#opnamePreview");
+  if(!host)return;
+  if(!it){host.textContent="Select a material to compare system stock.";return;}
+  const counted=parseNum($("#opnameQty")?.value),system=parseNum(it.stok),variance=round2(counted-system);
+  host.innerHTML='System stock: <strong>'+fmt(system)+' '+esc(upper(it.uom||""))+'</strong> · Variance: <strong class="'+(variance<0?"stock-negative":"stock-positive")+'">'+(variance>0?"+":"")+fmt(variance)+'</strong>';
+}
+$("#opnameItem")?.addEventListener("change",updateOpnamePreview);
+$("#opnameQty")?.addEventListener("input",updateOpnamePreview);
+$("#stockLedgerSearch")?.addEventListener("input",renderStockControl);
+$("#stockOpnameForm")?.addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!requireRole(["TEAM LEADER"]))return;
+  const uid=$("#opnameItem").value,it=items[uid],counted=round2(parseNum($("#opnameQty").value)),note=upper($("#opnameNote").value.trim());
+  if(!it)return toast("SELECT A MATERIAL");
+  if(!note)return toast("ENTER A STOCK OPNAME REASON");
+  if(counted<0)return toast("PHYSICAL COUNT CANNOT BE NEGATIVE");
+  const before=round2(parseNum(it.stok)),variance=round2(counted-before);
+  if(!confirm("CONFIRM STOCK OPNAME? SYSTEM: "+fmt(before)+" · PHYSICAL: "+fmt(counted)+" · VARIANCE: "+(variance>0?"+":"")+fmt(variance)+" "+upper(it.uom||"")))return;
+  const now=Date.now(),txId="opname_"+now,updates={};
+  updates["items/"+uid+"/stok"]=counted;
+  updates["transactions/"+txId]={type:"STOCK_OPNAME",timestamp:now,item_uid:uid,material_no:upper(it.material_no),foto_url:it.foto_url||"",qty:variance,stock_before:before,stock_after:counted,uom:upper(it.uom),note,operator:currentUser.username,reference:"STOCK OPNAME"};
+  try{await update(ref(db),updates);$("#opnameQty").value="";$("#opnameNote").value="";toast("STOCK OPNAME SAVED · VARIANCE "+(variance>0?"+":"")+fmt(variance));}
+  catch(error){console.error("Stock opname failed:",error);toast("STOCK OPNAME FAILED. CHECK FIREBASE PERMISSIONS.");}
+});
+
+// 8. TRANSACTION HISTORY
 function renderHistory() {
   const rows = Object.values(transactions).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
   $("#transactionList").innerHTML = rows.length
