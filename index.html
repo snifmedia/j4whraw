@@ -124,8 +124,8 @@
       <div class="feature-overview"><div class="feature-icon">▦</div><div><span class="overview-kicker">INVENTORY FOUNDATION</span><h3>Material identity and condition</h3><p>Manage material numbers, item names, Chinese names, aliases, categories, warehouse areas, units of measure, reference photos, and stock balances. Filter by area or search to find an SKU quickly.</p></div><div class="overview-tag">MASTER DATA</div></div><div class="toolbar"><input id="itemSearch" placeholder="SEARCH MATERIAL NO, ITEM NAME, ALIASES…">
         <select id="areaFilter">
           <option value="">ALL AREAS</option>
-          <option value="K1">AREA K1</option>
-          <option value="H">AREA H</option>
+          <option value="K1">BUILDING K1</option>
+          <option value="H">BUILDING H2</option>
         </select>
       </div>
 
@@ -138,6 +138,7 @@
         <button id="exportItemsBtn" class="secondary" type="button">Export Item Master</button>
       </div>
 
+      <div class="toolbar wrap tl-only"><button type="button" class="secondary" id="openMasterSettings">Manage Categories, Locations, UoM &amp; Members</button></div>
       <div id="itemGrid" class="item-grid"></div>
     </section>
 
@@ -274,15 +275,19 @@
         <label>Other Names
           <input name="aliases" placeholder="PISAHKAN DENGAN TITIK KOMA (;)">
         </label>
+        <label>Item Location
+          <input name="location" list="locationOptions" placeholder="RACK / ROW / SLOT">
+        </label>
         <label>Warehouse Area
           <select name="area">
-            <option value="K1">K1 (CARTONS / INNER BOXES / PAPER ROLLS)</option>
-            <option value="H">H (STICKERS / HANGTAGS / TAPE / LABELS)</option>
+            <option value="K1">BUILDING K1</option>
+            <option value="H">BUILDING H2</option>
           </select>
         </label>
         <label>Unit of Measure (UoM)
           <input name="uom" list="uomOptions" required placeholder="PCS / ROLL / SHEET / BOX">
           <datalist id="uomOptions"><option value="PCS"><option value="ROLL"><option value="SHEET"><option value="BOX"><option value="SET"><option value="KG"><option value="METER"></datalist>
+          <datalist id="locationOptions"><option value="RACK"><option value="ROW"><option value="SLOT"></datalist>
         </label>
         <label>Current Stock
           <input name="stok" inputmode="decimal" value="0" required>
@@ -320,6 +325,16 @@
       <div class="dialog-head"><div><div class="eyebrow">ITEM MASTER · DETAIL</div><h2>Item Information</h2></div><button type="button" class="icon-btn" id="closeItemDetail" aria-label="Close item detail">✕</button></div>
       <div id="itemDetailBody"></div>
       <div class="dialog-actions"><button type="button" class="secondary" id="closeItemDetailBottom">Close</button></div>
+    </div>
+  </dialog>
+
+  <dialog id="masterSettingsDialog" class="master-settings-dialog">
+    <div class="dialog-form">
+      <div class="dialog-head"><div><div class="eyebrow">MASTER DATA &amp; ACCESS CONTROL</div><h2>Manage Warehouse Settings</h2></div><button type="button" class="icon-btn" id="closeMasterSettings" aria-label="Close">✕</button></div>
+      <section class="settings-section"><h3>Manage Categories, Item Locations &amp; UoM</h3><form id="masterOptionForm" class="settings-add-row"><select id="masterOptionType"><option value="categories">Category</option><option value="locations">Item Location</option><option value="uoms">Unit of Measure (UoM)</option></select><input id="masterOptionValue" required placeholder="Enter a new value"><button class="primary small" type="submit">Add</button></form><div id="masterOptionLists" class="settings-list"></div></section>
+      <section class="settings-section"><h3>Member Access Levels</h3><p class="muted">Assign access by Google email. Available levels: Team Leader, Picker, and Viewer.</p><form id="memberRoleForm" class="settings-add-row"><input id="memberEmail" type="email" required placeholder="member@company.com"><select id="memberRole"><option value="PICKER">Picker</option><option value="VIEWER">Viewer</option><option value="TEAM LEADER">Team Leader</option></select><button class="primary small" type="submit">Add Member</button></form><div id="memberRoleList" class="settings-list"></div></section>
+      <p class="settings-note">Changes are stored in Firebase. Ensure Firebase Database Rules allow Team Leaders to manage these records.</p>
+      <div class="dialog-actions"><button type="button" class="secondary" id="closeMasterSettingsBottom">Close</button></div>
     </div>
   </dialog>
 
