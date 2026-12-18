@@ -53,6 +53,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => (
   { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
 ));
 const balKey = (dest, uid) => `${upper(dest)}__${uid}`;
+const destinationLabel = (value) => upper(value) === "FG" ? "FINISH GOODS" : upper(value);
 const ITEM_PLACEHOLDER = "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 320 200%27%3E%3Crect width=%27320%27 height=%27200%27 fill=%27%23eef2f6%27/%3E%3Ctext x=%2750%25%27 y=%2750%25%27 text-anchor=%27middle%27 fill=%27%23798798%27 font-size=%2716%27%3ENO ITEM PHOTO%3C/text%3E%3C/svg%3E";
 const itemPhoto = (item, alt = "Item photo") => {
   const src = item?.foto_url || ITEM_PLACEHOLDER;
@@ -193,7 +194,7 @@ function renderDashboard() {
     <div class="stat-card stat-cyan"><div class="stat-label">OPEN QTY</div><div class="stat-value">${fmt(remaining)}</div><div class="stat-foot">Remaining to deliver</div></div>
     <div class="stat-card stat-slate"><div class="stat-label">TRANSACTIONS TODAY</div><div class="stat-value">${todayTx}</div><div class="stat-foot">${balancesActive.length} active balances</div></div>`;
   $("#fulfillmentAnalytics").innerHTML=`<div class="fulfillment-top"><div><strong>${rate}%</strong><span>quantity fulfillment</span></div><div class="fulfillment-numbers"><span>Plan <b>${fmt(planned)}</b></span><span>Actual <b>${fmt(actual)}</b></span><span>Remaining <b>${fmt(remaining)}</b></span></div></div><div class="progress-track"><div class="progress-fill" style="width:${rate}%"></div></div><div class="progress-legend"><span><i class="legend-dot done"></i> Delivered</span><span><i class="legend-dot remaining"></i> Outstanding</span></div>`;
-  const dests=["ASSEMBLING-B1","ASSEMBLING-B2","ASSEMBLING-B3","FG"].map(n=>({name:n,count:open.filter(p=>p.destination===n).length,qty:round2(open.filter(p=>p.destination===n).reduce((s,p)=>s+Math.max(0,parseNum(p.sisa_kurang)),0))}));
+  const dests=["ASSEMBLING-B1","ASSEMBLING-B2","ASSEMBLING-B3","FINISH GOODS"].map(n=>({name:n,count:open.filter(p=>destinationLabel(p.destination)===n).length,qty:round2(open.filter(p=>destinationLabel(p.destination)===n).reduce((s,p)=>s+Math.max(0,parseNum(p.sisa_kurang)),0))}));
   const maxD=Math.max(1,...dests.map(d=>d.count));
   $("#destinationAnalytics").innerHTML=dests.map((d,i)=>`<div class="bar-row"><div class="bar-meta"><span>${d.name.replace("ASSEMBLING-","LINE ")}</span><strong>${d.count} plans · ${fmt(d.qty)}</strong></div><div class="bar-track"><div class="bar-fill bar-${i}" style="width:${d.count/maxD*100}%"></div></div></div>`).join("");
   const partial=all.filter(p=>p.status==="PARTIAL").length, opened=all.filter(p=>p.status!=="SELESAI"&&p.status!=="PARTIAL").length;
@@ -203,9 +204,9 @@ function renderDashboard() {
   const daily=keys.map(k=>({key:k,count:tx.filter(t=>new Date(t.timestamp||0).toLocaleDateString("en-CA")===k).length})),maxTx=Math.max(1,...daily.map(d=>d.count));
   $("#activityAnalytics").innerHTML=daily.map(d=>`<div class="activity-col"><div class="activity-value">${d.count||""}</div><div class="activity-bar-wrap"><div class="activity-bar" style="height:${Math.max(4,d.count/maxTx*100)}%"></div></div><span>${new Date(d.key+"T12:00:00").toLocaleDateString("en-US",{weekday:"short"})}</span></div>`).join("");
   const urgent=open.filter(p=>reminders.includes(p)|| (p.due_date&&p.due_date<today)).sort((x,y)=>String(x.due_date||"9999").localeCompare(String(y.due_date||"9999"))).slice(0,8);
-  $("#reminders").innerHTML=urgent.length?urgent.map(p=>{const it=items[p.item_uid]||{},late=p.due_date&&p.due_date<today;return `<div class="priority-row">${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}<div class="priority-indicator ${late?"is-overdue":"is-due"}"></div><div class="priority-content"><div class="priority-main"><strong>${esc(upper(p.work_no))}</strong><span class="badge ${late?"danger":"warn"}">${late?"OVERDUE":"DUE "+esc(p.due_date||"-")}</span></div><div class="muted">${esc(upper(p.destination))} · ${esc(upper(it.material_no||p.item_uid))} · ${esc(upper(it.nama_id||""))}</div><div class="priority-qty">Remaining: <b>${fmt(p.sisa_kurang)} ${esc(upper(it.uom||""))}</b> · ERP: ${esc(upper(p.erp_code||"-"))}</div></div></div>`;}).join(""):`<div class="empty-state">No plans are currently due for a reminder or past their due dates.</div>`;
+  $("#reminders").innerHTML=urgent.length?urgent.map(p=>{const it=items[p.item_uid]||{},late=p.due_date&&p.due_date<today;return `<div class="priority-row">${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}<div class="priority-indicator ${late?"is-overdue":"is-due"}"></div><div class="priority-content"><div class="priority-main"><strong>${esc(upper(p.work_no))}</strong><span class="badge ${late?"danger":"warn"}">${late?"OVERDUE":"DUE "+esc(p.due_date||"-")}</span></div><div class="muted">${esc(destinationLabel(p.destination))} · ${esc(upper(it.material_no||p.item_uid))} · ${esc(upper(it.nama_id||""))}</div><div class="priority-qty">Remaining: <b>${fmt(p.sisa_kurang)} ${esc(upper(it.uom||""))}</b> · ERP: ${esc(upper(p.erp_code||"-"))}</div></div></div>`;}).join(""):`<div class="empty-state">No plans are currently due for a reminder or past their due dates.</div>`;
   const queue=entries.filter(([,p])=>p.status!=="SELESAI").sort((x,y)=>String(x[1].due_date||"9999").localeCompare(String(y[1].due_date||"9999"))).slice(0,12);
-  $("#plannerQueue").innerHTML=queue.length?`<table><thead><tr><th>Due Date</th><th>No Material</th><th>ERP Code</th><th>Paikong</th><th>Destination</th><th>Material</th><th>Plan</th><th>Actual</th><th>Remaining</th><th>Status</th></tr></thead><tbody>`+queue.map(([id,p])=>{const it=items[p.item_uid]||{},late=p.due_date&&p.due_date<today;return `<tr><td><strong>${esc(p.due_date||"-")}</strong></td><td>${esc(upper(p.work_no))}</td><td>${esc(upper(p.erp_code||"-"))}</td><td>${esc(upper(p.plan_reference||"-"))}</td><td>${esc(upper(p.destination))}</td><td class="item-cell">${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}<span>${esc(upper(it.material_no||p.item_uid))}</span></td><td>${fmt(p.qty_plan)}</td><td>${fmt(p.qty_aktual)}</td><td><strong>${fmt(p.sisa_kurang)}</strong> ${esc(upper(it.uom||""))}</td><td><span class="badge ${late?"danger":p.status==="PARTIAL"?"warn":"info"}">${late?"OVERDUE":esc(statusLabel(p.status))}</span></td></tr>`;}).join("")+`</tbody></table>`:`<div class="empty-state">No active workload.</div>`;
+  $("#plannerQueue").innerHTML=queue.length?`<table><thead><tr><th>Due Date</th><th>No Material</th><th>ERP Code</th><th>Paikong</th><th>Destination</th><th>Material</th><th>Plan</th><th>Actual</th><th>Remaining</th><th>Status</th></tr></thead><tbody>`+queue.map(([id,p])=>{const it=items[p.item_uid]||{},late=p.due_date&&p.due_date<today;return `<tr><td><strong>${esc(p.due_date||"-")}</strong></td><td>${esc(upper(p.work_no))}</td><td>${esc(upper(p.erp_code||"-"))}</td><td>${esc(upper(p.plan_reference||"-"))}</td><td>${esc(destinationLabel(p.destination))}</td><td class="item-cell">${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}<span>${esc(upper(it.material_no||p.item_uid))}</span></td><td>${fmt(p.qty_plan)}</td><td>${fmt(p.qty_aktual)}</td><td><strong>${fmt(p.sisa_kurang)}</strong> ${esc(upper(it.uom||""))}</td><td><span class="badge ${late?"danger":p.status==="PARTIAL"?"warn":"info"}">${late?"OVERDUE":esc(statusLabel(p.status))}</span></td></tr>`;}).join("")+`</tbody></table>`:`<div class="empty-state">No active workload.</div>`;
   $("#balanceList").innerHTML=balancesActive.length?`<table><thead><tr><th>Destination</th><th>Item</th><th>Balance</th><th>Type</th><th>Last Note</th></tr></thead><tbody>`+balancesActive.map(([key,b])=>{const [dest,uid]=key.split("__"),it=items[uid]||{},nb=round2(b.net_balance);return `<tr><td>${esc(upper(dest))}</td><td class="item-cell">${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}<span>${esc(upper(it.material_no||uid))} · ${esc(upper(it.nama_id||""))}</span></td><td><strong>${fmt(Math.abs(nb))}</strong> ${esc(upper(it.uom||""))}</td><td><span class="badge ${nb>0?"warn":"info"}">${nb>0?"SHORTAGE":"OVER DELIVERY CREDIT"}</span></td><td>${esc(upper(b.ref_nota_terakhir||"-"))}</td></tr>`;}).join("")+`</tbody></table>`:`<div class="empty-state">No outstanding carry-over balances.</div>`;
 }
 
@@ -679,7 +680,7 @@ function renderPlans(){
   if(!groups.length){$("#planList").innerHTML='<p class="muted">'+(Object.keys(plans).length?'NO SUPPLY PLANS MATCH THE FILTER.':'NO SUPPLY PLANS HAVE BEEN CREATED YET.')+'</p>';return;}
   let out='<table><thead><tr><th>ERP CODE</th><th>NO MATERIAL</th><th>PAIKONG</th><th>ITEMS</th><th>DESTINATION</th><th>PLAN TOTAL</th><th>ACTUAL</th><th>REMAINING</th><th>STATUS</th><th></th></tr></thead><tbody>';
   groups.forEach(g=>{
-    const destinations=[...new Set(g.rows.map(x=>upper(x[1].destination||"-")))].join(", ");
+    const destinations=[...new Set(g.rows.map(x=>destinationLabel(x[1].destination||"-")))].join(", ");
     const names=g.rows.map(x=>upper((items[x[1].item_uid]||{}).material_no||x[1].item_uid));
     const cls=g.status==="SELESAI"?"ok":g.status==="PARTIAL"?"warn":"info";
     out+='<tr><td>'+esc(g.erp)+'</td><td><button type="button" class="plan-detail-link" data-work-detail="'+esc(g.key)+'">'+esc(g.workNo)+'</button></td><td>'+esc(upper(g.first.plan_reference||"-"))+'</td><td>'+g.rows.length+' material · '+esc(names.slice(0,2).join(", ")+(names.length>2?" …":""))+'</td><td>'+esc(destinations)+'</td><td>'+fmt(g.plan)+'</td><td>'+fmt(g.actual)+'</td><td>'+fmt(g.remaining)+'</td><td><span class="badge '+cls+'">'+statusLabel(g.status)+'</span></td><td>'+(isTL?g.rows.map(x=>'<button class="danger small" type="button" onclick="window.__delPlan(\''+x[0]+'\')">DELETE LINE</button>').join(" "):"")+'</td></tr>';
@@ -692,7 +693,7 @@ function showWorkDetail(key){
   $("#workDetailTitle").textContent=g.workNo;
   $("#workDetailSummary").innerHTML='<div><span>ERP CODE</span><strong>'+esc(g.erp)+'</strong></div><div><span>PAIKONG</span><strong>'+esc(upper(g.first.plan_reference||"-"))+'</strong></div><div><span>TOTAL PLAN</span><strong>'+fmt(g.plan)+'</strong></div><div><span>TOTAL ACTUAL</span><strong>'+fmt(g.actual)+'</strong></div><div><span>REMAINING</span><strong>'+fmt(g.remaining)+'</strong></div><div><span>STATUS</span><strong><span class="badge '+cls+'">'+(g.status==="SELESAI"?"COMPLETED":g.status)+'</span></strong></div>';
   let out='<table><thead><tr><th>MATERIAL</th><th>AREA</th><th>DESTINATION</th><th>DUE DATE</th><th>PLAN</th><th>ACTUAL</th><th>REMAINING</th><th>STATUS</th></tr></thead><tbody>';
-  g.rows.forEach(x=>{const p=x[1],it=items[p.item_uid]||{},st=p.status==="SELESAI"?"ok":p.status==="PARTIAL"?"warn":"info";out+='<tr><td class="item-cell">'+itemPhoto(it,upper(it.nama_id||it.material_no||"Item photo"))+'<span>'+esc(upper(it.material_no||p.item_uid))+' · '+esc(upper(it.nama_id||""))+'</span></td><td>'+esc(upper(it.area||"-"))+'</td><td>'+esc(upper(p.destination||"-"))+'</td><td>'+esc(p.due_date||"-")+'</td><td>'+fmt(p.qty_plan)+'</td><td>'+fmt(p.qty_aktual)+'</td><td>'+fmt(p.sisa_kurang)+'</td><td><span class="badge '+st+'">'+(p.status==="SELESAI"?"COMPLETED":esc(statusLabel(p.status)))+'</span></td></tr>';});
+  g.rows.forEach(x=>{const p=x[1],it=items[p.item_uid]||{},st=p.status==="SELESAI"?"ok":p.status==="PARTIAL"?"warn":"info";out+='<tr><td class="item-cell">'+itemPhoto(it,upper(it.nama_id||it.material_no||"Item photo"))+'<span>'+esc(upper(it.material_no||p.item_uid))+' · '+esc(upper(it.nama_id||""))+'</span></td><td>'+esc(upper(it.area||"-"))+'</td><td>'+esc(destinationLabel(p.destination||"-"))+'</td><td>'+esc(p.due_date||"-")+'</td><td>'+fmt(p.qty_plan)+'</td><td>'+fmt(p.qty_aktual)+'</td><td>'+fmt(p.sisa_kurang)+'</td><td><span class="badge '+st+'">'+(p.status==="SELESAI"?"COMPLETED":esc(statusLabel(p.status)))+'</span></td></tr>';});
   $("#workDetailRows").innerHTML=out+'</tbody></table>';
   if(!$("#workDetailDialog").open)$("#workDetailDialog").showModal();
 }
@@ -726,7 +727,7 @@ function renderPicking() {
       <div class="pick-top">
         <div class="pick-item-heading">${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}<div>
           <span class="badge info">${esc(upper(it.area === "H" ? "BUILDING H2" : it.area === "K1" ? "BUILDING K1" : it.area || "-"))}</span>
-          <strong>${esc(upper(p.work_no))}</strong> → <strong>${esc(upper(p.destination))}</strong>
+          <strong>${esc(upper(p.work_no))}</strong> → <strong>${esc(destinationLabel(p.destination))}</strong>
           <div class="muted">ERP: ${esc(upper(p.erp_code || "-"))} · REF: ${esc(upper(p.plan_reference || "-"))}</div>
           <div>${esc(upper(it.material_no || p.item_uid))} · ${esc(upper(it.nama_id || ""))}</div>
           <div class="muted">STOCK GUDANG: ${fmt(it.stok)} ${esc(upper(it.uom || ""))} · DELIVERY TARGET: ${esc(p.due_date)} ${p.note ? `· "${esc(upper(p.note))}"` : ""}</div>
@@ -737,12 +738,23 @@ function renderPicking() {
       ${canPick ? `<div class="pick-row pick-action-wrap">
         <input id="pickQty_${id}" inputmode="decimal" placeholder="ACTUAL QTY" value="${round2(p.sisa_kurang)}">
         <input id="pickNote_${id}" placeholder="DISPATCH NOTES / SHORTAGE OR OVERAGE REASON" style="flex:1;min-width:150px">
+        <label class="proof-upload-label">Handover Photo <strong>(Required)</strong><input id="pickProof_${id}" type="file" accept="image/*" capture="environment" required></label>
         <button class="primary small" type="button" onclick="window.__submitPick('${id}')">SAVE ACTUAL QTY</button>
       </div>` : `<div class="muted">VIEW-ONLY MODE — ACTUAL QUANTITY ENTRY IS DISABLED.</div>`}
     </div>`;
   }).join("") : `<p class="muted">ALL PICKING TASKS ARE COMPLETED.</p>`;
 }
 
+async function uploadSupplyProof(file) {
+  if (!CLOUDINARY_CONFIG.cloudName || !CLOUDINARY_CONFIG.uploadPreset) throw new Error("Cloudinary upload configuration is incomplete.");
+  const form = new FormData();
+  form.append("file", file, file.name || "supply-handover.jpg");
+  form.append("upload_preset", CLOUDINARY_CONFIG.uploadPreset);
+  const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CONFIG.cloudName}/image/upload`, { method: "POST", body: form });
+  const data = await response.json();
+  if (!response.ok || !data.secure_url) throw new Error(data.error?.message || "Photo upload failed.");
+  return data.secure_url;
+}
 window.__submitPick = async (planId) => {
   if (!requireRole(["TEAM LEADER", "PICKER"])) return;
   const p = plans[planId];
@@ -750,10 +762,25 @@ window.__submitPick = async (planId) => {
   const it = items[p.item_uid];
   if (!it) return toast("ITEM NOT FOUND");
 
+  const proofInput = $(`#pickProof_${planId}`);
+  const proofFile = proofInput?.files?.[0];
+  if (!proofFile) return toast("HANDOVER PHOTO IS REQUIRED BEFORE SAVING");
+  if (!proofFile.type.startsWith("image/")) return toast("PLEASE SELECT AN IMAGE FILE");
+  if (proofFile.size > 10 * 1024 * 1024) return toast("PHOTO MUST BE 10 MB OR SMALLER");
+
   const addQty = round2(parseNum($(`#pickQty_${planId}`).value));
   const note = upper($(`#pickNote_${planId}`).value.trim());
   if (addQty <= 0) return toast("ENTER AN ACTUAL QUANTITY GREATER THAN 0");
   if (addQty > parseNum(it.stok)) return toast("INSUFFICIENT STOCK · AVAILABLE: " + fmt(it.stok) + " " + upper(it.uom||""));
+
+  let proofUrl = "";
+  try {
+    toast("UPLOADING HANDOVER PHOTO…");
+    proofUrl = await uploadSupplyProof(proofFile);
+  } catch (error) {
+    console.error("Supply handover photo upload failed:", error);
+    return toast("PHOTO UPLOAD FAILED. CHECK CONNECTION OR CLOUDINARY SETTINGS.");
+  }
 
   const newTotalAktual = round2(parseNum(p.qty_aktual) + addQty);
   const sisaKurang = Math.max(0, round2(parseNum(p.qty_plan) - newTotalAktual));
@@ -792,10 +819,11 @@ window.__submitPick = async (planId) => {
     timestamp: Date.now(),
     work_no: upper(p.work_no),
     plan_id: planId,
-    destination: upper(p.destination),
+    destination: destinationLabel(p.destination),
     item_uid: p.item_uid,
     material_no: upper(it.material_no),
     foto_url: it.foto_url || "",
+    proof_url: proofUrl,
     qty: addQty,
     uom: upper(it.uom),
     status_after: newStatus,
@@ -954,15 +982,16 @@ $("#memberRoleList")?.addEventListener("click", async (event) => {
 function renderHistory() {
   const rows = Object.values(transactions).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
   $("#transactionList").innerHTML = rows.length
-    ? `<table><thead><tr><th>DATE &amp; TIME</th><th>NO MATERIAL</th><th>DESTINATION</th><th>MATERIAL</th><th>DISPATCH QTY</th><th>STATUS</th><th>OPERATOR</th><th>NOTES</th></tr></thead><tbody>` +
+    ? `<table><thead><tr><th>DATE &amp; TIME</th><th>NO MATERIAL</th><th>DESTINATION</th><th>MATERIAL</th><th>DISPATCH QTY</th><th>STATUS</th><th>OPERATOR</th><th>HANDOVER PHOTO</th><th>NOTES</th></tr></thead><tbody>` +
       rows.slice(0, 100).map((t) => `<tr>
         <td>${esc(upper(new Date(t.timestamp).toLocaleString("id-ID")))}</td>
         <td>${esc(upper(t.work_no))}</td>
-        <td>${esc(upper(t.destination))}</td>
+        <td>${esc(destinationLabel(t.destination))}</td>
         <td class="item-cell">${itemPhoto(items[t.item_uid] || { foto_url: t.foto_url }, upper(t.material_no || "Item photo"))}<span>${esc(upper(t.material_no || t.item_uid))}</span></td>
         <td><strong>${fmt(t.qty)}</strong> ${esc(upper(t.uom || ""))}</td>
         <td>${esc(upper(t.status_after || "-"))}</td>
         <td>${esc(upper(t.operator || "-"))}</td>
+        <td>${t.proof_url ? `<a class="proof-link" href="${esc(t.proof_url)}" target="_blank" rel="noopener noreferrer"><img class="proof-thumb" src="${esc(t.proof_url)}" alt="Supply handover proof" loading="lazy"></a>` : `<span class="muted">NO PHOTO</span>`}</td>
         <td>${esc(upper(t.note || ""))}</td>
       </tr>`).join("") + `</tbody></table>`
     : `<p class="muted">NO TRANSACTIONS HAVE BEEN RECORDED YET.</p>`;
