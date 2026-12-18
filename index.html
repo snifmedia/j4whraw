@@ -59,6 +59,7 @@
     <button class="tab" data-view="plans">Supply Plan</button>
     <button class="tab" data-view="picking">Picking & Dispatch</button>
     <button class="tab" data-view="history">Transaction History</button>
+    <button class="tab" data-view="stock">Stock Control</button>
   </nav>
 
   <main>
@@ -243,6 +244,22 @@
       </div>
       <div class="feature-overview"><div class="feature-icon">▤</div><div><span class="overview-kicker">AUDIT TRAIL · STOCK MOVEMENT</span><h3>Material movement audit trail</h3><p>Review actual picking activity by material reference, item, quantity, transaction time, and operator. Use the history to reconcile stock balances and deliveries.</p></div><div class="overview-tag">HISTORY</div></div><div id="transactionList" class="table-wrap"></div>
     </section>
+
+    <section id="view-stock" class="view">
+      <div class="section-head"><div><div class="eyebrow">INVENTORY ACCURACY & CONTROL</div><h2>Stock Control</h2><p class="muted">Review stock, identify low-stock materials, and record physical counts.</p></div></div>
+      <div class="stock-kpi-grid" id="stockControlSummary"></div>
+      <div class="analytics-card stock-alert-panel"><div class="analytics-title"><div><span class="eyebrow">REPLENISHMENT WATCH</span><h3>Low Stock & Critical Items</h3></div><span class="analytics-period">MINIMUM STOCK THRESHOLD</span></div><div id="lowStockList" class="table-wrap"></div></div>
+      <div class="analytics-card"><div class="analytics-title"><div><span class="eyebrow">PHYSICAL INVENTORY</span><h3>Stock Opname Entry</h3><p class="muted">Enter physical count; variance is calculated and added to the movement ledger.</p></div></div>
+        <form id="stockOpnameForm" class="form-grid tl-only">
+          <label>Material<select id="opnameItem" required></select></label>
+          <label>Physical Count<input id="opnameQty" type="number" min="0" step="0.01" required placeholder="Enter counted quantity"></label>
+          <label class="span2">Reason / Notes<input id="opnameNote" required placeholder="MONTHLY STOCK COUNT / DAMAGED MATERIAL"></label>
+          <div class="span2" id="opnamePreview">Select a material to compare system stock.</div>
+          <div class="span2"><button type="submit" class="primary">Save Stock Opname</button></div>
+        </form><p class="muted viewer-note">Stock Opname entry is available to Team Leaders only.</p>
+      </div>
+      <div class="analytics-card"><div class="analytics-title"><div><span class="eyebrow">INVENTORY AUDIT</span><h3>Stock Movement Ledger</h3><p class="muted">Picking dispatch and stock-opname adjustments, newest first.</p></div></div><div class="toolbar"><input id="stockLedgerSearch" type="search" placeholder="SEARCH MATERIAL, REFERENCE, OPERATOR…"></div><div id="stockLedger" class="table-wrap"></div></div>
+    </section>
   </main>
 
   <!-- DIALOG CRUD BARANG & KAMERA -->
@@ -291,6 +308,9 @@
         </label>
         <label>Current Stock
           <input name="stok" inputmode="decimal" value="0" required>
+        </label>
+        <label>Minimum Stock Alert
+          <input name="min_stock" type="number" min="0" step="0.01" value="0" placeholder="0 = DISABLED">
         </label>
         <label class="span2">Add Photo (Camera / File)
           <input id="photoFile" type="file" accept="image/*" capture="environment">
