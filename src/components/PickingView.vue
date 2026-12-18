@@ -91,8 +91,8 @@ async function submit(plan) {
       return keyItem === plan.item_uid && valueDestination === destination
     })
     const balanceKey = balanceMatch?.[0] || destination + '__' + plan.item_uid
-    const previousBalance = Number(balanceMatch?.[1]?.net_balance ?? balanceMatch?.[1]?.qty ?? 0)
-    const nextBalance = Math.round((previousBalance + (remaining - excess) - (oldRemaining - oldExcess) + Number.EPSILON) * 100) / 100
+    // Preserve the legacy balance contract: this destination/material key stores the current plan's net shortage or over-delivery.
+    const nextBalance = remaining > 0 ? remaining : excess > 0 ? -excess : 0
     const now = Date.now()
     const transactionRef = push(dbRef(db, 'transactions'))
     const updates = {
@@ -102,7 +102,7 @@ async function submit(plan) {
       ['supply_plans/' + plan.id + '/sisa_kurang']: remaining,
       ['supply_plans/' + plan.id + '/lebih_kirim']: excess,
       ['supply_plans/' + plan.id + '/status']: status,
-      ['balances/' + balanceKey]: nextBalance === 0 ? null : { ...(balanceMatch?.[1] || {}), destination: plan.destination || destination, item_uid: plan.item_uid, qty: nextBalance, net_balance: nextBalance, tipe: nextBalance > 0 ? 'KURANG' : 'LEBIH', ref_nota_terakhir: String(plan.work_no || '').toUpperCase(), updated_at: now },
+      ['balances/' + balanceKey]: nextBalance === 0 ? null : { net_balance: nextBalance, tipe: nextBalance > 0 ? 'KURANG' : 'LEBIH', ref_nota_terakhir: String(plan.work_no || '').toUpperCase(), updated_at: now },
       ['transactions/' + transactionRef.key]: {
         type: 'PICKING_ACTUAL', timestamp: now, work_no: plan.work_no || '', plan_id: plan.id,
         destination: String(plan.destination || '').toUpperCase() === 'FG' ? 'FINISH GOODS' : plan.destination,
