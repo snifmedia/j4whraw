@@ -8,11 +8,12 @@ import StockView from './views/StockView.vue'
 import PlansView from './views/PlansView.vue'
 import HistoryView from './views/HistoryView.vue'
 import PickingView from './components/PickingView.vue'
+import SettingsView from './views/SettingsView.vue'
 const auth = useAuthStore(), warehouse = useWarehouseStore()
 const active = ref('dashboard')
 const views = [
   ['dashboard','Dashboard'],['items','Item Master'],['plans','Supply Plan'],
-  ['picking','Picking & Dispatch'],['history','Transaction History'],['stock','Stock Control']
+  ['picking','Picking & Dispatch'],['history','Transaction History'],['stock','Stock Control'],['settings','Master Settings']
 ]
 const pageTitle = computed(()=>views.find(v=>v[0]===active.value)?.[1] || 'Dashboard')
 watch(() => auth.user, user => { if (user) warehouse.start(); else warehouse.stop() }, { immediate: true })
@@ -46,6 +47,7 @@ onUnmounted(()=>warehouse.stop())
         <PickingView v-else-if="active==='picking'"/>
         <HistoryView v-else-if="active==='history'"/>
         <StockView v-else-if="active==='stock'"/>
+        <SettingsView v-else-if="active==='settings'"/>
       </main>
     </template>
     <div v-if="warehouse.errors.length" class="toast-error">{{warehouse.errors.join(' · ')}}</div>
