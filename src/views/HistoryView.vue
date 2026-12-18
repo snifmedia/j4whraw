@@ -13,8 +13,9 @@ const rows = computed(() => store.transactionList.filter(t => {
   return haystack.includes(query.value.trim().toLowerCase())
 }).slice(0, 250))
 const dateLabel = value => {
-  const date = new Date(Number(value || 0))
-  return Number.isNaN(date.getTime()) || !value ? '—' : date.toLocaleString()
+  if (value === null || value === undefined || value === '') return '—'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString()
 }
 </script>
 
@@ -37,7 +38,7 @@ const dateLabel = value => {
         <thead><tr><th>Date &amp; Time</th><th>Reference</th><th>Destination / Movement</th><th>Material</th><th>Quantity</th><th>Status / Type</th><th>Operator</th><th>Handover Photo</th><th>Notes</th></tr></thead>
         <tbody>
           <tr v-for="t in rows" :key="t.id">
-            <td>{{ dateLabel(t.timestamp) }}</td>
+            <td>{{ dateLabel(t.timestamp ?? t.at) }}</td>
             <td>{{ t.work_no || t.reference || '—' }}</td>
             <td>{{ t.type === 'STOCK_OPNAME' ? 'STOCK ADJUSTMENT' : (t.destination || '—') }}</td>
             <td>
