@@ -306,11 +306,11 @@ window.__delItem = async (uid) => {
   if (!it) return;
   const activePlans = Object.values(plans).some((p) => p.item_uid === uid && p.status !== "SELESAI");
   const msg = activePlans
-    ? `ITEM "${upper(it.nama_id)}" MASIH MEMILIKI SUPPLY PLAN AKTIF. TETAP DELETE?`
+    ? `ITEM "${upper(it.nama_id)}" HAS ACTIVE SUPPLY PLANS. DELETE IT ANYWAY?`
     : `DELETE ITEM "${upper(it.nama_id)}" (${upper(it.material_no)})?`;
   if (!confirm(msg)) return;
   await remove(ref(db, `items/${uid}`));
-  toast("ITEM DIDELETE");
+  toast("ITEM DELETED");
 };
 
 $("#itemForm").addEventListener("submit", async (e) => {
@@ -341,7 +341,7 @@ $("#itemForm").addEventListener("submit", async (e) => {
   await set(ref(db, `items/${uid}`), payload);
   stopCamera();
   itemDialog.close();
-  toast(old ? "ITEM DIPERBARUI" : "ITEM DITAMBAHKAN");
+  toast(old ? "ITEM UPDATED" : "ITEM ADDED");
 });
 
 // 3. KAMERA, KOMPRESI CANVAS & CLOUDINARY
@@ -543,7 +543,7 @@ $("#importFile").addEventListener("change", (e) => {
 $("#confirmImport").addEventListener("click", async () => {
   if (!requireRole(["TEAM LEADER"])) return;
   const valid = pendingImportRows.filter((r) => r.valid);
-  if (!valid.length) return toast("TIDAK ADA ROW VALID UNTUK DIIMPORT");
+  if (!valid.length) return toast("NO VALID ROWS TO IMPORT");
   const updates = {};
   valid.forEach((r) => {
     updates[`items/${r.uid}`] = {
@@ -561,7 +561,7 @@ $("#confirmImport").addEventListener("click", async () => {
   });
   await update(ref(db), updates);
   $("#importDialog").close();
-  toast(`${valid.length} ITEM BERHASIL DIIMPORT`);
+  toast(`${valid.length} ITEMS IMPORTED SUCCESSFULLY`);
 });
 
 // 5. SUPPLY PLAN & SALDO SHORTAGE / KREDIT OVERAGE
@@ -617,7 +617,7 @@ pf.addEventListener("submit", async (e) => {
   const dest=upper(pf.destination.value), workNo=upper(pf.work_no.value.trim()), erpCode=upper(pf.erp_code.value.trim());
   if (!workNo) return toast("ENTER A MATERIAL NUMBER");
   const rows=[...document.querySelectorAll("#planLines .plan-line-row")].map(row=>({uid:row.querySelector(".plan-line-item").value,qty:round2(parseNum(row.querySelector(".plan-line-qty").value))}));
-  if (!rows.length || rows.some(r=>!r.uid || r.qty<=0)) return toast("LENGKAPI MATERIAL DAN QTY DI SEMUA ROW");
+  if (!rows.length || rows.some(r=>!r.uid || r.qty<=0)) return toast("COMPLETE THE MATERIAL AND QUANTITY FIELDS IN EVERY ROW");
   const keys=rows.map(r=>r.uid);
   if(new Set(keys).size!==keys.length) return toast("DUPLICATE MATERIAL IN THIS ENTRY");
   const prior=Object.values(plans).filter(p=>erpCode && upper(p.erp_code)===erpCode);
@@ -688,9 +688,9 @@ $("#closeWorkDetailBottom").addEventListener("click",()=>$("#workDetailDialog").
 
 window.__delPlan = async (id) => {
   if (!requireRole(["TEAM LEADER"])) return;
-  if (!confirm("DELETE SUPPLY PLAN INI?")) return;
+  if (!confirm("DELETE THIS SUPPLY PLAN?")) return;
   await remove(ref(db, `supply_plans/${id}`));
-  toast("PLAN DIDELETE");
+  toast("SUPPLY PLAN DELETED");
 };
 
 // 6. PICKING (K1 -> H) & AKTUAL KIRIM BEBAS
@@ -736,8 +736,8 @@ window.__submitPick = async (planId) => {
 
   const addQty = round2(parseNum($(`#pickQty_${planId}`).value));
   const note = upper($(`#pickNote_${planId}`).value.trim());
-  if (addQty <= 0) return toast("MASUKKAN ACTUAL QTY OVERAGE DARI 0");
-  if (addQty > parseNum(it.stok)) return toast("STOCK TIDAK CUKUP · TERSEDIA " + fmt(it.stok) + " " + upper(it.uom||""));
+  if (addQty <= 0) return toast("ENTER AN ACTUAL QUANTITY GREATER THAN 0");
+  if (addQty > parseNum(it.stok)) return toast("INSUFFICIENT STOCK · AVAILABLE: " + fmt(it.stok) + " " + upper(it.uom||""));
 
   const newTotalAktual = round2(parseNum(p.qty_aktual) + addQty);
   const sisaKurang = Math.max(0, round2(parseNum(p.qty_plan) - newTotalAktual));
@@ -745,7 +745,7 @@ window.__submitPick = async (planId) => {
 
   if (lebihKirim > 0) {
     const ok = confirm(
-      `TOTAL ACTUAL (${fmt(newTotalAktual)}) EXCEEDS THE PLANNED QUANTITY (${fmt(p.qty_plan)}) SEBESAR +${fmt(lebihKirim)} ${upper(it.uom || "")}.\n` +
+      `TOTAL ACTUAL (${fmt(newTotalAktual)}) EXCEEDS THE PLANNED QUANTITY (${fmt(p.qty_plan)}) BY +${fmt(lebihKirim)} ${upper(it.uom || "")}.\n` +
       `THIS PLAN WILL BE MARKED AS COMPLETED, AND THE EXCESS WILL BE RECORDED AS A CREDIT FOR THE NEXT MATERIAL NUMBER. CONTINUE?`
     );
     if (!ok) return;
