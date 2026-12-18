@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { push, update, ref as dbRef } from 'firebase/database'
-import { db } from '../services/firebase'
+import { httpsCallable } from 'firebase/functions'
+import { functions } from '../services/firebase'
 import { CLOUDINARY_CONFIG } from '../../firebase-config.js'
 import { useAuthStore } from '../stores/auth'
 import { useWarehouseStore } from '../stores/warehouse'
@@ -72,50 +72,24 @@ async function submit(plan) {
   const stock = Number(item.stok || 0)
   if (qty > stock) return alert('Insufficient stock. Available: ' + fmt(stock) + ' ' + (item.uom || ''))
   const oldActual = actualOf(plan)
-  const newActual = Math.round((oldActual + qty + Number.EPSILON) * 100) / 100
   const planned = Number(plan.qty_plan || 0)
-  const remaining = Math.max(0, Math.round((planned - newActual + Number.EPSILON) * 100) / 100)
-  const excess = Math.max(0, Math.round((newActual - planned + Number.EPSILON) * 100) / 100)
+  const excess = Math.max(0, Math.round((oldActual + qty - planned + Number.EPSILON) * 100) / 100)
   if (excess > 0 && !confirm('Actual quantity exceeds the plan by ' + fmt(excess) + '. The plan will be completed and the excess recorded as a credit. Continue?')) return
   busy.value[plan.id] = true
   try {
     const proofUrl = await uploadProof(file)
-    const nextStock = Math.round((stock - qty + Number.EPSILON) * 100) / 100
-    const status = newActual >= planned ? 'SELESAI' : newActual > 0 ? 'PARTIAL' : 'OPEN'
-    const destination = String(plan.destination || '').toUpperCase()
-    const balanceMatch = Object.entries(store.balances || {}).find(([key, value]) => {
-      const [keyDestination, keyItem] = key.split('__')
-      const valueDestination = String(value?.destination || keyDestination || '').toUpperCase()
-      return keyItem === plan.item_uid && valueDestination === destination
+    const dispatch = httpsCallable(functions, 'dispatchPicking')
+    const response = await dispatch({
+      planId: plan.id,
+      qty,
+      proofUrl,
+      note: String(notes.value[plan.id] || '').trim().toUpperCase()
     })
-    const balanceKey = balanceMatch?.[0] || destination + '__' + plan.item_uid
-    // Preserve the legacy balance contract: this destination/material key stores the current plan's net shortage or over-delivery.
-    const nextBalance = remaining > 0 ? remaining : excess > 0 ? -excess : 0
-    const now = Date.now()
-    const transactionRef = push(dbRef(db, 'transactions'))
-    const updates = {
-      ['items/' + plan.item_uid + '/stok']: nextStock,
-      ['supply_plans/' + plan.id + '/qty_aktual']: newActual,
-      ['supply_plans/' + plan.id + '/qty_actual']: newActual,
-      ['supply_plans/' + plan.id + '/sisa_kurang']: remaining,
-      ['supply_plans/' + plan.id + '/lebih_kirim']: excess,
-      ['supply_plans/' + plan.id + '/status']: status,
-      ['balances/' + balanceKey]: nextBalance === 0 ? null : { net_balance: nextBalance, tipe: nextBalance > 0 ? 'KURANG' : 'LEBIH', ref_nota_terakhir: String(plan.work_no || '').toUpperCase(), updated_at: now },
-      ['transactions/' + transactionRef.key]: {
-        type: 'PICKING_ACTUAL', timestamp: now, work_no: plan.work_no || '', plan_id: plan.id,
-        destination: String(plan.destination || '').toUpperCase() === 'FG' ? 'FINISH GOODS' : plan.destination,
-        item_uid: plan.item_uid, material_no: item.material_no || '', foto_url: item.foto_url || '',
-        proof_url: proofUrl, qty, stock_before: stock, stock_after: nextStock,
-        reference: plan.work_no || '', uom: item.uom || '', status_after: status,
-        note: String(notes.value[plan.id] || '').trim().toUpperCase(),
-        operator: auth.user?.displayName || auth.user?.email || 'USER'
-      }
-    }
-    await update(dbRef(db), updates)
+    const result = response.data || {}
     files.value[plan.id] = null
     quantities.value[plan.id] = ''
     notes.value[plan.id] = ''
-    alert(status === 'SELESAI' ? 'Supply plan completed.' : 'Dispatch saved. Remaining: ' + fmt(remaining))
+    alert(result.status === 'SELESAI' ? 'Supply plan completed. Stock remaining: ' + fmt(result.stock) : 'Dispatch saved. Remaining plan quantity: ' + fmt(result.remaining) + '. Stock: ' + fmt(result.stock))
   } catch (error) {
     alert('Dispatch was not saved: ' + error.message)
   } finally { busy.value[plan.id] = false }
