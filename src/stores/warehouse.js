@@ -1,0 +1,23 @@
+import { defineStore } from 'pinia'
+import { onValue, ref } from 'firebase/database'
+import { db } from '../services/firebase'
+
+const paths = ['items','supply_plans','balances','transactions','master_options']
+export const useWarehouseStore = defineStore('warehouse', {
+  state: () => ({ items:{}, supply_plans:{}, balances:{}, transactions:{}, master_options:{}, connected:false, loading:true, errors:[], stops:[] }),
+  getters: {
+    itemList: s => Object.entries(s.items).map(([id,item]) => ({ id, ...item })),
+    planList: s => Object.entries(s.supply_plans).map(([id,plan]) => ({ id, ...plan })),
+    transactionList: s => Object.entries(s.transactions).map(([id,tx]) => ({ id, ...tx })).sort((a,b)=>(b.timestamp||0)-(a.timestamp||0)),
+    lowStockItems: s => Object.entries(s.items).map(([id,item])=>({id,...item})).filter(i=>Number(i.min_stock||0)>0 && Number(i.stok||0)<=Number(i.min_stock||0)),
+    criticalStockItems() { return this.lowStockItems.filter(i=>Number(i.stok||0)<=Number(i.min_stock||0)*0.5) }
+  },
+  actions: {
+    start() {
+      if (this.stops.length) return
+      this.stops.push(onValue(ref(db,'.info/connected'),s=>{this.connected=s.val()===true}))
+      for (const path of paths) this.stops.push(onValue(ref(db,path),s=>{this[path]=s.val()||{};this.loading=false},e=>this.errors.push(path+': '+e.message)))
+    },
+    stop() { this.stops.forEach(fn=>fn()); this.stops=[] }
+  }
+})
