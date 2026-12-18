@@ -207,7 +207,7 @@ function renderDashboard() {
   $("#reminders").innerHTML=urgent.length?urgent.map(p=>{const it=items[p.item_uid]||{},late=p.due_date&&p.due_date<today;return `<div class="priority-row">${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}<div class="priority-indicator ${late?"is-overdue":"is-due"}"></div><div class="priority-content"><div class="priority-main"><strong>${esc(upper(p.work_no))}</strong><span class="badge ${late?"danger":"warn"}">${late?"OVERDUE":"DUE "+esc(p.due_date||"-")}</span></div><div class="muted">${esc(destinationLabel(p.destination))} · ${esc(upper(it.material_no||p.item_uid))} · ${esc(upper(it.nama_id||""))}</div><div class="priority-qty">Remaining: <b>${fmt(p.sisa_kurang)} ${esc(upper(it.uom||""))}</b> · ERP: ${esc(upper(p.erp_code||"-"))}</div></div></div>`;}).join(""):`<div class="empty-state">No plans are currently due for a reminder or past their due dates.</div>`;
   const queue=entries.filter(([,p])=>p.status!=="SELESAI").sort((x,y)=>String(x[1].due_date||"9999").localeCompare(String(y[1].due_date||"9999"))).slice(0,12);
   $("#plannerQueue").innerHTML=queue.length?`<table><thead><tr><th>Due Date</th><th>No Material</th><th>ERP Code</th><th>Paikong</th><th>Destination</th><th>Material</th><th>Plan</th><th>Actual</th><th>Remaining</th><th>Status</th></tr></thead><tbody>`+queue.map(([id,p])=>{const it=items[p.item_uid]||{},late=p.due_date&&p.due_date<today;return `<tr><td><strong>${esc(p.due_date||"-")}</strong></td><td>${esc(upper(p.work_no))}</td><td>${esc(upper(p.erp_code||"-"))}</td><td>${esc(upper(p.plan_reference||"-"))}</td><td>${esc(destinationLabel(p.destination))}</td><td class="item-cell">${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}<span>${esc(upper(it.material_no||p.item_uid))}</span></td><td>${fmt(p.qty_plan)}</td><td>${fmt(p.qty_aktual)}</td><td><strong>${fmt(p.sisa_kurang)}</strong> ${esc(upper(it.uom||""))}</td><td><span class="badge ${late?"danger":p.status==="PARTIAL"?"warn":"info"}">${late?"OVERDUE":esc(statusLabel(p.status))}</span></td></tr>`;}).join("")+`</tbody></table>`:`<div class="empty-state">No active workload.</div>`;
-  $("#balanceList").innerHTML=balancesActive.length?`<table><thead><tr><th>Destination</th><th>Item</th><th>Balance</th><th>Type</th><th>Last Note</th></tr></thead><tbody>`+balancesActive.map(([key,b])=>{const [dest,uid]=key.split("__"),it=items[uid]||{},nb=round2(b.net_balance);return `<tr><td>${esc(upper(dest))}</td><td class="item-cell">${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}<span>${esc(upper(it.material_no||uid))} · ${esc(upper(it.nama_id||""))}</span></td><td><strong>${fmt(Math.abs(nb))}</strong> ${esc(upper(it.uom||""))}</td><td><span class="badge ${nb>0?"warn":"info"}">${nb>0?"SHORTAGE":"OVER DELIVERY CREDIT"}</span></td><td>${esc(upper(b.ref_nota_terakhir||"-"))}</td></tr>`;}).join("")+`</tbody></table>`:`<div class="empty-state">No outstanding carry-over balances.</div>`;
+  $("#balanceList").innerHTML=balancesActive.length?`<table><thead><tr><th>Destination</th><th>Item</th><th>Balance</th><th>Type</th><th>Last Note</th></tr></thead><tbody>`+balancesActive.map(([key,b])=>{const [dest,uid]=key.split("__"),it=items[uid]||{},nb=round2(b.net_balance);return `<tr><td>${esc(destinationLabel(dest))}</td><td class="item-cell">${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}<span>${esc(upper(it.material_no||uid))} · ${esc(upper(it.nama_id||""))}</span></td><td><strong>${fmt(Math.abs(nb))}</strong> ${esc(upper(it.uom||""))}</td><td><span class="badge ${nb>0?"warn":"info"}">${nb>0?"SHORTAGE":"OVER DELIVERY CREDIT"}</span></td><td>${esc(upper(b.ref_nota_terakhir||"-"))}</td></tr>`;}).join("")+`</tbody></table>`:`<div class="empty-state">No outstanding carry-over balances.</div>`;
 }
 
 // 2. MASTER ITEM (CRUD)
@@ -773,15 +773,6 @@ window.__submitPick = async (planId) => {
   if (addQty <= 0) return toast("ENTER AN ACTUAL QUANTITY GREATER THAN 0");
   if (addQty > parseNum(it.stok)) return toast("INSUFFICIENT STOCK · AVAILABLE: " + fmt(it.stok) + " " + upper(it.uom||""));
 
-  let proofUrl = "";
-  try {
-    toast("UPLOADING HANDOVER PHOTO…");
-    proofUrl = await uploadSupplyProof(proofFile);
-  } catch (error) {
-    console.error("Supply handover photo upload failed:", error);
-    return toast("PHOTO UPLOAD FAILED. CHECK CONNECTION OR CLOUDINARY SETTINGS.");
-  }
-
   const newTotalAktual = round2(parseNum(p.qty_aktual) + addQty);
   const sisaKurang = Math.max(0, round2(parseNum(p.qty_plan) - newTotalAktual));
   const lebihKirim = Math.max(0, round2(newTotalAktual - parseNum(p.qty_plan)));
@@ -792,6 +783,15 @@ window.__submitPick = async (planId) => {
       `THIS PLAN WILL BE MARKED AS COMPLETED, AND THE EXCESS WILL BE RECORDED AS A CREDIT FOR THE NEXT MATERIAL NUMBER. CONTINUE?`
     );
     if (!ok) return;
+  }
+
+  let proofUrl = "";
+  try {
+    toast("UPLOADING HANDOVER PHOTO…");
+    proofUrl = await uploadSupplyProof(proofFile);
+  } catch (error) {
+    console.error("Supply handover photo upload failed:", error);
+    return toast("PHOTO UPLOAD FAILED. CHECK CONNECTION OR CLOUDINARY SETTINGS.");
   }
 
   const newStatus = newTotalAktual >= parseNum(p.qty_plan)
