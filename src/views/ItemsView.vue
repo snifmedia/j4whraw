@@ -89,15 +89,20 @@ async function importItems(event){
   const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),sheet=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(sheet,{defval:''})
   if(!rows.length)throw new Error('The selected worksheet is empty.')
   const updates={}
-  const existingByMaterial=new Map(store.itemList.map(i=>[String(i.material_no||'').toUpperCase(),i.id]))
+  const existingByMaterial=new Map(store.itemList.map(i=>[String(i.material_no||'').toUpperCase(),i]))
   const seen=new Set()
   for(const row of rows){
    const get=(...names)=>{const k=Object.keys(row).find(x=>names.includes(x.trim().toUpperCase()));return k?row[k]:''}
    const material=String(get('MATERIAL_NO','MATERIAL NO')).trim().toUpperCase()
-   if(!material)continue
+   if(!material)throw new Error('A row is missing MATERIAL_NO. Correct the file before importing.')
    if(seen.has(material))throw new Error('Duplicate Material No in file: '+material)
    seen.add(material)
-   const uid=String(get('ITEM_UID','UID')).trim()||existingByMaterial.get(material)||('item_'+Date.now()+'_'+Math.random().toString(36).slice(2,8))
+   const suppliedUid=String(get('ITEM_UID','UID')).trim()
+   const matched=existingByMaterial.get(material)
+   const uid=suppliedUid||matched?.id||('item_'+Date.now()+'_'+Math.random().toString(36).slice(2,8))
+   const existing=store.items[uid]
+   if(suppliedUid&&existing&&String(existing.material_no||'').toUpperCase()!==material)throw new Error('ITEM_UID '+suppliedUid+' belongs to a different Material No.')
+   if(matched&&suppliedUid&&matched.id!==suppliedUid)throw new Error('ITEM_UID does not match the existing record for '+material+'.')
    const aliases=String(get('NAMA_LAIN','ALIASES','OTHER_NAMES')).split(/[;,]/).map(x=>x.trim().toUpperCase()).filter(Boolean)
    const stock=Number(get('STOCK','STOK')||0),minimum=Number(get('MIN_STOCK','MINIMUM_STOCK')||0)
    const itemName=String(get('ITEM_NAME','NAMA_ID','NAMA')||'').trim().toUpperCase()
@@ -105,7 +110,7 @@ async function importItems(event){
    if(!Number.isFinite(stock)||stock<0||!Number.isFinite(minimum)||minimum<0)throw new Error('Invalid stock value for '+material)
    const areaRaw=String(get('AREA')||'K1').trim().toUpperCase()
    if(!['K1','H'].includes(areaRaw))throw new Error('AREA must be K1 or H for '+material)
-   updates['items/'+uid]={material_no:material,aliases,category:String(get('CATEGORY')||'').trim().toUpperCase(),nama_id:itemName,nama_cn:String(get('NAMA_CN')||'').trim().toUpperCase(),area:areaRaw,location:String(get('LOCATION')||'').trim().toUpperCase(),uom:String(get('UOM')||'PCS').trim().toUpperCase(),stok:stock,min_stock:minimum,foto_url:String(get('FOTO_URL')||'').trim(),updated_at:Date.now()}
+   updates['items/'+uid]={...(existing||matched||{}),material_no:material,aliases,category:String(get('CATEGORY')||'').trim().toUpperCase(),nama_id:itemName,nama_cn:String(get('NAMA_CN')||'').trim().toUpperCase(),area:areaRaw,location:String(get('LOCATION')||'').trim().toUpperCase(),uom:String(get('UOM')||'PCS').trim().toUpperCase(),stok:stock,min_stock:minimum,foto_url:String(get('FOTO_URL')||'').trim(),updated_at:Date.now(),created_at:(existing||matched)?.created_at||Date.now()}
   }
   if(!Object.keys(updates).length)throw new Error('No valid rows found. Check the MATERIAL_NO column.')
   if(!confirm('Import '+Object.keys(updates).length+' item records? Existing matching Material No records will be updated. No records will be deleted.'))return
