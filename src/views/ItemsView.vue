@@ -103,14 +103,18 @@ async function importItems(event){
    const existing=store.items[uid]
    if(suppliedUid&&existing&&String(existing.material_no||'').toUpperCase()!==material)throw new Error('ITEM_UID '+suppliedUid+' belongs to a different Material No.')
    if(matched&&suppliedUid&&matched.id!==suppliedUid)throw new Error('ITEM_UID does not match the existing record for '+material+'.')
-   const aliases=String(get('NAMA_LAIN','ALIASES','OTHER_NAMES')).split(/[;,]/).map(x=>x.trim().toUpperCase()).filter(Boolean)
-   const stock=Number(get('STOCK','STOK')||0),minimum=Number(get('MIN_STOCK','MINIMUM_STOCK')||0)
-   const itemName=String(get('ITEM_NAME','NAMA_ID','NAMA')||'').trim().toUpperCase()
+   const prior=existing||matched||{}
+   const aliasesRaw=String(get('NAMA_LAIN','ALIASES','OTHER_NAMES')||'').trim()
+   const aliases=aliasesRaw?aliasesRaw.split(/[;,]/).map(x=>x.trim().toUpperCase()).filter(Boolean):(prior.aliases||[])
+   const stockRaw=get('STOCK','STOK'),minimumRaw=get('MIN_STOCK','MINIMUM_STOCK')
+   const stock=stockRaw===''?Number(prior.stok||0):Number(stockRaw)
+   const minimum=minimumRaw===''?Number(prior.min_stock||0):Number(minimumRaw)
+   const itemName=String(get('ITEM_NAME','NAMA_ID','NAMA')||prior.nama_id||'').trim().toUpperCase()
    if(!itemName)throw new Error('Missing ITEM_NAME for '+material)
    if(!Number.isFinite(stock)||stock<0||!Number.isFinite(minimum)||minimum<0)throw new Error('Invalid stock value for '+material)
-   const areaRaw=String(get('AREA')||'K1').trim().toUpperCase()
+   const areaRaw=String(get('AREA')||prior.area||'K1').trim().toUpperCase()
    if(!['K1','H'].includes(areaRaw))throw new Error('AREA must be K1 or H for '+material)
-   updates['items/'+uid]={...(existing||matched||{}),material_no:material,aliases,category:String(get('CATEGORY')||'').trim().toUpperCase(),nama_id:itemName,nama_cn:String(get('NAMA_CN')||'').trim().toUpperCase(),area:areaRaw,location:String(get('LOCATION')||'').trim().toUpperCase(),uom:String(get('UOM')||'PCS').trim().toUpperCase(),stok:stock,min_stock:minimum,foto_url:String(get('FOTO_URL')||'').trim(),updated_at:Date.now(),created_at:(existing||matched)?.created_at||Date.now()}
+   updates['items/'+uid]={...prior,material_no:material,aliases,category:String(get('CATEGORY')||prior.category||'CARTON').trim().toUpperCase(),nama_id:itemName,nama_cn:String(get('NAMA_CN')||prior.nama_cn||'').trim().toUpperCase(),area:areaRaw,location:String(get('LOCATION')||prior.location||'').trim().toUpperCase(),uom:String(get('UOM')||prior.uom||'PCS').trim().toUpperCase(),stok:stock,min_stock:minimum,foto_url:String(get('FOTO_URL')||prior.foto_url||'').trim(),updated_at:Date.now(),created_at:prior.created_at||Date.now()}
   }
   if(!Object.keys(updates).length)throw new Error('No valid rows found. Check the MATERIAL_NO column.')
   if(!confirm('Import '+Object.keys(updates).length+' item records? Existing matching Material No records will be updated. No records will be deleted.'))return
