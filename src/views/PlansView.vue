@@ -12,7 +12,7 @@ const search = ref('')
 const statusFilter = ref('ALL')
 const saving = ref(false)
 const localDate = (date = new Date()) => { const y = date.getFullYear(); const m = String(date.getMonth() + 1).padStart(2, '0'); const day = String(date.getDate()).padStart(2, '0'); return `${y}-${m}-${day}` }
-const today = localDate()
+const actualOf = p => Number(p.qty_aktual ?? p.qty_actual ?? 0)\nconst remainingOf = p => Number(p.sisa_kurang ?? Math.max(0, Number(p.qty_plan || 0) - actualOf(p)))\nconst today = localDate()
 const tomorrowDate = new Date(); tomorrowDate.setDate(tomorrowDate.getDate() + 1)
 const tomorrow = localDate(tomorrowDate)
 const form = reactive({ work_no: '', erp_code: '', plan_reference: '', input_date: today, due_date: tomorrow, reminder_hari: 2, destination: 'ASSEMBLING-B1', note: '' })
@@ -35,8 +35,8 @@ const grouped = computed(() => {
     const g = map.get(key)
     g.rows.push(p)
     g.plan += Number(p.qty_plan || 0)
-    g.actual += Number(p.qty_aktual || 0)
-    g.remaining += Math.max(0, Number(p.sisa_kurang ?? (Number(p.qty_plan || 0) - Number(p.qty_aktual || 0))))
+    g.actual += actualOf(p)
+    g.remaining += Math.max(0, remainingOf(p))
   }
   return [...map.values()]
 })
@@ -48,7 +48,7 @@ function exportPlans() {
     DUE_DATE: p.due_date || '', DESTINATION: String(p.destination || '').toUpperCase() === 'FG' ? 'FINISH GOODS' : (p.destination || ''),
     MATERIAL_NO: store.items[p.item_uid]?.material_no || p.item_uid,
     ITEM_NAME: store.items[p.item_uid]?.nama_id || '', QTY_PLAN: p.qty_plan ?? 0,
-    QTY_ACTUAL: p.qty_aktual ?? 0, REMAINING: p.sisa_kurang ?? 0,
+    QTY_ACTUAL: actualOf(p), REMAINING: p.sisa_kurang ?? 0,
     OVER_DELIVERY: p.lebih_kirim ?? 0, STATUS: p.status || 'OPEN', NOTES: p.note || ''
   }))
   const balanceRows = Object.entries(store.balances).map(([key, b]) => {
@@ -106,7 +106,7 @@ async function savePlan() {
       destination: form.destination,
       item_uid: line.item_uid,
       qty_plan: line.qty,
-      qty_aktual: 0,
+      qty_aktual: 0,\n      qty_actual: 0,
       sisa_kurang: line.qty,
       lebih_kirim: 0,
       status: 'OPEN',
@@ -152,7 +152,7 @@ async function savePlan() {
     <div class="panel-head"><div><p class="eyebrow">PRODUCTION SUPPLY CONTROL</p><h3>Supply Plan Register</h3></div><button v-if="auth.isTeamLeader" class="btn btn-light" @click="exportPlans">Export Plans &amp; Balances</button></div>
     <div class="toolbar wrap"><input v-model="search" class="field search-field" placeholder="Search No Material, ERP, Paikong, material…"><select v-model="statusFilter" class="field"><option value="ALL">All Status</option><option value="OPEN">Open</option><option value="PARTIAL">Partial</option><option value="COMPLETED">Completed</option></select></div>
     <div class="table-scroll mt-4"><table><thead><tr><th>No Material</th><th>ERP Code</th><th>Paikong</th><th>Material</th><th>Destination</th><th>Due Date</th><th>Plan</th><th>Actual</th><th>Remaining</th><th>Status</th></tr></thead>
-      <tbody><tr v-for="p in filtered" :key="p.id"><td>{{p.work_no}}</td><td>{{p.erp_code || '—'}}</td><td>{{p.plan_reference || '—'}}</td><td>{{store.items[p.item_uid]?.material_no || p.item_uid}}</td><td>{{String(p.destination || '').toUpperCase()==='FG' ? 'FINISH GOODS' : p.destination}}</td><td>{{p.due_date || '—'}}</td><td>{{p.qty_plan ?? 0}}</td><td>{{p.qty_aktual ?? 0}}</td><td>{{p.sisa_kurang ?? 0}}</td><td>{{p.status === 'SELESAI' ? 'COMPLETED' : p.status || 'OPEN'}}</td></tr><tr v-if="!filtered.length"><td colspan="10" class="empty-state">No supply plans found.</td></tr></tbody>
+      <tbody><tr v-for="p in filtered" :key="p.id"><td>{{p.work_no}}</td><td>{{p.erp_code || '—'}}</td><td>{{p.plan_reference || '—'}}</td><td>{{store.items[p.item_uid]?.material_no || p.item_uid}}</td><td>{{String(p.destination || '').toUpperCase()==='FG' ? 'FINISH GOODS' : p.destination}}</td><td>{{p.due_date || '—'}}</td><td>{{p.qty_plan ?? 0}}</td><td>{{actualOf(p)}}</td><td>{{remainingOf(p)}}</td><td>{{p.status === 'SELESAI' ? 'COMPLETED' : p.status || 'OPEN'}}</td></tr><tr v-if="!filtered.length"><td colspan="10" class="empty-state">No supply plans found.</td></tr></tbody>
     </table></div>
     <p class="migration-note">{{grouped.length}} No Material groups · Plan creation supports multiple material lines.</p>
   </section>
