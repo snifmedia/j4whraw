@@ -12,8 +12,10 @@ const files = ref({})
 const quantities = ref({})
 const notes = ref({})
 const busy = ref({})
-const plans = computed(() => store.planList.filter(p => p.status !== 'SELESAI' && Number(p.sisa_kurang ?? p.qty_plan) > 0).sort((a,b) => String(a.due_date || '9999').localeCompare(String(b.due_date || '9999'))))
+const plans = computed(() => store.planList.filter(p => p.status !== 'SELESAI' && remainingOf(p) > 0).sort((a,b) => String(a.due_date || '9999').localeCompare(String(b.due_date || '9999'))))
 const fmt = n => Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })
+const actualOf = p => Number(p.qty_aktual ?? p.qty_actual ?? 0)
+const remainingOf = p => Number(p.sisa_kurang ?? Math.max(0, Number(p.qty_plan || 0) - actualOf(p)))
 function setFile(id, event) { files.value[id] = event.target.files?.[0] || null }
 function parseQty(value) { const n = Number(String(value ?? '').trim().replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) ? n : NaN }
 async function compressImage(file) {
@@ -69,7 +71,9 @@ async function submit(plan) {
   if (!Number.isFinite(qty) || qty <= 0) return alert('Enter an actual quantity greater than zero.')
   const stock = Number(item.stok || 0)
   if (qty > stock) return alert('Insufficient stock. Available: ' + fmt(stock) + ' ' + (item.uom || ''))
-  const oldActual = Number(plan.qty_aktual || 0)
+  const oldActual = actualOf(plan)
+  const oldRemaining = remainingOf(plan)
+  const oldExcess = Number(plan.lebih_kirim || 0)
   const newActual = Math.round((oldActual + qty + Number.EPSILON) * 100) / 100
   const planned = Number(plan.qty_plan || 0)
   const remaining = Math.max(0, Math.round((planned - newActual + Number.EPSILON) * 100) / 100)
@@ -80,17 +84,24 @@ async function submit(plan) {
     const proofUrl = await uploadProof(file)
     const nextStock = Math.round((stock - qty + Number.EPSILON) * 100) / 100
     const status = newActual >= planned ? 'SELESAI' : newActual > 0 ? 'PARTIAL' : 'OPEN'
-    const balanceKey = String(plan.destination || '').toUpperCase() + '__' + plan.item_uid
-    const netBalance = remaining > 0 ? remaining : excess > 0 ? -excess : 0
+    const destination = String(plan.destination || '').toUpperCase()
+    const balanceMatch = Object.entries(store.balances || {}).find(([key, value]) => {
+      const [keyDestination, keyItem] = key.split('__')
+      const valueDestination = String(value?.destination || keyDestination || '').toUpperCase()
+      return keyItem === plan.item_uid && valueDestination === destination
+    })
+    const balanceKey = balanceMatch?.[0] || destination + '__' + plan.item_uid
+    const previousBalance = Number(balanceMatch?.[1]?.net_balance ?? balanceMatch?.[1]?.qty ?? 0)
+    const nextBalance = Math.round((previousBalance + (remaining - excess) - (oldRemaining - oldExcess) + Number.EPSILON) * 100) / 100
     const now = Date.now()
     const transactionRef = push(dbRef(db, 'transactions'))
     const updates = {
       ['items/' + plan.item_uid + '/stok']: nextStock,
-      ['supply_plans/' + plan.id + '/qty_aktual']: newActual,
+      ['supply_plans/' + plan.id + '/qty_aktual']: newActual,\n      ['supply_plans/' + plan.id + '/qty_actual']: newActual,
       ['supply_plans/' + plan.id + '/sisa_kurang']: remaining,
       ['supply_plans/' + plan.id + '/lebih_kirim']: excess,
       ['supply_plans/' + plan.id + '/status']: status,
-      ['balances/' + balanceKey]: netBalance === 0 ? null : { net_balance: netBalance, tipe: netBalance > 0 ? 'KURANG' : 'LEBIH', ref_nota_terakhir: String(plan.work_no || '').toUpperCase(), updated_at: now },
+      ['balances/' + balanceKey]: nextBalance === 0 ? null : { ...(balanceMatch?.[1] || {}), destination: plan.destination || destination, item_uid: plan.item_uid, qty: nextBalance, net_balance: nextBalance, tipe: nextBalance > 0 ? 'KURANG' : 'LEBIH', ref_nota_terakhir: String(plan.work_no || '').toUpperCase(), updated_at: now },
       ['transactions/' + transactionRef.key]: {
         type: 'PICKING_ACTUAL', timestamp: now, work_no: plan.work_no || '', plan_id: plan.id,
         destination: String(plan.destination || '').toUpperCase() === 'FG' ? 'FINISH GOODS' : plan.destination,
