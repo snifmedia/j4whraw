@@ -17,6 +17,10 @@ const selected = ref(null)
 const importing = ref(false)
 const importInput = ref(null)
 const photoBusy = ref(false)
+const masterOptions = computed(() => store.master_options || {})
+const categoryOptions = computed(() => [...new Set(['CARTON','INNER BOX','LABEL','STICKER','TAPE','HANGTAG', ...Object.keys(masterOptions.value.categories || {}).filter(k => masterOptions.value.categories[k] === true)])].sort())
+const locationOptions = computed(() => [...new Set(['RACK','ROW','SLOT', ...Object.keys(masterOptions.value.locations || {}).filter(k => masterOptions.value.locations[k] === true)])].sort())
+const uomOptions = computed(() => [...new Set(['PCS','ROLL','SHEET','BOX','SET','KG','METER', ...Object.keys(masterOptions.value.uoms || {}).filter(k => masterOptions.value.uoms[k] === true)])].sort())
 const form = ref({ material_no: '', nama_id: '', nama_cn: '', aliases: '', category: 'CARTON', area: 'K1', location: '', uom: 'PCS', stok: 0, min_stock: 0, kondisi: 'NORMAL', foto_url: '' })
 const filtered = computed(() => store.itemList.filter(i => {
   if (area.value !== 'ALL' && i.area !== area.value) return false
@@ -96,8 +100,12 @@ async function importItems(event){
    const uid=String(get('ITEM_UID','UID')).trim()||existingByMaterial.get(material)||('item_'+Date.now()+'_'+Math.random().toString(36).slice(2,8))
    const aliases=String(get('NAMA_LAIN','ALIASES','OTHER_NAMES')).split(/[;,]/).map(x=>x.trim().toUpperCase()).filter(Boolean)
    const stock=Number(get('STOCK','STOK')||0),minimum=Number(get('MIN_STOCK','MINIMUM_STOCK')||0)
+   const itemName=String(get('ITEM_NAME','NAMA_ID','NAMA')||'').trim().toUpperCase()
+   if(!itemName)throw new Error('Missing ITEM_NAME for '+material)
    if(!Number.isFinite(stock)||stock<0||!Number.isFinite(minimum)||minimum<0)throw new Error('Invalid stock value for '+material)
-   updates['items/'+uid]={material_no:material,aliases,category:String(get('CATEGORY')||'').trim().toUpperCase(),nama_id:String(get('ITEM_NAME','NAMA_ID','NAMA')||'').trim().toUpperCase(),nama_cn:String(get('NAMA_CN')||'').trim().toUpperCase(),area:String(get('AREA')||'K1').trim().toUpperCase(),location:String(get('LOCATION')||'').trim().toUpperCase(),uom:String(get('UOM')||'PCS').trim().toUpperCase(),stok:stock,min_stock:minimum,foto_url:String(get('FOTO_URL')||'').trim(),updated_at:Date.now()}
+   const areaRaw=String(get('AREA')||'K1').trim().toUpperCase()
+   if(!['K1','H'].includes(areaRaw))throw new Error('AREA must be K1 or H for '+material)
+   updates['items/'+uid]={material_no:material,aliases,category:String(get('CATEGORY')||'').trim().toUpperCase(),nama_id:itemName,nama_cn:String(get('NAMA_CN')||'').trim().toUpperCase(),area:areaRaw,location:String(get('LOCATION')||'').trim().toUpperCase(),uom:String(get('UOM')||'PCS').trim().toUpperCase(),stok:stock,min_stock:minimum,foto_url:String(get('FOTO_URL')||'').trim(),updated_at:Date.now()}
   }
   if(!Object.keys(updates).length)throw new Error('No valid rows found. Check the MATERIAL_NO column.')
   if(!confirm('Import '+Object.keys(updates).length+' item records? Existing matching Material No records will be updated. No records will be deleted.'))return
@@ -115,11 +123,11 @@ async function importItems(event){
       <label>Material No<input v-model="form.material_no" class="field" required></label>
       <label>Item Name<input v-model="form.nama_id" class="field" required></label>
       <label>Chinese Name<input v-model="form.nama_cn" class="field"></label>
-      <label>Category<input v-model="form.category" class="field" list="itemCategories"><datalist id="itemCategories"><option>CARTON</option><option>INNER BOX</option><option>LABEL</option><option>STICKER</option><option>TAPE</option><option>HANGTAG</option></datalist></label>
+      <label>Category<input v-model="form.category" class="field" list="itemCategories"><datalist id="itemCategories"><option v-for="v in categoryOptions" :key="v" :value="v"></option></datalist></label>
       <label>Other Names (separate with ;)<input v-model="form.aliases" class="field"></label>
-      <label>Item Location<input v-model="form.location" class="field" placeholder="Rack / Row / Slot"></label>
+      <label>Item Location<input v-model="form.location" class="field" list="itemLocations" placeholder="Rack / Row / Slot"><datalist id="itemLocations"><option v-for="v in locationOptions" :key="v" :value="v"></option></datalist></label>
       <label>Warehouse Area<select v-model="form.area" class="field"><option value="K1">Building K1</option><option value="H">Building H2</option></select></label>
-      <label>Unit of Measure<input v-model="form.uom" class="field" required></label>
+      <label>Unit of Measure<input v-model="form.uom" class="field" list="itemUoms" required><datalist id="itemUoms"><option v-for="v in uomOptions" :key="v" :value="v"></option></datalist></label>
       <label>Current Stock<input v-model.number="form.stok" type="number" min="0" step="0.01" class="field"></label>
       <label>Minimum Stock Alert<input v-model.number="form.min_stock" type="number" min="0" step="0.01" class="field"></label>
       <label>Condition<select v-model="form.kondisi" class="field"><option>NORMAL</option><option>DAMAGED</option></select></label>
