@@ -8,7 +8,7 @@ const openPlans=computed(()=>plans.value.filter(p=>!['DONE','SELESAI','COMPLETED
 const planned=computed(()=>plans.value.reduce((s,p)=>s+Number(p.qty_plan||0),0))
 const actual=computed(()=>plans.value.reduce((s,p)=>s+Number(p.qty_actual||p.qty_aktual||0),0))
 const rate=computed(()=>planned.value?Math.min(100,Math.round(actual.value/planned.value*100)):0)
-const activeBalances=computed(()=>Object.entries(store.balances||{}).filter(([,b])=>Math.abs(Number(b.net_balance||0))>0).map(([key,b])=>{const [destination,itemId]=key.split('__');return {key,destination:destination==='FG'?'FINISH GOODS':destination,item:store.items[itemId],balance:Number(b.net_balance||0),reference:b.ref_nota_terakhir||'—'}}))
+const activeBalances=computed(()=>Object.entries(store.balances||{}).filter(([,b])=>Math.abs(Number(b.net_balance ?? b.qty ?? 0))>0).map(([key,b])=>{const [destination,itemId]=key.split('__');return {key,destination:destination==='FG'?'FINISH GOODS':destination,item:store.items[itemId],balance:Number(b.net_balance ?? b.qty ?? 0),reference:b.ref_nota_terakhir||'—'}}))
 const today=computed(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')})
 const urgentPlans=computed(()=>openPlans.value.filter(p=>p.due_date&& (p.due_date<=(()=>{const d=new Date();d.setDate(d.getDate()+Number(p.reminder_hari||0));return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')})())).sort((a,b)=>String(a.due_date).localeCompare(String(b.due_date))).slice(0,8))
 const metrics=computed(()=>[
