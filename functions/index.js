@@ -51,8 +51,12 @@ exports.dispatchPicking = onCall({ region: REGION, maxInstances: 20, timeoutSeco
     }
     const oldActual = Number(plan.qty_aktual ?? plan.qty_actual ?? 0)
     const planned = Number(plan.qty_plan || 0)
+    if (!Number.isFinite(oldActual) || oldActual < 0 || !Number.isFinite(planned) || planned <= 0) {
+      failureReason = 'Supply Plan quantities are invalid. Correct the plan before dispatching.'
+      return
+    }
     const oldRemaining = Number(plan.sisa_kurang ?? Math.max(0, planned - oldActual))
-    if (String(plan.status || '').toUpperCase() === 'SELESAI' || oldRemaining <= 0) {
+    if (['SELESAI', 'COMPLETED', 'DONE'].includes(String(plan.status || '').toUpperCase()) || oldRemaining <= 0) {
       failureReason = 'This Supply Plan is already completed.'
       return
     }
