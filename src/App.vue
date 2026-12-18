@@ -7,6 +7,7 @@ import ItemsView from './views/ItemsView.vue'
 import StockView from './views/StockView.vue'
 import PlansView from './views/PlansView.vue'
 import HistoryView from './views/HistoryView.vue'
+import PickingView from './components/PickingView.vue'
 const auth = useAuthStore(), warehouse = useWarehouseStore()
 const active = ref('dashboard')
 const views = [
@@ -42,9 +43,9 @@ onUnmounted(()=>warehouse.stop())
         <DashboardView v-if="active==='dashboard'"/>
         <ItemsView v-else-if="active==='items'"/>
         <PlansView v-else-if="active==='plans'"/>
+        <PickingView v-else-if="active==='picking'"/>
         <HistoryView v-else-if="active==='history'"/>
         <StockView v-else-if="active==='stock'"/>
-        <section v-else class="panel"><h3>Picking &amp; Dispatch</h3><p class="subtle">Picking dispatch and proof-photo upload are not yet migrated. Use the current production application on the main branch until feature parity is complete.</p></section>
       </main>
     </template>
     <div v-if="warehouse.errors.length" class="toast-error">{{warehouse.errors.join(' · ')}}</div>
