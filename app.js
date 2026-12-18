@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import {
-  getDatabase, ref, onValue, set, update, remove
+  getDatabase, ref, onValue, set, update, remove, get
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
 import {
   getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
@@ -17,6 +17,8 @@ let items = {};
 let plans = {};
 let balances = {};
 let transactions = {};
+let masterOptions = {};
+let memberRoles = {};
 let pendingImportRows = [];
 let cameraStream = null;
 let balanceAction = null; // null | "APPLY" | "IGNORE"
@@ -78,8 +80,12 @@ const loginDialog = $("#loginDialog");
 let dataUnsubscribers = [];
 let realtimeStarted = false;
 
+function memberKey(email) { return String(email || "").trim().toLowerCase().replace(/[.#$\[\]\/]/g, ","); }
 function detectRole(email) {
   const e = String(email || "").trim().toLowerCase();
+  if ((ROLE_EMAILS["TEAM LEADER"] || []).some(x => String(x).toLowerCase() === e)) return "TEAM LEADER";
+  const assigned = memberRoles[memberKey(e)]?.role;
+  if (["TEAM LEADER", "PICKER", "VIEWER"].includes(assigned)) return assigned;
   const tl = (ROLE_EMAILS["TEAM LEADER"] || []).map((x) => String(x).toLowerCase());
   const pk = (ROLE_EMAILS["PICKER"] || []).map((x) => String(x).toLowerCase());
   if (tl.includes(e)) return "TEAM LEADER";
@@ -115,6 +121,8 @@ function startRealtimeListeners() {
   listen("supply_plans", (snap) => { plans = snap.val() || {}; renderAll(); });
   listen("balances", (snap) => { balances = snap.val() || {}; renderAll(); });
   listen("transactions", (snap) => { transactions = snap.val() || {}; renderHistory(); });
+  listen("master_options", (snap) => { masterOptions = snap.val() || {}; renderMasterOptionLists(); });
+  listen("member_roles", (snap) => { memberRoles = snap.val() || {}; renderMemberRoleList(); if (auth.currentUser && currentUser) { const r=detectRole(auth.currentUser.email); if (r!==currentUser.role) { currentUser.role=r; applyRolePermissions(); } } });
 }
 
 $("#googleLoginBtn").addEventListener("click", async () => {
@@ -224,7 +232,7 @@ function renderItems() {
       <div class="item-body">
         <div class="item-title">${esc(upper(it.nama_id))}</div>
         <div class="item-sub">${esc(upper(it.material_no))} ${it.nama_cn ? `· ${esc(upper(it.nama_cn))}` : ""}</div>
-        <div class="item-sub"><span class="badge info">${esc(upper(it.category || "UNCATEGORIZED"))}</span> <span class="badge">${esc(upper(it.area || "-"))}</span></div>
+        <div class="item-sub"><span class="badge info">${esc(upper(it.category || "UNCATEGORIZED"))}</span> <span class="badge">${esc(upper(it.area === "H" ? "BUILDING H2" : it.area === "K1" ? "BUILDING K1" : it.area || "-"))}</span></div>
         
         ${(it.aliases && it.aliases.length) ? `<div class="item-sub">OTHER NAMES: ${esc(it.aliases.map(upper).join("; "))}</div>` : ""}
         <div class="item-stock">${fmt(it.stok)} <span class="muted">${esc(upper(it.uom))}</span></div>
@@ -245,9 +253,11 @@ function showItemDetail(uid) {
   if (!it || !itemDetailDialog) return;
   const aliases = Array.isArray(it.aliases) ? it.aliases : [];
   const photo = esc(it.foto_url || ITEM_PLACEHOLDER);
+  const itemTransactions = Object.entries(transactions).filter(([,tx]) => tx.item_uid === uid || (tx.material_no && upper(tx.material_no) === upper(it.material_no))).sort((a,b) => (b[1].timestamp || 0) - (a[1].timestamp || 0));
+  const transactionTable = itemTransactions.length ? '<div class="item-transaction-section"><h3>All Transactions · ' + itemTransactions.length + '</h3><div class="table-wrap"><table><thead><tr><th>Date &amp; Time</th><th>No Material</th><th>Destination</th><th>Dispatch Qty</th><th>Status</th><th>Operator</th><th>Notes</th></tr></thead><tbody>' + itemTransactions.map(([,tx]) => '<tr><td>' + esc(new Date(tx.timestamp || 0).toLocaleString("en-GB")) + '</td><td>' + esc(upper(tx.work_no || "-")) + '</td><td>' + esc(upper(tx.destination || "-")) + '</td><td><strong>' + fmt(tx.qty) + '</strong> ' + esc(upper(tx.uom || it.uom || "")) + '</td><td>' + esc(upper(tx.status_after || "-")) + '</td><td>' + esc(upper(tx.operator || "-")) + '</td><td>' + esc(upper(tx.note || "-")) + '</td></tr>').join("") + '</tbody></table></div></div>' : '<div class="item-transaction-section"><h3>All Transactions</h3><div class="empty-state">No transactions have been recorded for this item yet.</div></div>';
   $("#itemDetailBody").innerHTML =
     '<div class="item-detail-main"><img class="item-detail-photo" src="' + photo + '" alt="Item photo"><div class="item-detail-identity"><span class="badge info">' + esc(upper(it.category || "UNCATEGORIZED")) + '</span><h3>' + esc(upper(it.nama_id || "-")) + '</h3><div class="item-detail-material">' + esc(upper(it.material_no || "-")) + '</div><div class="item-detail-cn">' + esc(it.nama_cn || "-") + '</div><div class="item-detail-stock">' + fmt(it.stok) + '<span> ' + esc(upper(it.uom || "")) + '</span></div></div></div>' +
-    '<div class="item-detail-grid"><div><span>Material No</span><strong>' + esc(upper(it.material_no || "-")) + '</strong></div><div><span>Item Name</span><strong>' + esc(upper(it.nama_id || "-")) + '</strong></div><div><span>Chinese Name</span><strong>' + esc(it.nama_cn || "-") + '</strong></div><div><span>Category</span><strong>' + esc(upper(it.category || "-")) + '</strong></div><div><span>Warehouse Area</span><strong>' + esc(upper(it.area || "-")) + '</strong></div><div><span>Unit of Measure</span><strong>' + esc(upper(it.uom || "-")) + '</strong></div><div><span>Current Stock</span><strong>' + fmt(it.stok) + " " + esc(upper(it.uom || "")) + '</strong></div><div class="item-detail-alias"><span>Other Names / Aliases</span><strong>' + esc(aliases.length ? aliases.map(upper).join("; ") : "-") + '</strong></div></div>';
+    '<div class="item-detail-grid"><div><span>Material No</span><strong>' + esc(upper(it.material_no || "-")) + '</strong></div><div><span>Item Name</span><strong>' + esc(upper(it.nama_id || "-")) + '</strong></div><div><span>Chinese Name</span><strong>' + esc(it.nama_cn || "-") + '</strong></div><div><span>Category</span><strong>' + esc(upper(it.category || "-")) + '</strong></div><div><span>Warehouse Area</span><strong>' + esc(upper(it.area === "H" ? "BUILDING H2" : it.area === "K1" ? "BUILDING K1" : it.area || "-")) + '</strong></div><div><span>Item Location</span><strong>' + esc(upper(it.location || "-")) + '</strong></div><div><span>Unit of Measure</span><strong>' + esc(upper(it.uom || "-")) + '</strong></div><div><span>Current Stock</span><strong>' + fmt(it.stok) + " " + esc(upper(it.uom || "")) + '</strong></div><div class="item-detail-alias"><span>Other Names / Aliases</span><strong>' + esc(aliases.length ? aliases.map(upper).join("; ") : "-") + '</strong></div></div>' + transactionTable;
   itemDetailDialog.showModal();
 }
 $("#itemGrid").addEventListener("click", (event) => {
@@ -265,6 +275,7 @@ const itemDialog = $("#itemDialog");
 $("#addItemBtn").addEventListener("click", () => {
   if (!requireRole(["TEAM LEADER"])) return;
   $("#itemForm").reset();
+  renderMasterOptionLists();
   $("#itemForm").uid.value = "";
   $("#itemDialogTitle").textContent = "ADD ITEM";
   $("#photoPreview").classList.add("hidden");
@@ -288,6 +299,7 @@ window.__editItem = (uid) => {
   f.category.value = upper(it.category || "");
   f.aliases.value = (it.aliases || []).map(upper).join("; ");
   f.area.value = upper(it.area || "K1");
+  f.location.value = upper(it.location || "");
   f.uom.value = upper(it.uom || "");
   f.stok.value = it.stok ?? 0;
   f.foto_url.value = it.foto_url || "";
@@ -335,6 +347,7 @@ $("#itemForm").addEventListener("submit", async (e) => {
     nama_cn: upper(f.nama_cn.value.trim()),
     category: upper(f.category.value.trim()),
     area: upper(f.area.value),
+    location: upper(f.location.value.trim()),
     uom: upper(f.uom.value.trim()),
     stok: round2(parseNum(f.stok.value)),
     foto_url: f.foto_url.value.trim(),
@@ -711,7 +724,7 @@ function renderPicking() {
     return `<div class="pick-card">
       <div class="pick-top">
         <div class="pick-item-heading">${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}<div>
-          <span class="badge info">${esc(upper(it.area || "-"))}</span>
+          <span class="badge info">${esc(upper(it.area === "H" ? "BUILDING H2" : it.area === "K1" ? "BUILDING K1" : it.area || "-"))}</span>
           <strong>${esc(upper(p.work_no))}</strong> → <strong>${esc(upper(p.destination))}</strong>
           <div class="muted">ERP: ${esc(upper(p.erp_code || "-"))} · REF: ${esc(upper(p.plan_reference || "-"))}</div>
           <div>${esc(upper(it.material_no || p.item_uid))} · ${esc(upper(it.nama_id || ""))}</div>
@@ -793,7 +806,24 @@ window.__submitPick = async (planId) => {
   toast(newStatus === "SELESAI" ? "SUPPLY PLAN COMPLETED" : `SAVED · REMAINING SHORTAGE: ${fmt(sisaKurang)}`);
 };
 
-// 7. RIWAYAT TRANSAKSI
+// MASTER OPTIONS & MEMBER ACCESS MANAGEMENT
+const masterSettingsDialog = $("#masterSettingsDialog");
+$("#openMasterSettings").addEventListener("click", () => { if (!requireRole(["TEAM LEADER"])) return; renderMasterOptionLists(); renderMemberRoleList(); masterSettingsDialog.showModal(); });
+["#closeMasterSettings", "#closeMasterSettingsBottom"].forEach(sel => $(sel).addEventListener("click", () => masterSettingsDialog.close()));
+const defaultMasterOptions = {categories:["CARTON","INNER BOX","LABEL","STICKER","TAPE","HANGTAG"],locations:["RACK","ROW","SLOT"],uoms:["PCS","ROLL","SHEET","BOX","SET","KG","METER"]};
+function optionValues(type) { const stored=masterOptions[type]; const values=stored&&typeof stored==="object"?Object.keys(stored).filter(k=>stored[k]===true):[]; return [...new Set(defaultMasterOptions[type].concat(values).map(upper))].sort(); }
+function renderMasterOptionLists() {
+  ["categories","locations","uoms"].forEach(type=>{const dl=$(type==="categories"?"#categoryOptions":type==="uoms"?"#uomOptions":"#locationOptions"); if(dl) dl.innerHTML=optionValues(type).map(v=>'<option value="'+esc(v)+'">').join("");});
+  const host=$("#masterOptionLists"); if(!host)return;
+  host.innerHTML=["categories","locations","uoms"].map(type=>'<div class="settings-list-group"><strong>'+(type==="categories"?"Categories":type==="locations"?"Item Locations":"Units of Measure")+'</strong><div class="settings-chips">'+optionValues(type).map(v=>'<span class="settings-chip">'+esc(v)+(defaultMasterOptions[type].includes(v)?'':' <button type="button" data-remove-option="'+esc(type)+'" data-option-value="'+esc(v)+'" aria-label="Remove '+esc(v)+'">×</button>')+'</span>').join("")+'</div></div>').join("");
+}
+$("#masterOptionForm").addEventListener("submit",async e=>{e.preventDefault();if(!requireRole(["TEAM LEADER"]))return;const type=$("#masterOptionType").value,value=upper($("#masterOptionValue").value.trim());if(!value)return;const key=value.replace(/[.#$\[\]\/]/g,",");try{await set(ref(db,"master_options/"+type+"/"+key),true);$("#masterOptionValue").value="";toast("MASTER OPTION ADDED");}catch(err){console.error(err);toast("FAILED TO SAVE MASTER OPTION");}});
+$("#masterOptionLists").addEventListener("click",async e=>{const b=e.target.closest("[data-remove-option]");if(!b||!requireRole(["TEAM LEADER"]))return;const type=b.dataset.removeOption,value=b.dataset.optionValue;if(!confirm("Remove "+value+" from selectable "+type+"? Existing item records will not be changed."))return;try{await remove(ref(db,"master_options/"+type+"/"+value.replace(/[.#$\[\]\/]/g,",")));toast("MASTER OPTION REMOVED");}catch(err){console.error(err);toast("FAILED TO REMOVE MASTER OPTION");}});
+function renderMemberRoleList(){const host=$("#memberRoleList");if(!host)return;const merged={};Object.entries(ROLE_EMAILS).forEach(([role,emails])=>emails.forEach(email=>merged[memberKey(email)]={email,role,locked:role==="TEAM LEADER"}));Object.entries(memberRoles).forEach(([key,record])=>{if(record?.email&&record?.role)merged[key]={...record,locked:(ROLE_EMAILS["TEAM LEADER"]||[]).some(e=>e.toLowerCase()===String(record.email).toLowerCase())};});host.innerHTML=Object.entries(merged).sort((a,b)=>String(a[1].email).localeCompare(String(b[1].email))).map(([key,m])=>'<div class="member-role-row"><span><strong>'+esc(m.email)+'</strong><small>'+esc(m.role)+'</small></span>'+(m.locked?'<em>Primary Admin</em>':'<button type="button" class="danger small" data-remove-member="'+esc(key)+'">Remove</button>')+'</div>').join("")||'<div class="empty-state">No members configured.</div>';}
+$("#memberRoleForm").addEventListener("submit",async e=>{e.preventDefault();if(!requireRole(["TEAM LEADER"]))return;const email=$("#memberEmail").value.trim().toLowerCase(),role=$("#memberRole").value;if(!email.includes("@"))return toast("ENTER A VALID EMAIL");if((ROLE_EMAILS["TEAM LEADER"]||[]).some(x=>x.toLowerCase()===email))return toast("PRIMARY ADMIN ROLE CANNOT BE OVERWRITTEN");try{await set(ref(db,"member_roles/"+memberKey(email)),{email,role,updated_at:Date.now(),updated_by:currentUser.email});$("#memberEmail").value="";toast("MEMBER ACCESS SAVED");}catch(err){console.error(err);toast("FAILED TO SAVE MEMBER ACCESS");}});
+$("#memberRoleList").addEventListener("click",async e=>{const b=e.target.closest("[data-remove-member]");if(!b||!requireRole(["TEAM LEADER"]))return;const key=b.dataset.removeMember,record=memberRoles[key];if(!record)return;if(!confirm("Remove access assignment for "+record.email+"? The account will become Viewer unless listed in the built-in whitelist."))return;try{await remove(ref(db,"member_roles/"+key));toast("MEMBER ACCESS REMOVED");}catch(err){console.error(err);toast("FAILED TO REMOVE MEMBER ACCESS");}});
+
+// 7. TRANSACTION HISTORY
 function renderHistory() {
   const rows = Object.values(transactions).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
   $("#transactionList").innerHTML = rows.length
