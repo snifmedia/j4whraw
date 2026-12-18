@@ -89,7 +89,7 @@ function detectRole(email) {
 
 function applyRolePermissions() {
   const role = currentUser?.role || "VIEWER";
-  $("#userInfo").textContent = `${role} · ${currentUser?.username || "USER"}`;
+  $("#userInfo").textContent = currentUser?.username || "USER";
   const isTL = role === "TEAM LEADER";
   const canPick = isTL || role === "PICKER";
   $$(".tl-only").forEach((el) => el.classList.toggle("hidden", !isTL));
@@ -135,7 +135,7 @@ onAuthStateChanged(auth, (user) => {
 });
 function requireRole(allowedRoles) {
   if (!currentUser || !allowedRoles.includes(currentUser.role)) {
-    toast("AKSES DITOLAK SESUAI LEVEL LOGIN");
+    toast("AKSES DITOLAK. ANDA TIDAK MEMILIKI IZIN UNTUK TINDAKAN INI.");
     return false;
   }
   return true;
@@ -746,7 +746,7 @@ window.__submitPick = async (planId) => {
     uom: upper(it.uom),
     status_after: newStatus,
     note,
-    operator: `${currentUser.role} · ${currentUser.username}`
+    operator: currentUser.username
   };
 
   await update(ref(db), updates);
