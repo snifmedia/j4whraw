@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useAuthStore } from './stores/auth'
 import { useWarehouseStore } from './stores/warehouse'
 import DashboardView from './views/DashboardView.vue'
@@ -14,7 +14,8 @@ const views = [
   ['picking','Picking & Dispatch'],['history','Transaction History'],['stock','Stock Control']
 ]
 const pageTitle = computed(()=>views.find(v=>v[0]===active.value)?.[1] || 'Dashboard')
-onMounted(()=>{auth.init();warehouse.start()})
+watch(() => auth.user, user => { if (user) warehouse.start(); else warehouse.stop() }, { immediate: true })
+onMounted(()=>auth.init())
 onUnmounted(()=>warehouse.stop())
 </script>
 
@@ -43,7 +44,7 @@ onUnmounted(()=>warehouse.stop())
         <PlansView v-else-if="active==='plans'"/>
         <HistoryView v-else-if="active==='history'"/>
         <StockView v-else-if="active==='stock'"/>
-        <section v-else class="panel"><h3>Picking &amp; Dispatch</h3><p class="subtle">Picking module is being migrated. Existing production application remains available on the main branch during migration.</p></section>
+        <section v-else class="panel"><h3>Picking &amp; Dispatch</h3><p class="subtle">Picking dispatch and proof-photo upload are not yet migrated. Use the current production application on the main branch until feature parity is complete.</p></section>
       </main>
     </template>
     <div v-if="warehouse.errors.length" class="toast-error">{{warehouse.errors.join(' · ')}}</div>
