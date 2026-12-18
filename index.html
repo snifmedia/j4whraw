@@ -121,7 +121,7 @@
         <button class="primary tl-only" id="addItemBtn">＋ Add Item</button>
       </div>
 
-      <div class="feature-overview"><div class="feature-icon">▦</div><div><span class="overview-kicker">INVENTORY FOUNDATION</span><h3>Identitas &amp; kondisi setiap material</h3><p>Kelola Material No, Item Name, nama Mandarin, Other Names, kategori, lokasi barang, area, dan UoM, foto referensi, dan saldo stok. Gunakan filter area atau pencarian untuk menemukan SKU dengan cepat.</p></div><div class="overview-tag">MASTER DATA</div></div><div class="toolbar"><input id="itemSearch" placeholder="CARI MATERIAL NO, ALIAS LAMA, NAMA ID/CN, SLOT…">
+      <div class="feature-overview"><div class="feature-icon">▦</div><div><span class="overview-kicker">INVENTORY FOUNDATION</span><h3>Identitas &amp; kondisi setiap material</h3><p>Kelola Material No, Item Name, nama Mandarin, Other Names, kategori, area dan UoM, foto referensi, dan saldo stok. Gunakan filter area atau pencarian untuk menemukan SKU dengan cepat.</p></div><div class="overview-tag">MASTER DATA</div></div><div class="toolbar"><input id="itemSearch" placeholder="SEARCH MATERIAL NO, ITEM NAME, ALIASES…">
         <select id="areaFilter">
           <option value="">SEMUA AREA</option>
           <option value="K1">AREA K1</option>
@@ -145,19 +145,19 @@
     <section id="view-plans" class="view">
       <div class="section-head">
         <div>
-          <div class="eyebrow">NOTA KERJA &amp; REMINDER</div>
+          <div class="eyebrow">NO MATERIAL &amp; REMINDER</div>
           <h2>Supply Plan (Assembling B1–B3 &amp; FG)</h2>
         </div>
       </div>
 
       <div class="feature-overview"><div class="feature-icon">▦</div><div><span class="overview-kicker">PRODUCTION SUPPLY CONTROL</span><h3>Plan register &amp; delivery readiness</h3><p>Setiap rencana dilengkapi identitas nota, referensi ERP, Paikong/Versi/Tahap/Batch, material, tujuan, due date, kuantitas, progress dan status pemenuhan.</p></div><div class="overview-tag">PLANNER DESK</div></div><form id="planForm" class="panel form-grid tl-only">
-        <label>No. Nota Kerja
+        <label>No Material
           <input name="work_no" required placeholder="CONTOH: NK-20261218-01">
         </label>
         <label>Kode ERP
           <input name="erp_code" placeholder="CONTOH: ERP-000123">
         </label>
-        <label>Paikong / Versi / Tahap / Batch
+        <label>Paikong
           <input name="plan_reference" placeholder="ISI PAIKONG, VERSI, TAHAP, ATAU BATCH">
         </label>
         <label>Tanggal Input Plan
@@ -222,7 +222,7 @@
         <div>
           <div class="eyebrow">STAGING SUPPLY READY → KIRIM</div>
           <h2>Picking &amp; Input Aktual Kirim</h2>
-          <p class="muted">Urutan lokasi: <strong>K1 → H</strong>. Input qty aktual bebas (bulat/desimal, koma/titik), tanpa pembulatan pack. Jika aktual ≥ plan, rencana otomatis <strong>SELESAI</strong> dan kelebihannya dicatat untuk Nota Kerja berikutnya.</p>
+          <p class="muted">Urutan lokasi: <strong>K1 → H</strong>. Input qty aktual bebas (bulat/desimal, koma/titik), tanpa pembulatan pack. Jika aktual ≥ plan, rencana otomatis <strong>SELESAI</strong> dan kelebihannya dicatat untuk No Material berikutnya.</p>
         </div>
       </div>
       <div class="feature-overview"><div class="feature-icon">⇢</div><div><span class="overview-kicker">EXECUTION · K1 TO H</span><h3>Kontrol pengambilan dan aktual pengiriman</h3><p>Periksa material dan lokasi, bandingkan kuantitas plan dengan aktual, masukkan jumlah pengambilan, dan pantau sisa kurang maupun kelebihan kirim. Akses tindakan mengikuti role pengguna.</p></div><div class="overview-tag">OPERATIONS</div></div><div id="pickingList" class="stack"></div>
@@ -275,13 +275,6 @@
             <option value="K1">K1 (KARTON / INNER BOX / ROLL KERTAS)</option>
             <option value="H">H (STIKER / HANGTAG / TAPE / LABEL)</option>
           </select>
-        </label>
-        <label>Item Location
-          <input name="location" list="locationOptions" placeholder="CONTOH: RACK A-01 / K1-FAST-01">
-          <datalist id="locationOptions"></datalist>
-        </label>
-        <label>Slot / Kode Lokasi Detail
-          <input name="slot" placeholder="CONTOH: A-01-02">
         </label>
         <label>Unit of Measure (UoM)
           <input name="uom" list="uomOptions" required placeholder="PCS / ROLL / SHEET / BOX">
