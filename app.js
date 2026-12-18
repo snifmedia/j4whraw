@@ -745,10 +745,51 @@ function renderPicking() {
   }).join("") : `<p class="muted">ALL PICKING TASKS ARE COMPLETED.</p>`;
 }
 
+async function compressSupplyProof(file) {
+  const maxInputBytes = 25 * 1024 * 1024;
+  if (file.size > maxInputBytes) throw new Error("Original photo exceeds 25 MB.");
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch (error) {
+    throw new Error("This image format cannot be processed. Please use JPG, PNG, or WEBP.");
+  }
+  try {
+    const maxSide = 1600;
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    let width = Math.max(1, Math.round(bitmap.width * scale));
+    let height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (!ctx) throw new Error("Photo compression is unavailable in this browser.");
+    const encode = (quality) => new Promise((resolve, reject) => {
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not compress photo.")), "image/jpeg", quality);
+    });
+    let blob;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      canvas.width = width;
+      canvas.height = height;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(bitmap, 0, 0, width, height);
+      const quality = [0.78, 0.68, 0.58, 0.50][attempt];
+      blob = await encode(quality);
+      if (blob.size <= 1200 * 1024) break;
+      width = Math.max(1, Math.round(width * 0.82));
+      height = Math.max(1, Math.round(height * 0.82));
+    }
+    if (!blob) throw new Error("Photo compression failed.");
+    const baseName = (file.name || "supply-handover").replace(/\.[^.]+$/, "");
+    return new File([blob], baseName + "-compressed.jpg", { type: "image/jpeg", lastModified: Date.now() });
+  } finally {
+    bitmap.close?.();
+  }
+}
 async function uploadSupplyProof(file) {
   if (!CLOUDINARY_CONFIG.cloudName || !CLOUDINARY_CONFIG.uploadPreset) throw new Error("Cloudinary upload configuration is incomplete.");
+  const compressedFile = await compressSupplyProof(file);
   const form = new FormData();
-  form.append("file", file, file.name || "supply-handover.jpg");
+  form.append("file", compressedFile, compressedFile.name || "supply-handover-compressed.jpg");
   form.append("upload_preset", CLOUDINARY_CONFIG.uploadPreset);
   const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CONFIG.cloudName}/image/upload`, { method: "POST", body: form });
   const data = await response.json();
@@ -766,7 +807,7 @@ window.__submitPick = async (planId) => {
   const proofFile = proofInput?.files?.[0];
   if (!proofFile) return toast("HANDOVER PHOTO IS REQUIRED BEFORE SAVING");
   if (!proofFile.type.startsWith("image/")) return toast("PLEASE SELECT AN IMAGE FILE");
-  if (proofFile.size > 10 * 1024 * 1024) return toast("PHOTO MUST BE 10 MB OR SMALLER");
+  if (proofFile.size > 25 * 1024 * 1024) return toast("ORIGINAL PHOTO MUST BE 25 MB OR SMALLER");
 
   const addQty = round2(parseNum($(`#pickQty_${planId}`).value));
   const note = upper($(`#pickNote_${planId}`).value.trim());
@@ -787,7 +828,7 @@ window.__submitPick = async (planId) => {
 
   let proofUrl = "";
   try {
-    toast("UPLOADING HANDOVER PHOTO…");
+    toast("COMPRESSING AND UPLOADING HANDOVER PHOTO…");
     proofUrl = await uploadSupplyProof(proofFile);
   } catch (error) {
     console.error("Supply handover photo upload failed:", error);
