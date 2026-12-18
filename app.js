@@ -668,7 +668,7 @@ function renderPlans(){
     const destinations=[...new Set(g.rows.map(x=>upper(x[1].destination||"-")))].join(", ");
     const names=g.rows.map(x=>upper((items[x[1].item_uid]||{}).material_no||x[1].item_uid));
     const cls=g.status==="SELESAI"?"ok":g.status==="PARTIAL"?"warn":"info";
-    out+='<tr><td>'+esc(g.erp)+'</td><td><button type="button" class="plan-detail-link" data-work-detail="'+esc(g.key)+'">'+esc(g.workNo)+'</button></td><td>'+esc(upper(g.first.plan_reference||"-"))+'</td><td>'+g.rows.length+' material · '+esc(names.slice(0,2).join(", ")+(names.length>2?" …":""))+'</td><td>'+esc(destinations)+'</td><td>'+fmt(g.plan)+'</td><td>'+fmt(g.actual)+'</td><td>'+fmt(g.remaining)+'</td><td><span class="badge '+cls+'">'+(g.status==="SELESAI"?"COMPLETED":g.status)+'</span></td><td>'+(isTL?g.rows.map(x=>'<button class="danger small" type="button" onclick="window.__delPlan(\''+x[0]+'\')">DELETE LINE</button>').join(" "):"")+'</td></tr>';
+    out+='<tr><td>'+esc(g.erp)+'</td><td><button type="button" class="plan-detail-link" data-work-detail="'+esc(g.key)+'">'+esc(g.workNo)+'</button></td><td>'+esc(upper(g.first.plan_reference||"-"))+'</td><td>'+g.rows.length+' material · '+esc(names.slice(0,2).join(", ")+(names.length>2?" …":""))+'</td><td>'+esc(destinations)+'</td><td>'+fmt(g.plan)+'</td><td>'+fmt(g.actual)+'</td><td>'+fmt(g.remaining)+'</td><td><span class="badge '+cls+'">'+statusLabel(g.status)+'</span></td><td>'+(isTL?g.rows.map(x=>'<button class="danger small" type="button" onclick="window.__delPlan(\''+x[0]+'\')">DELETE LINE</button>').join(" "):"")+'</td></tr>';
   });
   $("#planList").innerHTML=out+'</tbody></table>';
 }
