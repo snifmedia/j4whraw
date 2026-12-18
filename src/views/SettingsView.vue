@@ -13,7 +13,7 @@ const options=computed(()=>Object.fromEntries(types.map(t=>[t,[...new Set([...de
 const members=computed(()=>{
  const all={}
  for(const [r,emails] of Object.entries(ROLE_EMAILS)) for(const e of emails) all[key(e)]={email:e,role:r,locked:r==='TEAM LEADER'}
- for(const [k,m] of Object.entries(store.member_roles||{})) if(m?.email&&m?.role) all[k]={...m,locked:(ROLE_EMAILS['TEAM LEADER']||[]).some(e=>e.toLowerCase()===m.email.toLowerCase())}
+ for(const [k,m] of Object.entries(auth.memberRoles||{})) if(m?.email&&m?.role) all[k]={...m,locked:(ROLE_EMAILS['TEAM LEADER']||[]).some(e=>e.toLowerCase()===m.email.toLowerCase())}
  return Object.entries(all).sort((a,b)=>a[1].email.localeCompare(b[1].email))
 })
 function key(e){return String(e||'').trim().toLowerCase().replace(/[.#$\[\]\/]/g,',')}
