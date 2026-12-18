@@ -1,0 +1,5 @@
+<script setup>
+import { useWarehouseStore } from '../stores/warehouse'
+const store=useWarehouseStore()
+</script>
+<template><section class="panel"><div class="panel-head"><div><p class="eyebrow">PRODUCTION SUPPLY CONTROL</p><h3>Supply Plan Register</h3></div></div><div class="table-scroll"><table><thead><tr><th>No Material</th><th>ERP Code</th><th>Paikong</th><th>Destination</th><th>Due Date</th><th>Status</th></tr></thead><tbody><tr v-for="p in store.planList" :key="p.id"><td>{{p.work_no}}</td><td>{{p.erp_code||'—'}}</td><td>{{p.plan_reference||'—'}}</td><td>{{String(p.destination||'').toUpperCase()==='FG'?'FINISH GOODS':p.destination}}</td><td>{{p.due_date}}</td><td>{{p.status}}</td></tr><tr v-if="!store.planList.length"><td colspan="6" class="empty-state">No supply plans found.</td></tr></tbody></table></div><p class="migration-note">Plan creation, multi-material lines, balance carry-over, picking dispatch, and proof-photo upload are being ported from the legacy workflow before this branch can replace production.</p></section></template>
