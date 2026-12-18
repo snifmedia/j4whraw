@@ -1078,14 +1078,14 @@ $("#stockOpnameForm")?.addEventListener("submit",async event=>{
 function renderHistory() {
   const rows = Object.values(transactions).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
   $("#transactionList").innerHTML = rows.length
-    ? `<table><thead><tr><th>DATE &amp; TIME</th><th>NO MATERIAL</th><th>DESTINATION</th><th>MATERIAL</th><th>DISPATCH QTY</th><th>STATUS</th><th>OPERATOR</th><th>HANDOVER PHOTO</th><th>NOTES</th></tr></thead><tbody>` +
+    ? `<table><thead><tr><th>DATE &amp; TIME</th><th>REFERENCE</th><th>DESTINATION / MOVEMENT</th><th>MATERIAL</th><th>QTY / VARIANCE</th><th>STATUS / TYPE</th><th>OPERATOR</th><th>HANDOVER PHOTO</th><th>NOTES</th></tr></thead><tbody>` +
       rows.slice(0, 100).map((t) => `<tr>
         <td>${esc(upper(new Date(t.timestamp).toLocaleString("id-ID")))}</td>
-        <td>${esc(upper(t.work_no))}</td>
-        <td>${esc(destinationLabel(t.destination))}</td>
+        <td>${esc(upper(t.work_no || t.reference || "-"))}</td>
+        <td>${t.type === "STOCK_OPNAME" ? "STOCK ADJUSTMENT" : esc(destinationLabel(t.destination))}</td>
         <td class="item-cell">${itemPhoto(items[t.item_uid] || { foto_url: t.foto_url }, upper(t.material_no || "Item photo"))}<span>${esc(upper(t.material_no || t.item_uid))}</span></td>
         <td><strong>${fmt(t.qty)}</strong> ${esc(upper(t.uom || ""))}</td>
-        <td>${esc(upper(t.status_after || "-"))}</td>
+        <td>${t.type === "STOCK_OPNAME" ? "STOCK OPNAME" : esc(upper(t.status_after || "-"))}</td>
         <td>${esc(upper(t.operator || "-"))}</td>
         <td>${t.proof_url ? `<a class="proof-link" href="${esc(t.proof_url)}" target="_blank" rel="noopener noreferrer"><img class="proof-thumb" src="${esc(t.proof_url)}" alt="Supply handover proof" loading="lazy"></a>` : `<span class="muted">NO PHOTO</span>`}</td>
         <td>${esc(upper(t.note || ""))}</td>
