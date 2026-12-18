@@ -41,13 +41,17 @@ onUnmounted(()=>warehouse.stop())
       <nav class="nav-tabs"><button v-for="v in views" :key="v[0]" :class="{active:active===v[0]}" @click="active=v[0]">{{v[1]}}</button></nav>
       <main class="page-wrap">
         <div class="page-heading"><div><p class="eyebrow">J4 OPERATIONS WORKSPACE</p><h2>{{pageTitle}}</h2></div><span class="subtle">{{auth.role}}</span></div>
-        <DashboardView v-if="active==='dashboard'"/>
-        <ItemsView v-else-if="active==='items'"/>
-        <PlansView v-else-if="active==='plans'"/>
-        <PickingView v-else-if="active==='picking'"/>
-        <HistoryView v-else-if="active==='history'"/>
-        <StockView v-else-if="active==='stock'"/>
-        <SettingsView v-else-if="active==='settings'"/>
+        <section v-if="warehouse.loading" class="panel"><p class="eyebrow">DATA SYNCHRONIZATION</p><h3>Loading warehouse records…</h3><p class="subtle">Waiting for Item Master, Supply Plans, Stock Balances, Transactions, and Master Settings.</p></section>
+        <section v-else-if="warehouse.errors.length" class="panel"><p class="eyebrow">DATABASE CONNECTION</p><h3>Some warehouse data could not be loaded</h3><p class="error-text">{{warehouse.errors.join(' · ')}}</p><p class="subtle">Check Firebase Realtime Database access rules and your connection. Do not create stock movements while data is incomplete.</p></section>
+        <template v-else>
+          <DashboardView v-if="active==='dashboard'"/>
+          <ItemsView v-else-if="active==='items'"/>
+          <PlansView v-else-if="active==='plans'"/>
+          <PickingView v-else-if="active==='picking'"/>
+          <HistoryView v-else-if="active==='history'"/>
+          <StockView v-else-if="active==='stock'"/>
+          <SettingsView v-else-if="active==='settings'"/>
+        </template>
       </main>
     </template>
     <div v-if="warehouse.errors.length" class="toast-error">{{warehouse.errors.join(' · ')}}</div>
