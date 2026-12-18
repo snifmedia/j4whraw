@@ -95,8 +95,8 @@ async function savePlan() {
     return { material: item.material_no || line.item_uid, requested: line.qty, available, shortage: line.qty - available, uom: item.uom || '' }
   }).filter(x => x.shortage > 0)
   if (warnings.length) {
-    const detail = warnings.map(x => x.material + ': planned ' + x.requested + ', available ' + x.available + ', short ' + x.shortage + ' ' + x.uom).join('\\n')
-    if (!confirm('Stock reservation warning\\n' + detail + '\\n\\nSave this plan anyway?')) return
+    const detail = warnings.map(x => x.material + ': planned ' + x.requested + ', available ' + x.available + ', short ' + x.shortage + ' ' + x.uom).join('\n')
+    if (!confirm('Stock reservation warning\n' + detail + '\n\nSave this plan anyway?')) return
   }
   const now = Date.now()
   const updates = {}
