@@ -809,20 +809,146 @@ window.__submitPick = async (planId) => {
 
 // MASTER OPTIONS & MEMBER ACCESS MANAGEMENT
 const masterSettingsDialog = $("#masterSettingsDialog");
-$("#openMasterSettings").addEventListener("click", () => { if (!requireRole(["TEAM LEADER"])) return; renderMasterOptionLists(); renderMemberRoleList(); masterSettingsDialog.showModal(); });
-["#closeMasterSettings", "#closeMasterSettingsBottom"].forEach(sel => $(sel).addEventListener("click", () => masterSettingsDialog.close()));
-const defaultMasterOptions = {categories:["CARTON","INNER BOX","LABEL","STICKER","TAPE","HANGTAG"],locations:["RACK","ROW","SLOT"],uoms:["PCS","ROLL","SHEET","BOX","SET","KG","METER"]};
-function optionValues(type) { const stored=masterOptions[type]; const values=stored&&typeof stored==="object"?Object.keys(stored).filter(k=>stored[k]===true):[]; return [...new Set(defaultMasterOptions[type].concat(values).map(upper))].sort(); }
-function renderMasterOptionLists() {
-  ["categories","locations","uoms"].forEach(type=>{const dl=$(type==="categories"?"#categoryOptions":type==="uoms"?"#uomOptions":"#locationOptions"); if(dl) dl.innerHTML=optionValues(type).map(v=>'<option value="'+esc(v)+'">').join("");});
-  const host=$("#masterOptionLists"); if(!host)return;
-  host.innerHTML=["categories","locations","uoms"].map(type=>'<div class="settings-list-group"><strong>'+(type==="categories"?"Categories":type==="locations"?"Item Locations":"Units of Measure")+'</strong><div class="settings-chips">'+optionValues(type).map(v=>'<span class="settings-chip">'+esc(v)+(defaultMasterOptions[type].includes(v)?'':' <button type="button" data-remove-option="'+esc(type)+'" data-option-value="'+esc(v)+'" aria-label="Remove '+esc(v)+'">×</button>')+'</span>').join("")+'</div></div>').join("");
+const defaultMasterOptions = {
+  categories:["CARTON","INNER BOX","LABEL","STICKER","TAPE","HANGTAG"],
+  locations:["RACK","ROW","SLOT"],
+  uoms:["PCS","ROLL","SHEET","BOX","SET","KG","METER"]
+};
+const firebaseChildKey = (value) => String(value ?? "").trim().replace(/[.#$\[\]\/]/g, ",");
+const settingsError = (action, error) => {
+  console.error("Warehouse settings " + action + " failed:", error);
+  const code = error?.code || error?.name || "UNKNOWN_ERROR";
+  const message = error?.code === "PERMISSION_DENIED" || /permission_denied/i.test(String(error?.message))
+    ? "Firebase denied access. Check Realtime Database Rules for master_options and member_roles."
+    : action + " failed (" + code + "). Check the browser console for details.";
+  toast(message);
+};
+function openMasterSettings() {
+  if (!requireRole(["TEAM LEADER"])) return;
+  if (!masterSettingsDialog) return toast("WAREHOUSE SETTINGS DIALOG NOT FOUND. REFRESH THE APP.");
+  renderMasterOptionLists();
+  renderMemberRoleList();
+  if (!masterSettingsDialog.open) {
+    if (typeof masterSettingsDialog.showModal === "function") masterSettingsDialog.showModal();
+    else masterSettingsDialog.setAttribute("open", "");
+  }
 }
-$("#masterOptionForm").addEventListener("submit",async e=>{e.preventDefault();if(!requireRole(["TEAM LEADER"]))return;const type=$("#masterOptionType").value,value=upper($("#masterOptionValue").value.trim());if(!value)return;const key=value.replace(/[.#$\[\]\/]/g,",");try{await set(ref(db,"master_options/"+type+"/"+key),true);$("#masterOptionValue").value="";toast("MASTER OPTION ADDED");}catch(err){console.error(err);toast("FAILED TO SAVE MASTER OPTION");}});
-$("#masterOptionLists").addEventListener("click",async e=>{const b=e.target.closest("[data-remove-option]");if(!b||!requireRole(["TEAM LEADER"]))return;const type=b.dataset.removeOption,value=b.dataset.optionValue;if(!confirm("Remove "+value+" from selectable "+type+"? Existing item records will not be changed."))return;try{await remove(ref(db,"master_options/"+type+"/"+value.replace(/[.#$\[\]\/]/g,",")));toast("MASTER OPTION REMOVED");}catch(err){console.error(err);toast("FAILED TO REMOVE MASTER OPTION");}});
-function renderMemberRoleList(){const host=$("#memberRoleList");if(!host)return;const merged={};Object.entries(ROLE_EMAILS).forEach(([role,emails])=>emails.forEach(email=>merged[memberKey(email)]={email,role,locked:role==="TEAM LEADER"}));Object.entries(memberRoles).forEach(([key,record])=>{if(record?.email&&record?.role)merged[key]={...record,locked:(ROLE_EMAILS["TEAM LEADER"]||[]).some(e=>e.toLowerCase()===String(record.email).toLowerCase())};});host.innerHTML=Object.entries(merged).sort((a,b)=>String(a[1].email).localeCompare(String(b[1].email))).map(([key,m])=>'<div class="member-role-row"><span><strong>'+esc(m.email)+'</strong><small>'+esc(m.role)+'</small></span>'+(m.locked?'<em>Primary Admin</em>':'<button type="button" class="danger small" data-remove-member="'+esc(key)+'">Remove</button>')+'</div>').join("")||'<div class="empty-state">No members configured.</div>';}
-$("#memberRoleForm").addEventListener("submit",async e=>{e.preventDefault();if(!requireRole(["TEAM LEADER"]))return;const email=$("#memberEmail").value.trim().toLowerCase(),role=$("#memberRole").value;if(!email.includes("@"))return toast("ENTER A VALID EMAIL");if((ROLE_EMAILS["TEAM LEADER"]||[]).some(x=>x.toLowerCase()===email))return toast("PRIMARY ADMIN ROLE CANNOT BE OVERWRITTEN");try{await set(ref(db,"member_roles/"+memberKey(email)),{email,role,updated_at:Date.now(),updated_by:currentUser.email});$("#memberEmail").value="";toast("MEMBER ACCESS SAVED");}catch(err){console.error(err);toast("FAILED TO SAVE MEMBER ACCESS");}});
-$("#memberRoleList").addEventListener("click",async e=>{const b=e.target.closest("[data-remove-member]");if(!b||!requireRole(["TEAM LEADER"]))return;const key=b.dataset.removeMember,record=memberRoles[key];if(!record)return;if(!confirm("Remove access assignment for "+record.email+"? The account will become Viewer unless listed in the built-in whitelist."))return;try{await remove(ref(db,"member_roles/"+key));toast("MEMBER ACCESS REMOVED");}catch(err){console.error(err);toast("FAILED TO REMOVE MEMBER ACCESS");}});
+$("#openMasterSettings")?.addEventListener("click", openMasterSettings);
+["#closeMasterSettings", "#closeMasterSettingsBottom"].forEach((selector) => {
+  $(selector)?.addEventListener("click", () => {
+    if (masterSettingsDialog?.open) masterSettingsDialog.close();
+    else masterSettingsDialog?.removeAttribute("open");
+  });
+});
+function optionValues(type) {
+  if (!Object.hasOwn(defaultMasterOptions, type)) return [];
+  const stored = masterOptions[type];
+  const values = stored && typeof stored === "object"
+    ? Object.entries(stored).filter(([, enabled]) => enabled === true).map(([key]) => key)
+    : [];
+  return [...new Set(defaultMasterOptions[type].concat(values).map(upper))].sort();
+}
+function renderMasterOptionLists() {
+  ["categories", "locations", "uoms"].forEach((type) => {
+    const selector = type === "categories" ? "#categoryOptions" : type === "uoms" ? "#uomOptions" : "#locationOptions";
+    const datalist = $(selector);
+    if (datalist) datalist.innerHTML = optionValues(type).map((value) => '<option value="' + esc(value) + '">').join("");
+  });
+  const host = $("#masterOptionLists");
+  if (!host) return;
+  host.innerHTML = ["categories", "locations", "uoms"].map((type) => {
+    const title = type === "categories" ? "Categories" : type === "locations" ? "Item Locations" : "Units of Measure";
+    return '<div class="settings-list-group"><strong>' + title + '</strong><div class="settings-chips">' +
+      optionValues(type).map((value) => {
+        const isDefault = defaultMasterOptions[type].includes(value);
+        return '<span class="settings-chip">' + esc(value) +
+          (isDefault ? "" : ' <button type="button" data-remove-option="' + type + '" data-option-value="' + esc(value) + '" aria-label="Remove ' + esc(value) + '">×</button>') +
+          "</span>";
+      }).join("") + "</div></div>";
+  }).join("");
+}
+$("#masterOptionForm")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!requireRole(["TEAM LEADER"])) return;
+  const type = $("#masterOptionType")?.value;
+  const value = upper($("#masterOptionValue")?.value).trim();
+  if (!Object.hasOwn(defaultMasterOptions, type)) return toast("SELECT A VALID MASTER DATA TYPE.");
+  if (!value) return toast("ENTER A VALUE BEFORE ADDING.");
+  try {
+    await set(ref(db, "master_options/" + type + "/" + firebaseChildKey(value)), true);
+    $("#masterOptionValue").value = "";
+    toast("MASTER OPTION SAVED");
+  } catch (error) {
+    settingsError("SAVE MASTER OPTION", error);
+  }
+});
+$("#masterOptionLists")?.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-remove-option]");
+  if (!button || !requireRole(["TEAM LEADER"])) return;
+  const type = button.dataset.removeOption;
+  const value = button.dataset.optionValue;
+  if (!Object.hasOwn(defaultMasterOptions, type) || defaultMasterOptions[type].includes(value)) return;
+  if (!confirm("Remove " + value + " from selectable " + type + "? Existing item records will not be changed.")) return;
+  try {
+    await remove(ref(db, "master_options/" + type + "/" + firebaseChildKey(value)));
+    toast("MASTER OPTION REMOVED");
+  } catch (error) {
+    settingsError("REMOVE MASTER OPTION", error);
+  }
+});
+function renderMemberRoleList() {
+  const host = $("#memberRoleList");
+  if (!host) return;
+  const merged = {};
+  Object.entries(ROLE_EMAILS).forEach(([role, emails]) => emails.forEach((email) => {
+    merged[memberKey(email)] = {email, role, locked: role === "TEAM LEADER"};
+  }));
+  Object.entries(memberRoles).forEach(([key, record]) => {
+    if (!record?.email || !record?.role) return;
+    merged[key] = {
+      ...record,
+      locked: (ROLE_EMAILS["TEAM LEADER"] || []).some((email) => email.toLowerCase() === String(record.email).toLowerCase())
+    };
+  });
+  host.innerHTML = Object.entries(merged)
+    .sort((a, b) => String(a[1].email).localeCompare(String(b[1].email)))
+    .map(([key, member]) => '<div class="member-role-row"><span><strong>' + esc(member.email) +
+      '</strong><small>' + esc(member.role) + '</small></span>' +
+      (member.locked ? "<em>Primary Admin</em>" : '<button type="button" class="danger small" data-remove-member="' + esc(key) + '">Remove</button>') +
+      "</div>").join("") || '<div class="empty-state">No members configured.</div>';
+}
+$("#memberRoleForm")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!requireRole(["TEAM LEADER"])) return;
+  const email = String($("#memberEmail")?.value || "").trim().toLowerCase();
+  const role = $("#memberRole")?.value;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast("ENTER A VALID EMAIL ADDRESS.");
+  if (!["TEAM LEADER", "PICKER", "VIEWER"].includes(role)) return toast("SELECT A VALID ACCESS LEVEL.");
+  if ((ROLE_EMAILS["TEAM LEADER"] || []).some((value) => value.toLowerCase() === email)) return toast("PRIMARY ADMIN ROLE CANNOT BE OVERWRITTEN.");
+  try {
+    await set(ref(db, "member_roles/" + memberKey(email)), {
+      email, role, updated_at: Date.now(), updated_by: currentUser.email
+    });
+    $("#memberEmail").value = "";
+    toast("MEMBER ACCESS SAVED");
+  } catch (error) {
+    settingsError("SAVE MEMBER ACCESS", error);
+  }
+});
+$("#memberRoleList")?.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-remove-member]");
+  if (!button || !requireRole(["TEAM LEADER"])) return;
+  const key = button.dataset.removeMember;
+  const record = memberRoles[key];
+  if (!record) return;
+  if (!confirm("Remove access assignment for " + record.email + "? The account will become Viewer unless listed in the built-in whitelist.")) return;
+  try {
+    await remove(ref(db, "member_roles/" + key));
+    toast("MEMBER ACCESS REMOVED");
+  } catch (error) {
+    settingsError("REMOVE MEMBER ACCESS", error);
+  }
+});
 
 // 7. TRANSACTION HISTORY
 function renderHistory() {
