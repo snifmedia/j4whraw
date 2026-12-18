@@ -16,8 +16,8 @@ export const useWarehouseStore = defineStore('warehouse', {
     start() {
       if (this.stops.length) return
       this.stops.push(onValue(ref(db,'.info/connected'),s=>{this.connected=s.val()===true}))
-      for (const path of paths) this.stops.push(onValue(ref(db,path),s=>{this[path]=s.val()||{};this.loading=false},e=>this.errors.push(path+': '+e.message)))
+      for (const path of paths) this.stops.push(onValue(ref(db,path),s=>{this[path]=s.val()||{};this.loading=false},e=>{this.errors.push(path+': '+e.message);this.loading=false}))
     },
-    stop() { this.stops.forEach(fn=>fn()); this.stops=[] }
+    stop() { this.stops.forEach(fn=>fn()); this.stops=[]; this.items={}; this.supply_plans={}; this.balances={}; this.transactions={}; this.master_options={}; this.connected=false; this.loading=true; this.errors=[] }
   }
 })
