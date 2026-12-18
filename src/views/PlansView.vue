@@ -54,16 +54,17 @@ function exportPlans() {
     DUE_DATE: p.due_date || '', DESTINATION: String(p.destination || '').toUpperCase() === 'FG' ? 'FINISH GOODS' : (p.destination || ''),
     MATERIAL_NO: store.items[p.item_uid]?.material_no || p.item_uid,
     ITEM_NAME: store.items[p.item_uid]?.nama_id || '', QTY_PLAN: p.qty_plan ?? 0,
-    QTY_ACTUAL: actualOf(p), REMAINING: p.sisa_kurang ?? 0,
+    QTY_ACTUAL: actualOf(p), REMAINING: remainingOf(p),
     OVER_DELIVERY: p.lebih_kirim ?? 0, STATUS: p.status || 'OPEN', NOTES: p.note || ''
   }))
   const balanceRows = Object.entries(store.balances).map(([key, b]) => {
-    const [destination, itemUid] = key.split('__')
+    const [keyDestination, itemUid] = key.split('__')
+    const destination = b.destination || keyDestination
     return {
       BALANCE_KEY: key, DESTINATION: destination,
       MATERIAL_NO: store.items[itemUid]?.material_no || itemUid,
       ITEM_NAME: store.items[itemUid]?.nama_id || '',
-      NET_BALANCE: b.net_balance ?? 0, TYPE: b.tipe || '',
+      NET_BALANCE: b.net_balance ?? b.qty ?? 0, TYPE: b.tipe || '',
       LAST_REFERENCE: b.ref_nota_terakhir || '', UPDATED_AT: b.updated_at || ''
     }
   })
@@ -89,7 +90,7 @@ async function savePlan() {
   const warnings = normalized.map(line => {
     const item = store.items[line.item_uid] || {}
     const reserved = store.planList.filter(p => p.item_uid === line.item_uid && !['SELESAI','COMPLETED','DONE'].includes(String(p.status || '').toUpperCase()))
-      .reduce((sum,p) => sum + Math.max(0, Number(p.sisa_kurang ?? (Number(p.qty_plan || 0) - Number(p.qty_aktual || 0)))), 0)
+      .reduce((sum,p) => sum + Math.max(0, remainingOf(p)), 0)
     const available = Number(item.stok || 0) - reserved
     return { material: item.material_no || line.item_uid, requested: line.qty, available, shortage: line.qty - available, uom: item.uom || '' }
   }).filter(x => x.shortage > 0)
