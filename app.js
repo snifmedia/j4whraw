@@ -104,7 +104,7 @@ function startRealtimeListeners() {
   realtimeStarted = true;
   const listen = (path, handler) => dataUnsubscribers.push(onValue(ref(db, path), handler, (error) => {
     console.error("Firebase listener failed:", path, error);
-    toast("DATA " + path.toUpperCase() + " GAGAL DIMUAT · PERIKSA FIREBASE RULES");
+    toast("" + path.toUpperCase() + " failed to load. Check your Firebase security rules.");
   }));
   listen(".info/connected", (snap) => {
     const ok = snap.val() === true;
@@ -122,12 +122,12 @@ $("#googleLoginBtn").addEventListener("click", async () => {
   try { await signInWithPopup(auth, provider); }
   catch (error) {
     console.error("Google sign-in failed:", error);
-    const msg = error?.code === "auth/unauthorized-domain" ? "Domain belum ditambahkan ke Firebase Authorized domains." : error?.code === "auth/popup-blocked" ? "Popup Google diblokir browser. Izinkan popup lalu coba lagi." : "Login Google gagal. Silakan coba kembali.";
+    const msg = error?.code === "auth/unauthorized-domain" ? "This domain has not been added to Firebase Authorized Domains." : error?.code === "auth/popup-blocked" ? "The Google sign-in popup was blocked. Allow popups and try again." : "Google sign-in failed. Please try again.";
     toast(msg);
   } finally { button.disabled = false; button.innerHTML = '<span class="google-mark">G</span> Continue with Google'; }
 });
 
-$("#logoutBtn").addEventListener("click", async () => { try { await signOut(auth); } catch (error) { console.error(error); toast("LOGOUT GAGAL"); } });
+$("#logoutBtn").addEventListener("click", async () => { try { await signOut(auth); } catch (error) { console.error(error); toast("SIGN-OUT FAILED"); } });
 onAuthStateChanged(auth, (user) => {
   if (!user) { currentUser = null; stopRealtimeListeners(); $("#userInfo").textContent = "NOT SIGNED IN"; openLoginModal(); return; }
   currentUser = { role: detectRole(user.email), username: upper(user.displayName || user.email?.split("@")[0] || "USER"), email: user.email || "" };
@@ -135,7 +135,7 @@ onAuthStateChanged(auth, (user) => {
 });
 function requireRole(allowedRoles) {
   if (!currentUser || !allowedRoles.includes(currentUser.role)) {
-    toast("AKSES DITOLAK. ANDA TIDAK MEMILIKI IZIN UNTUK TINDAKAN INI.");
+    toast("ACCESS DENIED. YOU DO NOT HAVE PERMISSION TO PERFORM THIS ACTION.");
     return false;
   }
   return true;
@@ -199,7 +199,7 @@ function renderDashboard() {
   $("#balanceList").innerHTML=balancesActive.length?`<table><thead><tr><th>Destination</th><th>Item</th><th>Balance</th><th>Type</th><th>Last Note</th></tr></thead><tbody>`+balancesActive.map(([key,b])=>{const [dest,uid]=key.split("__"),it=items[uid]||{},nb=round2(b.net_balance);return `<tr><td>${esc(upper(dest))}</td><td class="item-cell">${itemPhoto(it, upper(it.nama_id || it.material_no || "Item photo"))}<span>${esc(upper(it.material_no||uid))} · ${esc(upper(it.nama_id||""))}</span></td><td><strong>${fmt(Math.abs(nb))}</strong> ${esc(upper(it.uom||""))}</td><td><span class="badge ${nb>0?"warn":"info"}">${nb>0?"SHORTAGE":"OVER DELIVERY CREDIT"}</span></td><td>${esc(upper(b.ref_nota_terakhir||"-"))}</td></tr>`;}).join("")+`</tbody></table>`:`<div class="empty-state">Tidak ada saldo carry-over yang menggantung.</div>`;
 }
 
-// 2. MASTER BARANG (CRUD)
+// 2. MASTER ITEM (CRUD)
 ["#itemSearch", "#areaFilter"].forEach((s) => $(s).addEventListener("input", renderItems));
 
 function renderItems() {
@@ -229,7 +229,7 @@ function renderItems() {
       </div>
       ${isTL ? `<div class="item-actions">
         <button class="secondary small" type="button" onclick="window.__editItem('${uid}')">EDIT</button>
-        <button class="danger small" type="button" onclick="window.__delItem('${uid}')">HAPUS</button>
+        <button class="danger small" type="button" onclick="window.__delItem('${uid}')">DELETE</button>
       </div>` : ""}
     </article>`;
   }).join("") : `<p class="muted">NO MATCHING ITEMS FOUND.</p>`;
@@ -264,7 +264,7 @@ $("#addItemBtn").addEventListener("click", () => {
   if (!requireRole(["TEAM LEADER"])) return;
   $("#itemForm").reset();
   $("#itemForm").uid.value = "";
-  $("#itemDialogTitle").textContent = "TAMBAH BARANG";
+  $("#itemDialogTitle").textContent = "ADD ITEM";
   $("#photoPreview").classList.add("hidden");
   stopCamera();
   itemDialog.showModal();
@@ -295,7 +295,7 @@ window.__editItem = (uid) => {
   } else {
     $("#photoPreview").classList.add("hidden");
   }
-  $("#itemDialogTitle").textContent = "EDIT BARANG";
+  $("#itemDialogTitle").textContent = "EDIT ITEM";
   stopCamera();
   itemDialog.showModal();
 };
@@ -306,11 +306,11 @@ window.__delItem = async (uid) => {
   if (!it) return;
   const activePlans = Object.values(plans).some((p) => p.item_uid === uid && p.status !== "SELESAI");
   const msg = activePlans
-    ? `BARANG "${upper(it.nama_id)}" MASIH MEMILIKI SUPPLY PLAN AKTIF. TETAP HAPUS?`
-    : `HAPUS BARANG "${upper(it.nama_id)}" (${upper(it.material_no)})?`;
+    ? `ITEM "${upper(it.nama_id)}" MASIH MEMILIKI SUPPLY PLAN AKTIF. TETAP DELETE?`
+    : `DELETE ITEM "${upper(it.nama_id)}" (${upper(it.material_no)})?`;
   if (!confirm(msg)) return;
   await remove(ref(db, `items/${uid}`));
-  toast("BARANG DIHAPUS");
+  toast("ITEM DIDELETE");
 };
 
 $("#itemForm").addEventListener("submit", async (e) => {
@@ -341,7 +341,7 @@ $("#itemForm").addEventListener("submit", async (e) => {
   await set(ref(db, `items/${uid}`), payload);
   stopCamera();
   itemDialog.close();
-  toast(old ? "BARANG DIPERBARUI" : "BARANG DITAMBAHKAN");
+  toast(old ? "ITEM DIPERBARUI" : "ITEM DITAMBAHKAN");
 });
 
 // 3. KAMERA, KOMPRESI CANVAS & CLOUDINARY
@@ -356,7 +356,7 @@ $("#cameraStart").addEventListener("click", async () => {
     v.srcObject = cameraStream;
     v.classList.add("active");
   } catch {
-    toast("KAMERA LANGSUNG TIDAK TERSEDIA, GUNAKAN PILIH FILE.");
+    toast("Live camera access is unavailable. Please choose an image file.");
   }
 });
 
@@ -383,7 +383,7 @@ function compressAndUpload(sourceEl, w, h) {
 $("#cameraCapture").addEventListener("click", () => {
   if (!requireRole(["TEAM LEADER"])) return;
   const v = $("#cameraVideo");
-  if (!cameraStream) return toast("BUKA KAMERA TERLEBIH DAHULU");
+  if (!cameraStream) return toast("OPEN THE CAMERA FIRST");
   compressAndUpload(v, v.videoWidth, v.videoHeight);
   stopCamera();
 });
@@ -402,10 +402,10 @@ $("#photoFile").addEventListener("change", (e) => {
 
 async function uploadToCloudinary(blob) {
   if (!CLOUDINARY_CONFIG.cloudName || !CLOUDINARY_CONFIG.uploadPreset) {
-    toast("KONFIGURASI CLOUDINARY BELUM LENGKAP");
+    toast("CLOUDINARY CONFIGURATION IS INCOMPLETE");
     return;
   }
-  toast("MENGOMPRES & MENGUNGGAH FOTO…");
+  toast("COMPRESSING AND UPLOADING PHOTO…");
   const fd = new FormData();
   fd.append("file", blob, "item.jpg");
   fd.append("upload_preset", CLOUDINARY_CONFIG.uploadPreset);
@@ -419,12 +419,12 @@ async function uploadToCloudinary(blob) {
       $("#photoUrl").value = data.secure_url;
       $("#photoPreview").src = data.secure_url;
       $("#photoPreview").classList.remove("hidden");
-      toast("FOTO TERSIMPAN DI CLOUDINARY");
+      toast("PHOTO SAVED TO CLOUDINARY");
     } else {
-      toast("UPLOAD KE CLOUDINARY GAGAL");
+      toast("CLOUDINARY UPLOAD FAILED");
     }
   } catch {
-    toast("GAGAL TERHUBUNG KE CLOUDINARY");
+    toast("UNABLE TO CONNECT TO CLOUDINARY");
   }
 }
 
@@ -440,13 +440,13 @@ $("#templateBtn").addEventListener("click", () => {
     NAMA_CN: "3M无痕胶带",
     AREA: "H",
     UOM: "ROLL",
-    STOK: 66.39,
+    STOCK: 66.39,
     FOTO_URL: ""
   }];
   const ws = XLSX.utils.json_to_sheet(sample);
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "TEMPLATE_BARANG");
-  XLSX.writeFile(wb, "TEMPLATE_MASTER_BARANG_WMS.XLSX");
+  XLSX.utils.book_append_sheet(wb, ws, "ITEM_TEMPLATE");
+  XLSX.writeFile(wb, "WMS_ITEM_MASTER_TEMPLATE.XLSX");
 });
 
 $("#exportItemsBtn").addEventListener("click", () => {
@@ -460,13 +460,13 @@ $("#exportItemsBtn").addEventListener("click", () => {
     NAMA_CN: upper(it.nama_cn),
     AREA: upper(it.area),
     UOM: upper(it.uom),
-    STOK: it.stok,
+    STOCK: it.stok,
     FOTO_URL: it.foto_url || ""
   }));
   const ws = XLSX.utils.json_to_sheet(rows);
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "MASTER_BARANG");
-  XLSX.writeFile(wb, `MASTER_BARANG_WMS_${todayStr()}.XLSX`);
+  XLSX.utils.book_append_sheet(wb, ws, "ITEM_MASTER");
+  XLSX.writeFile(wb, `ITEM_MASTER_WMS_${todayStr()}.XLSX`);
 });
 
 $("#exportPlansBtn").addEventListener("click", () => {
@@ -520,8 +520,8 @@ $("#importFile").addEventListener("change", (e) => {
       };
     });
     const validCount = pendingImportRows.filter((r) => r.valid).length;
-    $("#importSummary").textContent = `TOTAL ${pendingImportRows.length} BARIS DIBACA (${validCount} VALID).`;
-    $("#importPreview").innerHTML = `<table><thead><tr><th>BARIS</th><th>PHOTO</th><th>STATUS</th><th>MATERIAL NO</th><th>NAMA ID</th><th>AREA</th><th>STOK</th><th>UOM</th></tr></thead><tbody>` +
+    $("#importSummary").textContent = `TOTAL ${pendingImportRows.length} ROWS READ (${validCount} VALID).`;
+    $("#importPreview").innerHTML = `<table><thead><tr><th>ROW</th><th>PHOTO</th><th>STATUS</th><th>MATERIAL NO</th><th>ITEM NAME</th><th>AREA</th><th>STOCK</th><th>UOM</th></tr></thead><tbody>` +
       pendingImportRows.slice(0, 50).map((r) => `<tr>
         <td>${r.row}</td>
         <td>${itemPhoto(r, upper(r.nama_id || r.material_no || "Item photo"))}</td>
@@ -543,7 +543,7 @@ $("#importFile").addEventListener("change", (e) => {
 $("#confirmImport").addEventListener("click", async () => {
   if (!requireRole(["TEAM LEADER"])) return;
   const valid = pendingImportRows.filter((r) => r.valid);
-  if (!valid.length) return toast("TIDAK ADA BARIS VALID UNTUK DIIMPORT");
+  if (!valid.length) return toast("TIDAK ADA ROW VALID UNTUK DIIMPORT");
   const updates = {};
   valid.forEach((r) => {
     updates[`items/${r.uid}`] = {
@@ -561,16 +561,16 @@ $("#confirmImport").addEventListener("click", async () => {
   });
   await update(ref(db), updates);
   $("#importDialog").close();
-  toast(`${valid.length} BARANG BERHASIL DIIMPORT`);
+  toast(`${valid.length} ITEM BERHASIL DIIMPORT`);
 });
 
-// 5. SUPPLY PLAN & SALDO KURANG / KREDIT LEBIH
+// 5. SUPPLY PLAN & SALDO SHORTAGE / KREDIT OVERAGE
 const pf = $("#planForm");
 pf.input_date.value = todayStr();
 function addPlanLine() {
   const row = $("#planLineTemplate").content.firstElementChild.cloneNode(true);
   const select = row.querySelector(".plan-line-item");
-  select.innerHTML = '<option value="">-- SELECT MATERIAL --</option>' + Object.entries(items).map(([uid,it]) => `<option value="${esc(uid)}">${esc(upper(it.material_no))} · ${esc(upper(it.nama_id))} (STOCK: ${fmt(it.stok)} ${esc(upper(it.uom))})</option>`).join("");
+  select.innerHTML = '<option value="">-- SELECT A MATERIAL --</option>' + Object.entries(items).map(([uid,it]) => `<option value="${esc(uid)}">${esc(upper(it.material_no))} · ${esc(upper(it.nama_id))} (STOCK: ${fmt(it.stok)} ${esc(upper(it.uom))})</option>`).join("");
   row.querySelector(".remove-plan-line").addEventListener("click", () => {
     if ($("#planLines").children.length === 1) { select.value = ""; row.querySelector(".plan-line-qty").value = ""; }
     else row.remove();
@@ -601,7 +601,7 @@ function updatePlanItemPreview() {
 }
 
 function renderPlanItemOptions() {
-  const options = '<option value="">-- SELECT MATERIAL --</option>' + Object.entries(items).map(([uid,it]) => `<option value="${esc(uid)}">${esc(upper(it.area))} · ${esc(upper(it.material_no))} · ${esc(upper(it.nama_id))} (STOCK: ${fmt(it.stok)} ${esc(upper(it.uom))})</option>`).join("");
+  const options = '<option value="">-- SELECT A MATERIAL --</option>' + Object.entries(items).map(([uid,it]) => `<option value="${esc(uid)}">${esc(upper(it.area))} · ${esc(upper(it.material_no))} · ${esc(upper(it.nama_id))} (STOCK: ${fmt(it.stok)} ${esc(upper(it.uom))})</option>`).join("");
   document.querySelectorAll(".plan-line-item").forEach(sel => { const cur=sel.value; sel.innerHTML=options; if(cur && items[cur]) sel.value=cur; });
 }
 
@@ -615,15 +615,15 @@ pf.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!requireRole(["TEAM LEADER"])) return;
   const dest=upper(pf.destination.value), workNo=upper(pf.work_no.value.trim()), erpCode=upper(pf.erp_code.value.trim());
-  if (!workNo) return toast("MASUKKAN NO MATERIAL");
+  if (!workNo) return toast("ENTER A MATERIAL NUMBER");
   const rows=[...document.querySelectorAll("#planLines .plan-line-row")].map(row=>({uid:row.querySelector(".plan-line-item").value,qty:round2(parseNum(row.querySelector(".plan-line-qty").value))}));
-  if (!rows.length || rows.some(r=>!r.uid || r.qty<=0)) return toast("LENGKAPI MATERIAL DAN QTY DI SEMUA BARIS");
+  if (!rows.length || rows.some(r=>!r.uid || r.qty<=0)) return toast("LENGKAPI MATERIAL DAN QTY DI SEMUA ROW");
   const keys=rows.map(r=>r.uid);
-  if(new Set(keys).size!==keys.length) return toast("MATERIAL DUPLIKAT DI INPUT INI");
+  if(new Set(keys).size!==keys.length) return toast("DUPLICATE MATERIAL IN THIS ENTRY");
   const prior=Object.values(plans).filter(p=>erpCode && upper(p.erp_code)===erpCode);
-  if(rows.some(r=>prior.some(p=>p.item_uid===r.uid)) && !confirm("ERP + MATERIAL SUDAH PERNAH DIINPUT. SIMPAN SEBAGAI RECORD BARU?")) return;
+  if(rows.some(r=>prior.some(p=>p.item_uid===r.uid)) && !confirm("THIS ERP + MATERIAL COMBINATION ALREADY EXISTS. Save it as a new record?")) return;
   const stockWarnings=rows.map(row=>{const item=items[row.uid]||{};const reserved=Object.values(plans).filter(p=>p.item_uid===row.uid&&p.status!=="SELESAI").reduce((sum,p)=>sum+Math.max(0,parseNum(p.sisa_kurang ?? (parseNum(p.qty_plan)-parseNum(p.qty_aktual)))),0);const available=round2(parseNum(item.stok)-reserved);return {row,item,available,shortage:round2(row.qty-available)};}).filter(x=>x.shortage>0);
-  if(stockWarnings.length){const message=stockWarnings.map(x=>upper(x.item.material_no||x.row.uid)+": PLAN "+fmt(x.row.qty)+" · AVAILABLE "+fmt(x.available)+" · SHORT "+fmt(x.shortage)+" "+upper(x.item.uom||"")).join("\n");if(!confirm("STOCK WARNING\n"+message+"\n\nPLAN TETAP DISIMPAN?")) return;}
+  if(stockWarnings.length){const message=stockWarnings.map(x=>upper(x.item.material_no||x.row.uid)+": PLAN "+fmt(x.row.qty)+" · AVAILABLE "+fmt(x.available)+" · SHORT "+fmt(x.shortage)+" "+upper(x.item.uom||"")).join("\n");if(!confirm("STOCK WARNING\n"+message+"\n\nSAVE THE PLAN ANYWAY?")) return;}
   const now=Date.now(), updates={};
   rows.forEach((row,index)=>{
     const id=`plan_${now}_${index}_${Math.random().toString(36).slice(2,7)}`;
@@ -631,7 +631,7 @@ pf.addEventListener("submit", async (e) => {
   });
   await update(ref(db),updates);
   pf.work_no.value="";pf.erp_code.value="";pf.plan_reference.value="";pf.note.value="";
-  $("#planLines").innerHTML="";addPlanLine();toast(`${rows.length} MATERIAL BERHASIL DITAMBAHKAN KE NO MATERIAL`);
+  $("#planLines").innerHTML="";addPlanLine();toast(`${rows.length} MATERIALS ADDED TO THE MATERIAL NUMBER`);
 });
 
 function getPlanGroups() {
@@ -660,8 +660,8 @@ function renderPlans(){
     const hay=[g.workNo,g.erp,g.first.plan_reference,g.first.destination,...g.rows.flatMap(x=>{const it=items[x[1].item_uid]||{};return [it.material_no,it.nama_id,it.nama_cn,x[1].item_uid];})].join(" ");
     return (!statusFilter||g.status===statusFilter)&&(!query||upper(hay).includes(query));
   }).sort((a,b)=>natural(a.erp,b.erp)||natural(a.workNo,b.workNo));
-  if(!groups.length){$("#planList").innerHTML='<p class="muted">'+(Object.keys(plans).length?'NO SUPPLY PLAN MATCHES THE FILTER.':'BELUM ADA SUPPLY PLAN.')+'</p>';return;}
-  let out='<table><thead><tr><th>NO ERP</th><th>NO MATERIAL</th><th>PAIKONG</th><th>ITEMS</th><th>TUJUAN</th><th>PLAN TOTAL</th><th>AKTUAL</th><th>SISA</th><th>STATUS</th><th></th></tr></thead><tbody>';
+  if(!groups.length){$("#planList").innerHTML='<p class="muted">'+(Object.keys(plans).length?'NO SUPPLY PLANS MATCH THE FILTER.':'NO SUPPLY PLANS HAVE BEEN CREATED YET.')+'</p>';return;}
+  let out='<table><thead><tr><th>ERP CODE</th><th>NO MATERIAL</th><th>PAIKONG</th><th>ITEMS</th><th>DESTINATION</th><th>PLAN TOTAL</th><th>AKTUAL</th><th>SISA</th><th>STATUS</th><th></th></tr></thead><tbody>';
   groups.forEach(g=>{
     const destinations=[...new Set(g.rows.map(x=>upper(x[1].destination||"-")))].join(", ");
     const names=g.rows.map(x=>upper((items[x[1].item_uid]||{}).material_no||x[1].item_uid));
@@ -688,9 +688,9 @@ $("#closeWorkDetailBottom").addEventListener("click",()=>$("#workDetailDialog").
 
 window.__delPlan = async (id) => {
   if (!requireRole(["TEAM LEADER"])) return;
-  if (!confirm("HAPUS SUPPLY PLAN INI?")) return;
+  if (!confirm("DELETE SUPPLY PLAN INI?")) return;
   await remove(ref(db, `supply_plans/${id}`));
-  toast("PLAN DIHAPUS");
+  toast("PLAN DIDELETE");
 };
 
 // 6. PICKING (K1 -> H) & AKTUAL KIRIM BEBAS
@@ -713,18 +713,18 @@ function renderPicking() {
           <strong>${esc(upper(p.work_no))}</strong> → <strong>${esc(upper(p.destination))}</strong>
           <div class="muted">ERP: ${esc(upper(p.erp_code || "-"))} · REF: ${esc(upper(p.plan_reference || "-"))}</div>
           <div>${esc(upper(it.material_no || p.item_uid))} · ${esc(upper(it.nama_id || ""))}</div>
-          <div class="muted">STOK GUDANG: ${fmt(it.stok)} ${esc(upper(it.uom || ""))} · TARGET KIRIM: ${esc(p.due_date)} ${p.note ? `· "${esc(upper(p.note))}"` : ""}</div>
+          <div class="muted">STOCK GUDANG: ${fmt(it.stok)} ${esc(upper(it.uom || ""))} · DELIVERY TARGET: ${esc(p.due_date)} ${p.note ? `· "${esc(upper(p.note))}"` : ""}</div>
         </div></div>
         <span class="badge ${p.status === "PARTIAL" ? "warn" : "info"}">${esc(upper(p.status))}</span>
       </div>
-      <div class="muted">PLAN: <strong>${fmt(p.qty_plan)}</strong> · TERKIRIM: <strong>${fmt(p.qty_aktual)}</strong> · SISA KURANG: <strong>${fmt(p.sisa_kurang)}</strong> ${esc(upper(it.uom || ""))}</div>
+      <div class="muted">PLAN: <strong>${fmt(p.qty_plan)}</strong> · DISPATCHED: <strong>${fmt(p.qty_aktual)}</strong> · REMAINING: <strong>${fmt(p.sisa_kurang)}</strong> ${esc(upper(it.uom || ""))}</div>
       ${canPick ? `<div class="pick-row pick-action-wrap">
-        <input id="pickQty_${id}" inputmode="decimal" placeholder="QTY AKTUAL" value="${round2(p.sisa_kurang)}">
-        <input id="pickNote_${id}" placeholder="CATATAN KIRIM / ALASAN KURANG/LEBIH" style="flex:1;min-width:150px">
-        <button class="primary small" type="button" onclick="window.__submitPick('${id}')">SIMPAN AKTUAL</button>
-      </div>` : `<div class="muted">MODE PANTAU (VIEWER) — INPUT AKTUAL DIKUNCI.</div>`}
+        <input id="pickQty_${id}" inputmode="decimal" placeholder="ACTUAL QTY" value="${round2(p.sisa_kurang)}">
+        <input id="pickNote_${id}" placeholder="DISPATCH NOTES / SHORTAGE OR OVERAGE REASON" style="flex:1;min-width:150px">
+        <button class="primary small" type="button" onclick="window.__submitPick('${id}')">SAVE ACTUAL QTY</button>
+      </div>` : `<div class="muted">VIEW-ONLY MODE — ACTUAL QUANTITY ENTRY IS DISABLED.</div>`}
     </div>`;
-  }).join("") : `<p class="muted">SEMUA PICKING SUDAH BERSTATUS SELESAI.</p>`;
+  }).join("") : `<p class="muted">ALL PICKING TASKS ARE COMPLETED.</p>`;
 }
 
 window.__submitPick = async (planId) => {
@@ -732,12 +732,12 @@ window.__submitPick = async (planId) => {
   const p = plans[planId];
   if (!p) return;
   const it = items[p.item_uid];
-  if (!it) return toast("ITEM TIDAK DITEMUKAN");
+  if (!it) return toast("ITEM NOT FOUND");
 
   const addQty = round2(parseNum($(`#pickQty_${planId}`).value));
   const note = upper($(`#pickNote_${planId}`).value.trim());
-  if (addQty <= 0) return toast("MASUKKAN QTY AKTUAL LEBIH DARI 0");
-  if (addQty > parseNum(it.stok)) return toast("STOK TIDAK CUKUP · TERSEDIA " + fmt(it.stok) + " " + upper(it.uom||""));
+  if (addQty <= 0) return toast("MASUKKAN ACTUAL QTY OVERAGE DARI 0");
+  if (addQty > parseNum(it.stok)) return toast("STOCK TIDAK CUKUP · TERSEDIA " + fmt(it.stok) + " " + upper(it.uom||""));
 
   const newTotalAktual = round2(parseNum(p.qty_aktual) + addQty);
   const sisaKurang = Math.max(0, round2(parseNum(p.qty_plan) - newTotalAktual));
@@ -745,8 +745,8 @@ window.__submitPick = async (planId) => {
 
   if (lebihKirim > 0) {
     const ok = confirm(
-      `AKTUAL TOTAL (${fmt(newTotalAktual)}) MELEBIHI QTY PLAN (${fmt(p.qty_plan)}) SEBESAR +${fmt(lebihKirim)} ${upper(it.uom || "")}.\n` +
-      `RENCANA INI AKAN DITANDAI SELESAI DAN KELEBIHANNYA DICATAT SEBAGAI KREDIT UNTUK NO MATERIAL BERIKUTNYA. LANJUTKAN?`
+      `TOTAL ACTUAL (${fmt(newTotalAktual)}) EXCEEDS THE PLANNED QUANTITY (${fmt(p.qty_plan)}) SEBESAR +${fmt(lebihKirim)} ${upper(it.uom || "")}.\n` +
+      `THIS PLAN WILL BE MARKED AS COMPLETED, AND THE EXCESS WILL BE RECORDED AS A CREDIT FOR THE NEXT MATERIAL NUMBER. CONTINUE?`
     );
     if (!ok) return;
   }
@@ -768,7 +768,7 @@ window.__submitPick = async (planId) => {
   updates[`supply_plans/${planId}/status`] = newStatus;
   updates[`balances/${bKey}`] = netBalance === 0 ? null : {
     net_balance: netBalance,
-    tipe: netBalance > 0 ? "KURANG" : "LEBIH",
+    tipe: netBalance > 0 ? "SHORTAGE" : "OVERAGE",
     ref_nota_terakhir: upper(p.work_no),
     updated_at: Date.now()
   };
@@ -788,14 +788,14 @@ window.__submitPick = async (planId) => {
   };
 
   await update(ref(db), updates);
-  toast(newStatus === "SELESAI" ? "SUPPLY SELESAI" : `TERSIMPAN · SISA KURANG ${fmt(sisaKurang)}`);
+  toast(newStatus === "SELESAI" ? "SUPPLY PLAN COMPLETED" : `SAVED · REMAINING SHORTAGE: ${fmt(sisaKurang)}`);
 };
 
 // 7. RIWAYAT TRANSAKSI
 function renderHistory() {
   const rows = Object.values(transactions).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
   $("#transactionList").innerHTML = rows.length
-    ? `<table><thead><tr><th>WAKTU</th><th>NO MATERIAL</th><th>TUJUAN</th><th>MATERIAL</th><th>QTY KIRIM</th><th>STATUS</th><th>OPERATOR</th><th>CATATAN</th></tr></thead><tbody>` +
+    ? `<table><thead><tr><th>DATE &amp; TIME</th><th>NO MATERIAL</th><th>DESTINATION</th><th>MATERIAL</th><th>DISPATCH QTY</th><th>STATUS</th><th>OPERATOR</th><th>NOTES</th></tr></thead><tbody>` +
       rows.slice(0, 100).map((t) => `<tr>
         <td>${esc(upper(new Date(t.timestamp).toLocaleString("id-ID")))}</td>
         <td>${esc(upper(t.work_no))}</td>
@@ -806,5 +806,5 @@ function renderHistory() {
         <td>${esc(upper(t.operator || "-"))}</td>
         <td>${esc(upper(t.note || ""))}</td>
       </tr>`).join("") + `</tbody></table>`
-    : `<p class="muted">BELUM ADA TRANSAKSI TERCATAT.</p>`;
+    : `<p class="muted">NO TRANSACTIONS HAVE BEEN RECORDED YET.</p>`;
 }
