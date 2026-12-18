@@ -1,5 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
+import * as XLSX from 'xlsx'
+import { CLOUDINARY_CONFIG } from '../../firebase-config.js'
 import { push, ref as dbRef, set, update } from 'firebase/database'
 import { db } from '../services/firebase'
 import { useAuthStore } from '../stores/auth'
@@ -12,6 +14,9 @@ const area = ref('ALL')
 const showForm = ref(false)
 const saving = ref(false)
 const selected = ref(null)
+const importing = ref(false)
+const importInput = ref(null)
+const photoBusy = ref(false)
 const form = ref({ material_no: '', nama_id: '', nama_cn: '', aliases: '', category: 'CARTON', area: 'K1', location: '', uom: 'PCS', stok: 0, min_stock: 0, kondisi: 'NORMAL', foto_url: '' })
 const filtered = computed(() => store.itemList.filter(i => {
   if (area.value !== 'ALL' && i.area !== area.value) return false
@@ -42,11 +47,69 @@ function editItem(item) {
   selected.value = null
   showForm.value = true
 }
+
+async function uploadItemPhoto(event) {
+  const file=event.target.files?.[0]
+  if(!file)return
+  if(!file.type.startsWith('image/')||file.size>25*1024*1024){alert('Choose an image up to 25 MB.');return}
+  if(!CLOUDINARY_CONFIG?.cloudName||!CLOUDINARY_CONFIG?.uploadPreset){alert('Cloudinary configuration is incomplete.');return}
+  photoBusy.value=true
+  try{
+    const bitmap=await createImageBitmap(file)
+    const scale=Math.min(1,900/Math.max(bitmap.width,bitmap.height))
+    const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale))
+    const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.()
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.72))
+    if(!blob)throw new Error('Photo compression failed.')
+    const body=new FormData();body.append('file',blob,'item.jpg');body.append('upload_preset',CLOUDINARY_CONFIG.uploadPreset)
+    const res=await fetch('https://api.cloudinary.com/v1_1/'+CLOUDINARY_CONFIG.cloudName+'/image/upload',{method:'POST',body})
+    const data=await res.json();if(!res.ok||!data.secure_url)throw new Error(data.error?.message||'Upload failed.')
+    form.value.foto_url=data.secure_url
+  }catch(e){alert('Item photo upload failed: '+e.message)}finally{photoBusy.value=false;event.target.value=''}
+}
+function exportItems(){
+ if(!auth.isTeamLeader)return
+ const rows=store.itemList.map(i=>({ITEM_UID:i.id,MATERIAL_NO:i.material_no,NAMA_LAIN:(i.aliases||[]).join('; '),CATEGORY:i.category,ITEM_NAME:i.nama_id,NAMA_CN:i.nama_cn,AREA:i.area,LOCATION:i.location,UOM:i.uom,STOCK:i.stok,MIN_STOCK:i.min_stock,FOTO_URL:i.foto_url}))
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'ITEM_MASTER');XLSX.writeFile(wb,'ITEM_MASTER_WMS_'+new Date().toISOString().slice(0,10)+'.xlsx')
+}
+function downloadTemplate(){
+ if(!auth.isTeamLeader)return
+ const rows=[{ITEM_UID:'',MATERIAL_NO:'NKG0600236',NAMA_LAIN:'',CATEGORY:'CARTON',ITEM_NAME:'SAMPLE MATERIAL',NAMA_CN:'',AREA:'K1',LOCATION:'RACK A',UOM:'PCS',STOCK:0,MIN_STOCK:0,FOTO_URL:''}]
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'ITEM_TEMPLATE');XLSX.writeFile(wb,'WMS_ITEM_MASTER_TEMPLATE.xlsx')
+}
+async function importItems(event){
+ const file=event.target.files?.[0];if(!file)return
+ if(!auth.isTeamLeader||importing.value)return
+ importing.value=true
+ try{
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),sheet=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(sheet,{defval:''})
+  if(!rows.length)throw new Error('The selected worksheet is empty.')
+  const updates={}
+  const existingByMaterial=new Map(store.itemList.map(i=>[String(i.material_no||'').toUpperCase(),i.id]))
+  const seen=new Set()
+  for(const row of rows){
+   const get=(...names)=>{const k=Object.keys(row).find(x=>names.includes(x.trim().toUpperCase()));return k?row[k]:''}
+   const material=String(get('MATERIAL_NO','MATERIAL NO')).trim().toUpperCase()
+   if(!material)continue
+   if(seen.has(material))throw new Error('Duplicate Material No in file: '+material)
+   seen.add(material)
+   const uid=String(get('ITEM_UID','UID')).trim()||existingByMaterial.get(material)||('item_'+Date.now()+'_'+Math.random().toString(36).slice(2,8))
+   const aliases=String(get('NAMA_LAIN','ALIASES','OTHER_NAMES')).split(/[;,]/).map(x=>x.trim().toUpperCase()).filter(Boolean)
+   const stock=Number(get('STOCK','STOK')||0),minimum=Number(get('MIN_STOCK','MINIMUM_STOCK')||0)
+   if(!Number.isFinite(stock)||stock<0||!Number.isFinite(minimum)||minimum<0)throw new Error('Invalid stock value for '+material)
+   updates['items/'+uid]={material_no:material,aliases,category:String(get('CATEGORY')||'').trim().toUpperCase(),nama_id:String(get('ITEM_NAME','NAMA_ID','NAMA')||'').trim().toUpperCase(),nama_cn:String(get('NAMA_CN')||'').trim().toUpperCase(),area:String(get('AREA')||'K1').trim().toUpperCase(),location:String(get('LOCATION')||'').trim().toUpperCase(),uom:String(get('UOM')||'PCS').trim().toUpperCase(),stok:stock,min_stock:minimum,foto_url:String(get('FOTO_URL')||'').trim(),updated_at:Date.now()}
+  }
+  if(!Object.keys(updates).length)throw new Error('No valid rows found. Check the MATERIAL_NO column.')
+  if(!confirm('Import '+Object.keys(updates).length+' item records? Existing matching Material No records will be updated. No records will be deleted.'))return
+  await update(dbRef(db),updates);alert(Object.keys(updates).length+' item records imported.')
+ }catch(e){alert('Import failed: '+e.message)}finally{importing.value=false;event.target.value=''}
+}
+
 </script>
 
 <template>
   <section class="panel">
-    <div class="panel-head"><div><p class="eyebrow">INVENTORY FOUNDATION</p><h3>Item Master</h3></div><button v-if="auth.isTeamLeader" class="btn btn-primary" @click="resetForm(); showForm=!showForm">＋ Add Item</button></div>
+    <div class="panel-head"><div><p class="eyebrow">INVENTORY FOUNDATION</p><h3>Item Master</h3></div><div v-if="auth.isTeamLeader" class="flex items-center gap-2 flex-wrap"><button class="btn btn-light" @click="downloadTemplate">Excel Template</button><button class="btn btn-light" @click="importInput?.click()">{{importing ? "Importing…" : "Import Excel"}}</button><input ref="importInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" @change="importItems"><button class="btn btn-light" @click="exportItems">Export Excel</button><button class="btn btn-primary" @click="resetForm(); showForm=!showForm">＋ Add Item</button></div></div>
     <div class="toolbar wrap"><input v-model="query" class="field search-field" placeholder="Search material number, name, category, location…"><select v-model="area" class="field"><option value="ALL">All Areas</option><option value="K1">Building K1</option><option value="H">Building H2</option></select></div>
     <form v-if="showForm && auth.isTeamLeader" class="form-grid mt-4" @submit.prevent="save">
       <label>Material No<input v-model="form.material_no" class="field" required></label>
@@ -60,7 +123,7 @@ function editItem(item) {
       <label>Current Stock<input v-model.number="form.stok" type="number" min="0" step="0.01" class="field"></label>
       <label>Minimum Stock Alert<input v-model.number="form.min_stock" type="number" min="0" step="0.01" class="field"></label>
       <label>Condition<select v-model="form.kondisi" class="field"><option>NORMAL</option><option>DAMAGED</option></select></label>
-      <label>Photo URL<input v-model="form.foto_url" type="url" class="field" placeholder="Cloudinary URL"></label>
+      <label>Photo URL<input v-model="form.foto_url" type="url" class="field" placeholder="Cloudinary URL"></label><label>Upload Item Photo<input type="file" accept="image/*" class="field" :disabled="photoBusy" @change="uploadItemPhoto"><small class="subtle">{{photoBusy ? "Compressing and uploading…" : "Photo is compressed before Cloudinary upload."}}</small></label>
       <div class="span-all"><button class="btn btn-primary" :disabled="saving">{{saving ? 'Saving…' : (form.id ? 'Update Item' : 'Save Item')}}</button><button type="button" class="btn btn-light ml-2" @click="showForm=false; resetForm()">Cancel</button></div>
     </form>
     <div class="table-scroll mt-4"><table><thead><tr><th>Photo</th><th>Material No</th><th>Item Name</th><th>Category</th><th>Area</th><th>Location</th><th>Stock</th><th>Min. Stock</th><th>UoM</th><th>Action</th></tr></thead>
