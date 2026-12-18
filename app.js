@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import {
-  getDatabase, ref, onValue, set, update, remove, get
+  getDatabase, ref, onValue, set, update, remove
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
 import {
   getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
@@ -220,7 +220,7 @@ function renderItems() {
   const list = Object.entries(items).filter(([uid, it]) => {
     if (area && upper(it.area) !== area) return false;
     if (!q) return true;
-    const hay = [uid, it.material_no, it.nama_id, it.nama_cn, it.category, ...(it.aliases || [])]
+    const hay = [uid, it.material_no, it.nama_id, it.nama_cn, it.category, it.location, it.uom, ...(it.aliases || [])]
       .join(" ")
       .toUpperCase();
     return hay.includes(q);
@@ -233,6 +233,7 @@ function renderItems() {
         <div class="item-title">${esc(upper(it.nama_id))}</div>
         <div class="item-sub">${esc(upper(it.material_no))} ${it.nama_cn ? `· ${esc(upper(it.nama_cn))}` : ""}</div>
         <div class="item-sub"><span class="badge info">${esc(upper(it.category || "UNCATEGORIZED"))}</span> <span class="badge">${esc(upper(it.area === "H" ? "BUILDING H2" : it.area === "K1" ? "BUILDING K1" : it.area || "-"))}</span></div>
+        ${it.location ? `<div class="item-sub">LOCATION: ${esc(upper(it.location))}</div>` : ""}
         
         ${(it.aliases && it.aliases.length) ? `<div class="item-sub">OTHER NAMES: ${esc(it.aliases.map(upper).join("; "))}</div>` : ""}
         <div class="item-stock">${fmt(it.stok)} <span class="muted">${esc(upper(it.uom))}</span></div>
