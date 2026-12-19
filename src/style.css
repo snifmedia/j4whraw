@@ -498,3 +498,50 @@ tr:hover td{background:#f7f7f7}
  .panel{padding:15px}
  .login-wrap{background:linear-gradient(160deg,#101010 0%,#242424 48%,#e53935 48.5%,#f4f4f4 49%)}
 }
+
+/* Final item presentation: square photos, independent brand field, readable names */
+.item-photo{
+  width:64px;
+  height:64px;
+  aspect-ratio:1 / 1;
+  flex:0 0 64px;
+  object-fit:contain;
+  padding:5px;
+  border-radius:4px;
+  background:#f5f5f5;
+}
+.item-detail-photo,
+.item-profile-visual img,
+.selected-material-photo{
+  width:min(280px,100%);
+  height:auto;
+  aspect-ratio:1 / 1;
+  object-fit:contain;
+}
+.table-scroll td.item-name-cell{
+  min-width:280px;
+  width:420px;
+  max-width:680px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  line-height:1.5;
+  vertical-align:middle;
+}
+.table-scroll th:has(+ td.item-name-cell){white-space:normal}
+.item-profile-summary h4{
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  line-height:1.25;
+}
+.picking-material-copy{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+.picking-brand{align-self:flex-start;margin-bottom:2px}
+.picking-item-name{margin:2px 0 0;white-space:normal;overflow-wrap:anywhere;line-height:1.45;font-size:.8rem}
+.stock-alert-identity{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+.stock-alert-identity b,.stock-alert-identity small{white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+@media(max-width:560px){
+  .item-photo{width:56px;height:56px;flex-basis:56px}
+  .table-scroll td.item-name-cell{min-width:240px;width:300px;max-width:420px}
+}
