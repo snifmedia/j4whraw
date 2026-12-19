@@ -149,13 +149,25 @@ async function importItems(event){
       <tbody><tr v-for="i in filtered" :key="i.id" class="cursor-pointer" @click="openItem(i)"><td><img v-if="i.foto_url" :src="i.foto_url" class="item-photo" alt="Material"><span v-else>—</span></td><td>{{i.material_no}}</td><td>{{i.nama_id}}</td><td>{{i.category || '—'}}</td><td>{{i.area === 'H' ? 'Building H2' : 'Building K1'}}</td><td>{{i.location || '—'}}</td><td>{{i.stok ?? 0}}</td><td>{{i.min_stock || 0}}</td><td>{{i.uom}}</td><td><button v-if="auth.isTeamLeader" class="btn btn-light" @click.stop="editItem(i)">Edit</button><button class="btn btn-light ml-1" @click.stop="openItem(i)">Details</button></td></tr><tr v-if="!filtered.length"><td colspan="10" class="empty-state">No materials found.</td></tr></tbody>
     </table></div>
   </section>
-  <div v-if="selectedItem" class="modal-backdrop" @click.self="selected=null">
-    <section class="panel item-detail-panel">
-      <div class="panel-head"><div><p class="eyebrow">ITEM MASTER · DETAIL</p><h3>{{selectedItem.material_no}}</h3></div><button class="btn btn-light" @click="selected=null">Close</button></div>
-      <img v-if="selectedItem.foto_url" :src="selectedItem.foto_url" class="item-detail-photo" alt="Material photo">
-      <div class="form-grid mt-3"><div><b>Item Name</b><p>{{selectedItem.nama_id}}</p></div><div><b>Chinese Name</b><p>{{selectedItem.nama_cn || '—'}}</p></div><div><b>Category</b><p>{{selectedItem.category || '—'}}</p></div><div><b>Other Names</b><p>{{(selectedItem.aliases || []).join(', ') || '—'}}</p></div><div><b>Warehouse Area</b><p>{{selectedItem.area === 'H' ? 'Building H2' : 'Building K1'}}</p></div><div><b>Location</b><p>{{selectedItem.location || '—'}}</p></div><div><b>Stock</b><p>{{selectedItem.stok ?? 0}} {{selectedItem.uom}}</p></div><div><b>Minimum Stock</b><p>{{selectedItem.min_stock || 0}} {{selectedItem.uom}}</p></div></div>
-      <div class="panel mt-4"><h3>Recent Item Transactions</h3><div class="table-scroll"><table><thead><tr><th>Date</th><th>Reference</th><th>Movement</th><th>Quantity</th><th>Operator</th></tr></thead><tbody><tr v-for="t in itemHistory" :key="t.id"><td>{{transactionDate(t.timestamp ?? t.at)}}</td><td>{{t.work_no || t.reference || '—'}}</td><td>{{t.type}}</td><td>{{t.qty}} {{t.uom || selectedItem.uom}}</td><td>{{t.operator || '—'}}</td></tr><tr v-if="!itemHistory.length"><td colspan="5" class="empty-state">No item transactions recorded.</td></tr></tbody></table></div></div>
-      <button v-if="auth.isTeamLeader" class="btn btn-primary" @click="editItem(selected)">Edit Item</button>
+  <div v-if="selectedItem" class="modal-backdrop item-modal-backdrop" @click.self="selected=null">
+    <section class="panel item-detail-panel item-detail-redesign" role="dialog" aria-modal="true" aria-label="Item Master Detail">
+      <div class="item-detail-topbar"><div><p class="eyebrow">ITEM MASTER / INVENTORY PROFILE</p><h3>Item Master Detail</h3><span class="item-detail-code">{{selectedItem.material_no}}</span></div><div class="item-detail-actions"><button v-if="auth.isTeamLeader" class="btn btn-primary" type="button" @click="editItem(selected)">Edit Item</button><button class="btn btn-light" type="button" @click="selected=null">Close</button></div></div>
+      <div class="item-profile-hero">
+        <div class="item-profile-visual"><img v-if="selectedItem.foto_url" :src="selectedItem.foto_url" :alt="selectedItem.nama_id || 'Item photo'"><div v-else class="item-profile-no-photo"><span>NO PHOTO</span></div></div>
+        <div class="item-profile-summary"><span class="item-profile-kicker">{{selectedItem.category || 'MATERIAL ITEM'}}</span><h4>{{selectedItem.nama_id || 'Unnamed Item'}}</h4><p v-if="selectedItem.nama_cn" class="item-profile-cn">{{selectedItem.nama_cn}}</p><div class="item-profile-tags"><span>{{selectedItem.area === 'H' ? 'BUILDING H2' : 'BUILDING K1'}}</span><span>{{selectedItem.uom || 'UNIT'}}</span><span>{{selectedItem.kondisi || 'NORMAL'}}</span></div><div class="item-stock-highlight"><div><small>CURRENT STOCK</small><strong>{{selectedItem.stok ?? 0}} <em>{{selectedItem.uom || ''}}</em></strong></div><div><small>MINIMUM STOCK</small><strong>{{selectedItem.min_stock ?? 0}} <em>{{selectedItem.uom || ''}}</em></strong></div><span class="item-stock-state" :class="Number(selectedItem.stok||0)<=Number(selectedItem.min_stock||0)?'is-low':'is-safe'">{{Number(selectedItem.stok||0)<=Number(selectedItem.min_stock||0)?'LOW STOCK':'STOCK HEALTHY'}}</span></div></div>
+      </div>
+      <div class="item-detail-section-heading"><div><p class="eyebrow">ITEM SPECIFICATION</p><h4>Basic Information</h4></div></div>
+      <div class="item-spec-grid">
+        <article class="item-spec-card"><span>Material No.</span><strong>{{selectedItem.material_no || '—'}}</strong></article>
+        <article class="item-spec-card"><span>Item Name</span><strong>{{selectedItem.nama_id || '—'}}</strong></article>
+        <article class="item-spec-card"><span>Chinese Name</span><strong>{{selectedItem.nama_cn || '—'}}</strong></article>
+        <article class="item-spec-card"><span>Category</span><strong>{{selectedItem.category || '—'}}</strong></article>
+        <article class="item-spec-card"><span>Other Names</span><strong>{{(selectedItem.aliases || []).join(', ') || '—'}}</strong></article>
+        <article class="item-spec-card"><span>Warehouse Area</span><strong>{{selectedItem.area === 'H' ? 'Building H2' : 'Building K1'}}</strong></article>
+        <article class="item-spec-card"><span>Storage Location</span><strong>{{selectedItem.location || '—'}}</strong></article>
+        <article class="item-spec-card"><span>Condition</span><strong>{{selectedItem.kondisi || 'NORMAL'}}</strong></article>
+      </div>
+      <section class="item-history-section"><div class="item-detail-section-heading"><div><p class="eyebrow">AUDIT TRAIL</p><h4>Recent Transactions</h4></div><span class="count-pill">{{itemHistory.length}} records</span></div><div class="table-scroll"><table><thead><tr><th>Date &amp; Time</th><th>Work Note No.</th><th>Movement</th><th>Quantity</th><th>Operator</th></tr></thead><tbody><tr v-for="t in itemHistory" :key="t.id"><td>{{transactionDate(t.timestamp ?? t.at)}}</td><td>{{t.work_no || t.reference || '—'}}</td><td>{{t.type || '—'}}</td><td>{{t.qty ?? '—'}} {{t.uom || selectedItem.uom}}</td><td>{{t.operator || '—'}}</td></tr><tr v-if="!itemHistory.length"><td colspan="5" class="empty-state">No item transactions recorded.</td></tr></tbody></table></div></section>
     </section>
   </div>
 </template>
