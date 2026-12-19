@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import * as XLSX from 'xlsx'
 import { CLOUDINARY_CONFIG } from '../../firebase-config.js'
-import { push, ref as dbRef, set, update, remove } from 'firebase/database'
+import { push, ref as dbRef, set, update } from 'firebase/database'
 import { db } from '../services/firebase'
 import { useAuthStore } from '../stores/auth'
 import { useWarehouseStore } from '../stores/warehouse'
@@ -49,14 +49,45 @@ async function save() {
   finally { saving.value = false }
 }
 async function deleteItem(item) {
-  if (!auth.isTeamLeader || saving.value) return
+  if (!auth.isStockController || saving.value) return
   const linkedPlans = store.planList.filter(p => p.item_uid === item.id)
-  const linkedTransactions = store.transactionList.filter(t => t.item_uid === item.id)
-  if (linkedPlans.length || linkedTransactions.length) return alert('This item is linked to '+linkedPlans.length+' supply plan(s) and '+linkedTransactions.length+' transaction(s). Delete or resolve those records first. The audit history will not be removed automatically.')
-  if (!confirm('Permanently delete item '+item.material_no+'? This cannot be undone.')) return
+  const planIds = new Set(linkedPlans.map(p => p.id))
+  const linkedTransactions = store.transactionList.filter(t => t.item_uid === item.id || (t.plan_id && planIds.has(t.plan_id)))
+  const linkedBalances = Object.entries(store.balances || {}).filter(([key, balance]) =>
+    key.endsWith('__' + item.id) || balance?.item_uid === item.id
+  )
+  const summary = 'Delete item ' + (item.material_no || item.id) + '?\\n' +
+    linkedPlans.length + ' linked Supply Plan(s) and ' + linkedBalances.length + ' active balance(s) will be removed.\\n' +
+    linkedTransactions.length + ' transaction(s) will be retained as archived audit records with their original item and plan details.\\n\\n' +
+    'This action cannot be undone.'
+  if (!confirm(summary)) return
   saving.value = true
-  try { await remove(dbRef(db, 'items/' + item.id)); selected.value = null; alert('Item deleted.') }
-  catch (error) { alert('Unable to delete item: ' + error.message) }
+  try {
+    const now = Date.now()
+    const changes = { ['items/' + item.id]: null }
+    for (const plan of linkedPlans) changes['supply_plans/' + plan.id] = null
+    for (const [key] of linkedBalances) changes['balances/' + key] = null
+    for (const tx of linkedTransactions) {
+      const plan = linkedPlans.find(p => p.id === tx.plan_id) || {}
+      const base = 'transactions/' + tx.id + '/'
+      changes[base + 'deleted_item_uid'] = item.id
+      changes[base + 'item_uid'] = null
+      changes[base + 'item_name'] = tx.item_name || item.nama_id || ''
+      changes[base + 'material_no'] = tx.material_no || item.material_no || ''
+      changes[base + 'foto_url'] = tx.foto_url || item.foto_url || ''
+      changes[base + 'uom'] = tx.uom || item.uom || ''
+      changes[base + 'erp_code'] = tx.erp_code || plan.erp_code || ''
+      changes[base + 'plan_reference'] = tx.plan_reference || plan.plan_reference || ''
+      changes[base + 'work_no'] = tx.work_no || plan.work_no || ''
+      changes[base + 'destination'] = tx.destination || plan.destination || ''
+      changes[base + 'archived_item'] = true
+      changes[base + 'archived_at'] = now
+    }
+    await update(dbRef(db), changes)
+    selected.value = null
+    showForm.value = false
+    alert('Item deleted. Linked plans and active balances were removed; transaction history was preserved as archived audit records.')
+  } catch (error) { alert('Unable to delete item and archive its history: ' + error.message) }
   finally { saving.value = false }
 }
 function editItem(item) {
