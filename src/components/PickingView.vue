@@ -115,7 +115,7 @@ async function submit(plan) {
       ['transactions/' + transactionId]: {
         type: 'PICKING_ACTUAL', timestamp: now, work_no: currentPlan.work_no || '', plan_id: plan.id,
         destination: destination === 'FG' ? 'FINISH GOODS' : currentPlan.destination,
-        item_uid: currentPlan.item_uid, material_no: currentItem.material_no || '', foto_url: currentItem.foto_url || '',
+        item_uid: currentPlan.item_uid, brand: String(currentItem.brand || 'NIKE').toUpperCase(), material_no: currentItem.material_no || '', foto_url: currentItem.foto_url || '',
         proof_url: proofUrl, qty, stock_before: currentStock, stock_after: nextStock,
         reference: currentPlan.work_no || '', uom: currentItem.uom || '', status_after: status,
         note, operator: String(auth.user?.displayName || auth.user?.email || 'Warehouse Operator').toUpperCase()
@@ -147,7 +147,7 @@ async function submit(plan) {
       <div class="panel-head"><div><p class="eyebrow">{{p.destination || '—'}} · DUE {{p.due_date || '—'}}</p><h3>{{p.work_no}} <span class="subtle">· {{p.erp_code || 'No ERP'}}</span></h3></div><span class="status-pill">{{p.status || 'OPEN'}}</span></div>
       <div class="flex items-center gap-3">
         <img v-if="store.items[p.item_uid]?.foto_url" :src="store.items[p.item_uid].foto_url" class="item-photo" alt="Material">
-        <div><strong>{{store.items[p.item_uid]?.material_no || p.item_uid}}</strong><p class="subtle">{{store.items[p.item_uid]?.nama_id || ''}} · {{store.items[p.item_uid]?.area === 'H' ? 'Building H2' : 'Building K1'}}</p></div>
+        <div><span class="brand-label" :class="(store.items[p.item_uid]?.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{store.items[p.item_uid]?.brand || 'NIKE'}}</span><strong>{{store.items[p.item_uid]?.material_no || p.item_uid}}</strong><p class="subtle">{{store.items[p.item_uid]?.nama_id || ''}} · {{store.items[p.item_uid]?.area === 'H' ? 'Building H2' : 'Building K1'}}</p></div>
       </div>
       <div class="form-grid mt-3">
         <label>Planned Quantity<input class="field" :value="fmt(p.qty_plan)" disabled></label>
