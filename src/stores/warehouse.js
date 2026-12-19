@@ -1,0 +1,27 @@
+import { defineStore } from 'pinia'
+import { onValue, ref } from 'firebase/database'
+import { db } from '../services/firebase'
+
+const paths = ['items','supply_plans','balances','transactions','master_options']
+export const useWarehouseStore = defineStore('warehouse', {
+  state: () => ({ items:{}, supply_plans:{}, balances:{}, transactions:{}, master_options:{}, connected:false, loading:true, loadedPaths:[], errors:[], warnings:[], stops:[] }),
+  getters: {
+    itemList: s => Object.entries(s.items).map(([id,item]) => ({ id, ...item })),
+    planList: s => Object.entries(s.supply_plans).map(([id,plan]) => ({ id, ...plan })),
+    transactionList: s => Object.entries(s.transactions).map(([id,tx]) => ({ id, ...tx })).sort((a,b)=>(b.timestamp||0)-(a.timestamp||0)),
+    lowStockItems: s => Object.entries(s.items).map(([id,item])=>({id,...item})).filter(i=>Number(i.min_stock||0)>0 && Number(i.stok||0)<=Number(i.min_stock||0)),
+    criticalStockItems() { return this.lowStockItems.filter(i=>Number(i.stok||0)<=Number(i.min_stock||0)*0.5) }
+  },
+  actions: {
+    start() {
+      if (this.stops.length) return
+      this.loadedPaths=[]
+      this.errors=[]
+      this.warnings=[]
+      this.loading=true
+      this.stops.push(onValue(ref(db,'.info/connected'),s=>{this.connected=s.val()===true}))
+      for (const path of paths) this.stops.push(onValue(ref(db,path),s=>{this[path]=s.val()||{};this.errors=this.errors.filter(message=>!message.startsWith(path+':'));this.warnings=this.warnings.filter(message=>!message.startsWith(path+':'));if(!this.loadedPaths.includes(path))this.loadedPaths.push(path);this.loading=this.loadedPaths.length<paths.length},e=>{const message=path+': '+e.message;const target=path==='master_options'?this.warnings:this.errors;if(!target.includes(message))target.push(message);if(!this.loadedPaths.includes(path))this.loadedPaths.push(path);this.loading=this.loadedPaths.length<paths.length}))
+    },
+    stop() { this.stops.forEach(fn=>fn()); this.stops=[]; this.items={}; this.supply_plans={}; this.balances={}; this.transactions={}; this.master_options={}; this.connected=false; this.loading=true; this.loadedPaths=[]; this.errors=[]; this.warnings=[] }
+  }
+})

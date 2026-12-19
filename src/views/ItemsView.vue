@@ -1,0 +1,161 @@
+<script setup>
+import { computed, ref } from 'vue'
+import * as XLSX from 'xlsx'
+import { CLOUDINARY_CONFIG } from '../../firebase-config.js'
+import { push, ref as dbRef, set, update } from 'firebase/database'
+import { db } from '../services/firebase'
+import { useAuthStore } from '../stores/auth'
+import { useWarehouseStore } from '../stores/warehouse'
+
+const auth = useAuthStore()
+const store = useWarehouseStore()
+const query = ref('')
+const area = ref('ALL')
+const showForm = ref(false)
+const saving = ref(false)
+const selected = ref(null)
+const importing = ref(false)
+const importInput = ref(null)
+const photoBusy = ref(false)
+const masterOptions = computed(() => store.master_options || {})
+const categoryOptions = computed(() => [...new Set(['CARTON','INNER BOX','LABEL','STICKER','TAPE','HANGTAG', ...Object.keys(masterOptions.value.categories || {}).filter(k => masterOptions.value.categories[k] === true)])].sort())
+const locationOptions = computed(() => [...new Set(['RACK','ROW','SLOT', ...Object.keys(masterOptions.value.locations || {}).filter(k => masterOptions.value.locations[k] === true)])].sort())
+const uomOptions = computed(() => [...new Set(['PCS','ROLL','SHEET','BOX','SET','KG','METER', ...Object.keys(masterOptions.value.uoms || {}).filter(k => masterOptions.value.uoms[k] === true)])].sort())
+const form = ref({ material_no: '', nama_id: '', nama_cn: '', aliases: '', category: 'CARTON', area: 'K1', location: '', uom: 'PCS', stok: 0, min_stock: 0, kondisi: 'NORMAL', foto_url: '' })
+const filtered = computed(() => store.itemList.filter(i => {
+  if (area.value !== 'ALL' && i.area !== area.value) return false
+  return [i.material_no, i.nama_id, i.nama_cn, i.category, i.location, ...(Array.isArray(i.aliases) ? i.aliases : [])].join(' ').toLowerCase().includes(query.value.toLowerCase())
+}).sort((a,b) => String(a.material_no || '').localeCompare(String(b.material_no || ''), undefined, { numeric: true })))
+const selectedItem = computed(() => selected.value ? (store.items[selected.value.id] || selected.value) : null)
+const itemHistory = computed(() => selectedItem.value ? store.transactionList.filter(t => t.item_uid === selectedItem.value.id).slice(0, 30) : [])
+const transactionDate = value => { if (value === null || value === undefined || value === '') return '—'; const date = new Date(value); return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString() }
+function resetForm() { form.value = { material_no: '', nama_id: '', nama_cn: '', aliases: '', category: 'CARTON', area: 'K1', location: '', uom: 'PCS', stok: 0, min_stock: 0, kondisi: 'NORMAL', foto_url: '' } }
+function openItem(item) { selected.value = item }
+async function save() {
+  if (!auth.isTeamLeader || saving.value) return
+  const material = form.value.material_no.trim().toUpperCase()
+  const name = form.value.nama_id.trim().toUpperCase()
+  const stock = Number(form.value.stok), minimum = Number(form.value.min_stock)
+  if (!material || !name || !Number.isFinite(stock) || stock < 0 || !Number.isFinite(minimum) || minimum < 0) return alert('Check material number, item name, and stock values.')
+  if (store.itemList.some(i => i.material_no?.toUpperCase() === material && i.id !== form.value.id)) return alert('This Material No already exists.')
+  const data = { material_no: material, nama_id: name, nama_cn: form.value.nama_cn.trim().toUpperCase(), aliases: String(form.value.aliases || '').split(/[;,]/).map(x => x.trim().toUpperCase()).filter(Boolean), category: String(form.value.category || 'CARTON').trim().toUpperCase(), area: String(form.value.area || 'K1').trim().toUpperCase(), location: String(form.value.location || '').trim().toUpperCase(), uom: String(form.value.uom || 'PCS').trim().toUpperCase(), stok: stock, min_stock: minimum, kondisi: form.value.kondisi, foto_url: form.value.foto_url.trim(), updated_at: Date.now() }
+  saving.value = true
+  try {
+    if (form.value.id) await update(dbRef(db, 'items/' + form.value.id), data)
+    else await set(push(dbRef(db, 'items')), { ...data, created_at: Date.now() })
+    showForm.value = false
+    resetForm()
+  } catch (error) { alert('Unable to save item: ' + error.message) }
+  finally { saving.value = false }
+}
+function editItem(item) {
+  form.value = { ...item, aliases: (item.aliases || []).join('; '), id: item.id }
+  selected.value = null
+  showForm.value = true
+}
+
+async function uploadItemPhoto(event) {
+  const file=event.target.files?.[0]
+  if(!file)return
+  if(!file.type.startsWith('image/')||file.size>25*1024*1024){alert('Choose an image up to 25 MB.');return}
+  if(!CLOUDINARY_CONFIG?.cloudName||!CLOUDINARY_CONFIG?.uploadPreset){alert('Cloudinary configuration is incomplete.');return}
+  photoBusy.value=true
+  try{
+    const bitmap=await createImageBitmap(file)
+    const scale=Math.min(1,900/Math.max(bitmap.width,bitmap.height))
+    const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale))
+    const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Image processing is unavailable in this browser.');ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.()
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.72))
+    if(!blob)throw new Error('Photo compression failed.')
+    const body=new FormData();body.append('file',blob,'item.jpg');body.append('upload_preset',CLOUDINARY_CONFIG.uploadPreset)
+    const res=await fetch('https://api.cloudinary.com/v1_1/'+CLOUDINARY_CONFIG.cloudName+'/image/upload',{method:'POST',body})
+    const data=await res.json();if(!res.ok||!data.secure_url)throw new Error(data.error?.message||'Upload failed.')
+    form.value.foto_url=data.secure_url
+  }catch(e){alert('Item photo upload failed: '+e.message)}finally{photoBusy.value=false;event.target.value=''}
+}
+function exportItems(){
+ if(!auth.isTeamLeader)return
+ const rows=store.itemList.map(i=>({ITEM_UID:i.id,MATERIAL_NO:i.material_no,NAMA_LAIN:(i.aliases||[]).join('; '),CATEGORY:i.category,ITEM_NAME:i.nama_id,NAMA_CN:i.nama_cn,AREA:i.area,LOCATION:i.location,UOM:i.uom,STOCK:i.stok,MIN_STOCK:i.min_stock,FOTO_URL:i.foto_url}))
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'ITEM_MASTER');XLSX.writeFile(wb,'ITEM_MASTER_WMS_'+new Date().toISOString().slice(0,10)+'.xlsx')
+}
+function downloadTemplate(){
+ if(!auth.isTeamLeader)return
+ const rows=[{ITEM_UID:'',MATERIAL_NO:'NKG0600236',NAMA_LAIN:'',CATEGORY:'CARTON',ITEM_NAME:'SAMPLE MATERIAL',NAMA_CN:'',AREA:'K1',LOCATION:'RACK A',UOM:'PCS',STOCK:0,MIN_STOCK:0,FOTO_URL:''}]
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'ITEM_TEMPLATE');XLSX.writeFile(wb,'WMS_ITEM_MASTER_TEMPLATE.xlsx')
+}
+async function importItems(event){
+ const file=event.target.files?.[0];if(!file)return
+ if(!auth.isTeamLeader||importing.value)return
+ importing.value=true
+ try{
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),sheet=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(sheet,{defval:''})
+  if(!rows.length)throw new Error('The selected worksheet is empty.')
+  const updates={}
+  const existingByMaterial=new Map(store.itemList.map(i=>[String(i.material_no||'').toUpperCase(),i]))
+  const seen=new Set()
+  for(const row of rows){
+   const get=(...names)=>{const k=Object.keys(row).find(x=>names.includes(x.trim().toUpperCase()));return k?row[k]:''}
+   const material=String(get('MATERIAL_NO','MATERIAL NO')).trim().toUpperCase()
+   if(!material)throw new Error('A row is missing MATERIAL_NO. Correct the file before importing.')
+   if(seen.has(material))throw new Error('Duplicate Material No in file: '+material)
+   seen.add(material)
+   const suppliedUid=String(get('ITEM_UID','UID')).trim()
+   const matched=existingByMaterial.get(material)
+   const uid=suppliedUid||matched?.id||('item_'+Date.now()+'_'+Math.random().toString(36).slice(2,8))
+   const existing=store.items[uid]
+   if(suppliedUid&&existing&&String(existing.material_no||'').toUpperCase()!==material)throw new Error('ITEM_UID '+suppliedUid+' belongs to a different Material No.')
+   if(matched&&suppliedUid&&matched.id!==suppliedUid)throw new Error('ITEM_UID does not match the existing record for '+material+'.')
+   const prior=existing||matched||{}
+   const aliasesRaw=String(get('NAMA_LAIN','ALIASES','OTHER_NAMES')||'').trim()
+   const aliases=aliasesRaw?aliasesRaw.split(/[;,]/).map(x=>x.trim().toUpperCase()).filter(Boolean):(prior.aliases||[])
+   const stockRaw=get('STOCK','STOK'),minimumRaw=get('MIN_STOCK','MINIMUM_STOCK')
+   const stock=stockRaw===''?Number(prior.stok||0):Number(stockRaw)
+   const minimum=minimumRaw===''?Number(prior.min_stock||0):Number(minimumRaw)
+   const itemName=String(get('ITEM_NAME','NAMA_ID','NAMA')||prior.nama_id||'').trim().toUpperCase()
+   if(!itemName)throw new Error('Missing ITEM_NAME for '+material)
+   if(!Number.isFinite(stock)||stock<0||!Number.isFinite(minimum)||minimum<0)throw new Error('Invalid stock value for '+material)
+   const areaRaw=String(get('AREA')||prior.area||'K1').trim().toUpperCase()
+   if(!['K1','H'].includes(areaRaw))throw new Error('AREA must be K1 or H for '+material)
+   updates['items/'+uid]={...prior,material_no:material,aliases,category:String(get('CATEGORY')||prior.category||'CARTON').trim().toUpperCase(),nama_id:itemName,nama_cn:String(get('NAMA_CN')||prior.nama_cn||'').trim().toUpperCase(),area:areaRaw,location:String(get('LOCATION')||prior.location||'').trim().toUpperCase(),uom:String(get('UOM')||prior.uom||'PCS').trim().toUpperCase(),stok:stock,min_stock:minimum,foto_url:String(get('FOTO_URL')||prior.foto_url||'').trim(),updated_at:Date.now(),created_at:prior.created_at||Date.now()}
+  }
+  if(!Object.keys(updates).length)throw new Error('No valid rows found. Check the MATERIAL_NO column.')
+  if(!confirm('Import '+Object.keys(updates).length+' item records? Existing matching Material No records will be updated. No records will be deleted.'))return
+  await update(dbRef(db),updates);alert(Object.keys(updates).length+' item records imported.')
+ }catch(e){alert('Import failed: '+e.message)}finally{importing.value=false;event.target.value=''}
+}
+
+</script>
+
+<template>
+  <section class="panel">
+    <div class="panel-head"><div><p class="eyebrow">INVENTORY FOUNDATION</p><h3>Item Master</h3></div><div v-if="auth.isTeamLeader" class="flex items-center gap-2 flex-wrap"><button class="btn btn-light" @click="downloadTemplate">Excel Template</button><button class="btn btn-light" @click="importInput?.click()">{{importing ? "Importing…" : "Import Excel"}}</button><input ref="importInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" @change="importItems"><button class="btn btn-light" @click="exportItems">Export Excel</button><button class="btn btn-primary" @click="resetForm(); showForm=!showForm">＋ Add Item</button></div></div>
+    <div class="toolbar wrap"><input v-model="query" class="field search-field" placeholder="Search material number, name, category, location…"><select v-model="area" class="field"><option value="ALL">All Areas</option><option value="K1">Building K1</option><option value="H">Building H2</option></select></div>
+    <form v-if="showForm && auth.isTeamLeader" class="form-grid mt-4" @submit.prevent="save">
+      <label>Material No<input v-model="form.material_no" class="field" required></label>
+      <label>Item Name<input v-model="form.nama_id" class="field" required></label>
+      <label>Chinese Name<input v-model="form.nama_cn" class="field"></label>
+      <label>Category<input v-model="form.category" class="field" list="itemCategories"><datalist id="itemCategories"><option v-for="v in categoryOptions" :key="v" :value="v"></option></datalist></label>
+      <label>Other Names (separate with ;)<input v-model="form.aliases" class="field"></label>
+      <label>Item Location<input v-model="form.location" class="field" list="itemLocations" placeholder="Rack / Row / Slot"><datalist id="itemLocations"><option v-for="v in locationOptions" :key="v" :value="v"></option></datalist></label>
+      <label>Warehouse Area<select v-model="form.area" class="field"><option value="K1">Building K1</option><option value="H">Building H2</option></select></label>
+      <label>Unit of Measure<input v-model="form.uom" class="field" list="itemUoms" required><datalist id="itemUoms"><option v-for="v in uomOptions" :key="v" :value="v"></option></datalist></label>
+      <label>Current Stock<input v-model.number="form.stok" type="number" min="0" step="0.01" class="field"></label>
+      <label>Minimum Stock Alert<input v-model.number="form.min_stock" type="number" min="0" step="0.01" class="field"></label>
+      <label>Condition<select v-model="form.kondisi" class="field"><option>NORMAL</option><option>DAMAGED</option></select></label>
+      <label>Photo URL<input v-model="form.foto_url" type="url" class="field" placeholder="Cloudinary URL"></label><label>Upload Item Photo<input type="file" accept="image/*" class="field" :disabled="photoBusy" @change="uploadItemPhoto"><small class="subtle">{{photoBusy ? "Compressing and uploading…" : "Photo is compressed before Cloudinary upload."}}</small></label>
+      <div class="span-all"><button class="btn btn-primary" :disabled="saving">{{saving ? 'Saving…' : (form.id ? 'Update Item' : 'Save Item')}}</button><button type="button" class="btn btn-light ml-2" @click="showForm=false; resetForm()">Cancel</button></div>
+    </form>
+    <div class="table-scroll mt-4"><table><thead><tr><th>Photo</th><th>Material No</th><th>Item Name</th><th>Category</th><th>Area</th><th>Location</th><th>Stock</th><th>Min. Stock</th><th>UoM</th><th>Action</th></tr></thead>
+      <tbody><tr v-for="i in filtered" :key="i.id" class="cursor-pointer" @click="openItem(i)"><td><img v-if="i.foto_url" :src="i.foto_url" class="item-photo" alt="Material"><span v-else>—</span></td><td>{{i.material_no}}</td><td>{{i.nama_id}}</td><td>{{i.category || '—'}}</td><td>{{i.area === 'H' ? 'Building H2' : 'Building K1'}}</td><td>{{i.location || '—'}}</td><td>{{i.stok ?? 0}}</td><td>{{i.min_stock || 0}}</td><td>{{i.uom}}</td><td><button v-if="auth.isTeamLeader" class="btn btn-light" @click.stop="editItem(i)">Edit</button><button class="btn btn-light ml-1" @click.stop="openItem(i)">Details</button></td></tr><tr v-if="!filtered.length"><td colspan="10" class="empty-state">No materials found.</td></tr></tbody>
+    </table></div>
+  </section>
+  <div v-if="selectedItem" class="modal-backdrop" @click.self="selected=null">
+    <section class="panel item-detail-panel">
+      <div class="panel-head"><div><p class="eyebrow">ITEM MASTER · DETAIL</p><h3>{{selectedItem.material_no}}</h3></div><button class="btn btn-light" @click="selected=null">Close</button></div>
+      <img v-if="selectedItem.foto_url" :src="selectedItem.foto_url" class="item-detail-photo" alt="Material photo">
+      <div class="form-grid mt-3"><div><b>Item Name</b><p>{{selectedItem.nama_id}}</p></div><div><b>Chinese Name</b><p>{{selectedItem.nama_cn || '—'}}</p></div><div><b>Category</b><p>{{selectedItem.category || '—'}}</p></div><div><b>Other Names</b><p>{{(selectedItem.aliases || []).join(', ') || '—'}}</p></div><div><b>Warehouse Area</b><p>{{selectedItem.area === 'H' ? 'Building H2' : 'Building K1'}}</p></div><div><b>Location</b><p>{{selectedItem.location || '—'}}</p></div><div><b>Stock</b><p>{{selectedItem.stok ?? 0}} {{selectedItem.uom}}</p></div><div><b>Minimum Stock</b><p>{{selectedItem.min_stock || 0}} {{selectedItem.uom}}</p></div></div>
+      <div class="panel mt-4"><h3>Recent Item Transactions</h3><div class="table-scroll"><table><thead><tr><th>Date</th><th>Reference</th><th>Movement</th><th>Quantity</th><th>Operator</th></tr></thead><tbody><tr v-for="t in itemHistory" :key="t.id"><td>{{transactionDate(t.timestamp ?? t.at)}}</td><td>{{t.work_no || t.reference || '—'}}</td><td>{{t.type}}</td><td>{{t.qty}} {{t.uom || selectedItem.uom}}</td><td>{{t.operator || '—'}}</td></tr><tr v-if="!itemHistory.length"><td colspan="5" class="empty-state">No item transactions recorded.</td></tr></tbody></table></div></div>
+      <button v-if="auth.isTeamLeader" class="btn btn-primary" @click="editItem(selected)">Edit Item</button>
+    </section>
+  </div>
+</template>

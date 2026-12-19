@@ -1,0 +1,61 @@
+<script setup>
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useAuthStore } from './stores/auth'
+import { useWarehouseStore } from './stores/warehouse'
+import DashboardView from './views/DashboardView.vue'
+import ItemsView from './views/ItemsView.vue'
+import StockView from './views/StockView.vue'
+import PlansView from './views/PlansView.vue'
+import HistoryView from './views/HistoryView.vue'
+import PickingView from './components/PickingView.vue'
+import SettingsView from './views/SettingsView.vue'
+const auth = useAuthStore(), warehouse = useWarehouseStore()
+const active = ref('dashboard')
+const views = [
+  ['dashboard','Dashboard'],['items','Item Master'],['plans','Supply Plan'],
+  ['picking','Picking & Dispatch'],['history','Transaction History'],['stock','Stock Control'],['settings','Master Settings']
+]
+const pageTitle = computed(()=>views.find(v=>v[0]===active.value)?.[1] || 'Dashboard')
+watch(() => auth.user, user => { if (user) warehouse.start(); else warehouse.stop() }, { immediate: true })
+onMounted(()=>auth.init())
+onUnmounted(()=>warehouse.stop())
+</script>
+
+<template>
+  <div class="min-h-screen">
+    <header class="topbar">
+      <div class="brand-lockup">
+        <img class="company-logo" src="https://www.disnakerja.com/wp-content/uploads/2020/12/PT-Golden-Victory-Manufacturies.jpg" alt="PT Golden Victory Manufacturies logo">
+        <div><p class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM</p><h1>WH Raw Material <span>- J4</span></h1><p class="subtle">Building K1 &amp; Building H2 · Material Storage and Distribution</p></div>
+      </div>
+      <div class="flex items-center gap-3 flex-wrap">
+        <span class="status-pill"><i :class="warehouse.connected?'online':''"></i>{{warehouse.connected?'ONLINE':'OFFLINE'}}</span>
+        <template v-if="auth.user"><span class="user-email">{{auth.user.displayName || auth.user.email?.split("@")[0]}}</span><button class="btn btn-light" @click="auth.logout()">Sign Out</button></template>
+      </div>
+    </header>
+    <template v-if="!auth.ready"><main class="page-wrap"><div class="panel">Checking authentication…</div></main></template>
+    <template v-else-if="!auth.user">
+      <main class="login-wrap"><section class="login-card"><img class="company-logo login-company-logo" src="https://www.disnakerja.com/wp-content/uploads/2020/12/PT-Golden-Victory-Manufacturies.jpg" alt="PT Golden Victory Manufacturies logo"><p class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM</p><h2>WH Raw Material - J4</h2><p class="subtle">Sign in with your authorized Google account to manage raw material operations.</p><button class="btn btn-primary w-full mt-6" @click="auth.login()">Continue with Google</button><p v-if="auth.error" class="error-text">{{auth.error}}</p></section></main>
+    </template>
+    <template v-else>
+      <nav class="nav-tabs"><button v-for="v in views" :key="v[0]" :class="{active:active===v[0]}" @click="active=v[0]">{{v[1]}}</button></nav>
+      <main class="page-wrap">
+        <section v-if="auth.error && auth.user" class="panel mb-3"><p class="error-text">{{auth.error}}</p><p class="subtle">Built-in authorized accounts can continue. Custom member roles remain unavailable until Firebase read access is configured.</p></section>
+        <section v-if="warehouse.warnings.length" class="panel mb-3"><p class="eyebrow">OPTIONAL SETTINGS UNAVAILABLE</p><p class="subtle">{{warehouse.warnings.join(' · ')}}. Default item categories, locations, and units remain available; custom Master Settings cannot sync until Firebase Rules permit access.</p></section>
+        <div class="page-heading"><div><p class="eyebrow">J4 OPERATIONS WORKSPACE</p><h2>{{pageTitle}}</h2></div></div>
+        <section v-if="warehouse.loading" class="panel"><p class="eyebrow">DATA SYNCHRONIZATION</p><h3>Loading warehouse records…</h3><p class="subtle">Waiting for Item Master, Supply Plans, Stock Balances, Transactions, and Master Settings.</p></section>
+        <section v-else-if="warehouse.errors.length" class="panel"><p class="eyebrow">DATABASE CONNECTION</p><h3>Some warehouse data could not be loaded</h3><p class="error-text">{{warehouse.errors.join(' · ')}}</p><p class="subtle">Check Firebase Realtime Database access rules and your connection. Do not create stock movements while data is incomplete.</p></section>
+        <template v-else>
+          <DashboardView v-if="active==='dashboard'"/>
+          <ItemsView v-else-if="active==='items'"/>
+          <PlansView v-else-if="active==='plans'"/>
+          <PickingView v-else-if="active==='picking'"/>
+          <HistoryView v-else-if="active==='history'"/>
+          <StockView v-else-if="active==='stock'"/>
+          <SettingsView v-else-if="active==='settings'"/>
+        </template>
+      </main>
+    </template>
+    <div v-if="warehouse.errors.length" class="toast-error">{{warehouse.errors.join(' · ')}}</div>
+  </div>
+</template>
