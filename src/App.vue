@@ -17,7 +17,7 @@ const views = [
 ]
 const visibleViews = computed(() => {
   if (auth.role === 'STOCK CONTROLLER') return views
-  if (auth.role === 'PICKER') return views.filter(v => ['dashboard','plans','picking','history'].includes(v[0]))
+  if (auth.role === 'PICKER') return views.filter(v => ['dashboard','items','plans','picking','history'].includes(v[0]))
   return views.filter(v => ['dashboard','items','plans','history','stock'].includes(v[0]))
 })
 const pageTitle = computed(()=>views.find(v=>v[0]===active.value)?.[1] || 'Dashboard')
