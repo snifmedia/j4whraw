@@ -1,6 +1,6 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
-import { update, ref as dbRef } from 'firebase/database'
+import { update, remove, ref as dbRef } from 'firebase/database'
 import * as XLSX from 'xlsx'
 import { db } from '../services/firebase'
 import { useAuthStore } from '../stores/auth'
@@ -42,6 +42,17 @@ const grouped = computed(() => {
   }
   return [...map.values()]
 })
+async function deletePlan(plan) {
+  if (!auth.isTeamLeader || saving.value) return
+  const actual = actualOf(plan)
+  const related = store.transactionList.filter(t => t.plan_id === plan.id)
+  if (actual > 0 || related.length) return alert('This plan has dispatch history ('+actual+' actual quantity, '+related.length+' transaction(s)). It cannot be deleted here because stock and audit records must remain consistent.')
+  if (!confirm('Permanently delete Supply Plan '+(plan.work_no || plan.id)+' for '+(store.items[plan.item_uid]?.material_no || plan.item_uid)+'?')) return
+  saving.value = true
+  try { await remove(dbRef(db, 'supply_plans/' + plan.id)); alert('Supply Plan deleted.') }
+  catch (error) { alert('Unable to delete Supply Plan: ' + error.message) }
+  finally { saving.value = false }
+}
 function exportPlans() {
   if (!auth.isTeamLeader) return
   const planRows = store.planList.map(p => ({
@@ -155,8 +166,8 @@ async function savePlan() {
   <section class="panel mt-4">
     <div class="panel-head"><div><p class="eyebrow">PRODUCTION SUPPLY CONTROL</p><h3>Supply Plan Overview</h3></div><button v-if="auth.isTeamLeader" class="btn btn-light" @click="exportPlans">Export Plans &amp; Balances</button></div>
     <div class="toolbar wrap"><input v-model="search" class="field search-field" placeholder="Search No Material, ERP, Paikong, material…"><select v-model="statusFilter" class="field"><option value="ALL">All Status</option><option value="OPEN">Open</option><option value="PARTIAL">Partial</option><option value="COMPLETED">Completed</option></select></div>
-    <div class="table-scroll mt-4"><table><thead><tr><th>Work Note No.</th><th>ERP Code</th><th>Paikong</th><th>Item Name</th><th>Destination</th><th>Due Date</th><th>Plan</th><th>Actual</th><th>Remaining</th><th>Status</th></tr></thead>
-      <tbody><tr v-for="p in filtered" :key="p.id"><td><strong class="plan-work-no">{{p.work_no || '—'}}</strong></td><td>{{p.erp_code || '—'}}</td><td>{{p.plan_reference || '—'}}</td><td><div class="item-cell"><img v-if="store.items[p.item_uid]?.foto_url" :src="store.items[p.item_uid].foto_url" class="item-photo" :alt="store.items[p.item_uid]?.nama_id || 'Material'"><div><b>{{store.items[p.item_uid]?.material_no || p.item_uid}}</b><small class="subtle">{{store.items[p.item_uid]?.nama_id || ''}}</small></div></div></td><td>{{String(p.destination || '').toUpperCase()==='FG' ? 'FINISH GOODS' : p.destination}}</td><td>{{p.due_date || '—'}}</td><td>{{p.qty_plan ?? 0}}</td><td>{{actualOf(p)}}</td><td>{{remainingOf(p)}}</td><td>{{p.status === 'SELESAI' ? 'COMPLETED' : p.status || 'OPEN'}}</td></tr><tr v-if="!filtered.length"><td colspan="10" class="empty-state">No supply plans found.</td></tr></tbody>
+    <div class="table-scroll mt-4"><table><thead><tr><th>Work Note No.</th><th>ERP Code</th><th>Paikong</th><th>Item Name</th><th>Destination</th><th>Due Date</th><th>Plan</th><th>Actual</th><th>Remaining</th><th>Status</th><th v-if="auth.isTeamLeader">Action</th></tr></thead>
+      <tbody><tr v-for="p in filtered" :key="p.id"><td><strong class="plan-work-no">{{p.work_no || '—'}}</strong></td><td>{{p.erp_code || '—'}}</td><td>{{p.plan_reference || '—'}}</td><td><div class="item-cell"><img v-if="store.items[p.item_uid]?.foto_url" :src="store.items[p.item_uid].foto_url" class="item-photo" :alt="store.items[p.item_uid]?.nama_id || 'Material'"><div><b>{{store.items[p.item_uid]?.material_no || p.item_uid}}</b><small class="subtle">{{store.items[p.item_uid]?.nama_id || ''}}</small></div></div></td><td>{{String(p.destination || '').toUpperCase()==='FG' ? 'FINISH GOODS' : p.destination}}</td><td>{{p.due_date || '—'}}</td><td>{{p.qty_plan ?? 0}}</td><td>{{actualOf(p)}}</td><td>{{remainingOf(p)}}</td><td>{{p.status === 'SELESAI' ? 'COMPLETED' : p.status || 'OPEN'}}</td><td v-if="auth.isTeamLeader"><button type="button" class="btn btn-light" @click="deletePlan(p)">Delete</button></td></tr><tr v-if="!filtered.length"><td colspan="11" class="empty-state">No supply plans found.</td></tr></tbody>
     </table></div>
     <p class="migration-note">{{grouped.length}} Work Note groups · Plan creation supports multiple material lines.</p>
   </section>
