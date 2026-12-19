@@ -1,7 +1,7 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https')
 const { initializeApp } = require('firebase-admin/app')
 const { getDatabase } = require('firebase-admin/database')
-const { logger } = require('firebase-functions')
+const logger = require('firebase-functions/logger')
 
 initializeApp()
 const database = getDatabase()
