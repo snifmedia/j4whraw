@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import * as XLSX from 'xlsx'
 import { CLOUDINARY_CONFIG } from '../../firebase-config.js'
-import { push, ref as dbRef, set, update } from 'firebase/database'
+import { push, ref as dbRef, set, update, remove } from 'firebase/database'
 import { db } from '../services/firebase'
 import { useAuthStore } from '../stores/auth'
 import { useWarehouseStore } from '../stores/warehouse'
@@ -46,6 +46,17 @@ async function save() {
     showForm.value = false
     resetForm()
   } catch (error) { alert('Unable to save item: ' + error.message) }
+  finally { saving.value = false }
+}
+async function deleteItem(item) {
+  if (!auth.isTeamLeader || saving.value) return
+  const linkedPlans = store.planList.filter(p => p.item_uid === item.id)
+  const linkedTransactions = store.transactionList.filter(t => t.item_uid === item.id)
+  if (linkedPlans.length || linkedTransactions.length) return alert('This item is linked to '+linkedPlans.length+' supply plan(s) and '+linkedTransactions.length+' transaction(s). Delete or resolve those records first. The audit history will not be removed automatically.')
+  if (!confirm('Permanently delete item '+item.material_no+'? This cannot be undone.')) return
+  saving.value = true
+  try { await remove(dbRef(db, 'items/' + item.id)); selected.value = null; alert('Item deleted.') }
+  catch (error) { alert('Unable to delete item: ' + error.message) }
   finally { saving.value = false }
 }
 function editItem(item) {
@@ -146,12 +157,12 @@ async function importItems(event){
       <div class="span-all"><button class="btn btn-primary" :disabled="saving">{{saving ? 'Saving…' : (form.id ? 'Update Item' : 'Save Item')}}</button><button type="button" class="btn btn-light ml-2" @click="showForm=false; resetForm()">Cancel</button></div>
     </form>
     <div class="table-scroll mt-4"><table><thead><tr><th>Photo</th><th>Material No</th><th>Item Name</th><th>Category</th><th>Area</th><th>Location</th><th>Stock</th><th>Min. Stock</th><th>UoM</th><th>Action</th></tr></thead>
-      <tbody><tr v-for="i in filtered" :key="i.id" class="cursor-pointer" @click="openItem(i)"><td><img v-if="i.foto_url" :src="i.foto_url" class="item-photo" alt="Material"><span v-else>—</span></td><td>{{i.material_no}}</td><td>{{i.nama_id}}</td><td>{{i.category || '—'}}</td><td>{{i.area === 'H' ? 'Building H2' : 'Building K1'}}</td><td>{{i.location || '—'}}</td><td>{{i.stok ?? 0}}</td><td>{{i.min_stock || 0}}</td><td>{{i.uom}}</td><td><button v-if="auth.isTeamLeader" class="btn btn-light" @click.stop="editItem(i)">Edit</button><button class="btn btn-light ml-1" @click.stop="openItem(i)">Details</button></td></tr><tr v-if="!filtered.length"><td colspan="10" class="empty-state">No materials found.</td></tr></tbody>
+      <tbody><tr v-for="i in filtered" :key="i.id" class="cursor-pointer" @click="openItem(i)"><td><img v-if="i.foto_url" :src="i.foto_url" class="item-photo" alt="Material"><span v-else>—</span></td><td>{{i.material_no}}</td><td>{{i.nama_id}}</td><td>{{i.category || '—'}}</td><td>{{i.area === 'H' ? 'Building H2' : 'Building K1'}}</td><td>{{i.location || '—'}}</td><td>{{i.stok ?? 0}}</td><td>{{i.min_stock || 0}}</td><td>{{i.uom}}</td><td><button v-if="auth.isTeamLeader" class="btn btn-light" @click.stop="editItem(i)">Edit</button><button v-if="auth.isTeamLeader" class="btn btn-light ml-1" @click.stop="deleteItem(i)">Delete</button><button class="btn btn-light ml-1" @click.stop="openItem(i)">Details</button></td></tr><tr v-if="!filtered.length"><td colspan="10" class="empty-state">No materials found.</td></tr></tbody>
     </table></div>
   </section>
   <div v-if="selectedItem" class="modal-backdrop item-modal-backdrop" @click.self="selected=null">
     <section class="panel item-detail-panel item-detail-redesign" role="dialog" aria-modal="true" aria-label="Item Master Detail">
-      <div class="item-detail-topbar"><div><p class="eyebrow">ITEM MASTER / INVENTORY PROFILE</p><h3>Item Master Detail</h3><span class="item-detail-code">{{selectedItem.material_no}}</span></div><div class="item-detail-actions"><button v-if="auth.isTeamLeader" class="btn btn-primary" type="button" @click="editItem(selected)">Edit Item</button><button class="btn btn-light" type="button" @click="selected=null">Close</button></div></div>
+      <div class="item-detail-topbar"><div><p class="eyebrow">ITEM MASTER / INVENTORY PROFILE</p><h3>Item Master Detail</h3><span class="item-detail-code">{{selectedItem.material_no}}</span></div><div class="item-detail-actions"><button v-if="auth.isTeamLeader" class="btn btn-danger" type="button" @click="deleteItem(selectedItem)">Delete Item</button><button v-if="auth.isTeamLeader" class="btn btn-primary" type="button" @click="editItem(selected)">Edit Item</button><button class="btn btn-light" type="button" @click="selected=null">Close</button></div></div>
       <div class="item-profile-hero">
         <div class="item-profile-visual"><img v-if="selectedItem.foto_url" :src="selectedItem.foto_url" :alt="selectedItem.nama_id || 'Item photo'"><div v-else class="item-profile-no-photo"><span>NO PHOTO</span></div></div>
         <div class="item-profile-summary"><span class="item-profile-kicker">{{selectedItem.category || 'MATERIAL ITEM'}}</span><h4>{{selectedItem.nama_id || 'Unnamed Item'}}</h4><p v-if="selectedItem.nama_cn" class="item-profile-cn">{{selectedItem.nama_cn}}</p><div class="item-profile-tags"><span>{{selectedItem.area === 'H' ? 'BUILDING H2' : 'BUILDING K1'}}</span><span>{{selectedItem.uom || 'UNIT'}}</span><span>{{selectedItem.kondisi || 'NORMAL'}}</span></div><div class="item-stock-highlight"><div><small>CURRENT STOCK</small><strong>{{selectedItem.stok ?? 0}} <em>{{selectedItem.uom || ''}}</em></strong></div><div><small>MINIMUM STOCK</small><strong>{{selectedItem.min_stock ?? 0}} <em>{{selectedItem.uom || ''}}</em></strong></div><span class="item-stock-state" :class="Number(selectedItem.stok||0)<=Number(selectedItem.min_stock||0)?'is-low':'is-safe'">{{Number(selectedItem.stok||0)<=Number(selectedItem.min_stock||0)?'LOW STOCK':'STOCK HEALTHY'}}</span></div></div>
