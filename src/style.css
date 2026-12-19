@@ -321,3 +321,94 @@ body{width:100%;min-width:0;margin:0;overflow-x:hidden}
 }
 
 .btn-danger{background:#b42318;color:#fff;border:1px solid #b42318}.btn-danger:hover{background:#912018;border-color:#912018}
+
+
+/* Unified detail-dialog system — shared visual language across all detail popups */
+.unified-detail-modal{
+  --detail-ink:#183d49;
+  --detail-muted:#718580;
+  --detail-line:#dfeae5;
+  --detail-soft:#f1f7f4;
+  color:var(--detail-ink);
+  border:1px solid var(--detail-line);
+  background:#fbfdfc;
+  border-radius:20px;
+  box-shadow:0 26px 80px #102b3a35,0 4px 14px #173b3b0d;
+}
+.unified-detail-modal>.panel-head,
+.unified-detail-modal>.item-detail-topbar{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:14px;
+  padding:0 0 16px;
+  margin:0 0 16px;
+  border-bottom:1px solid var(--detail-line);
+}
+.unified-detail-modal>.panel-head h3,
+.unified-detail-modal>.item-detail-topbar h3{
+  margin:3px 0 5px;
+  color:var(--detail-ink);
+  font-size:clamp(1.08rem,2.5vw,1.35rem);
+  line-height:1.25;
+  letter-spacing:-.025em;
+}
+.unified-detail-modal .eyebrow,
+.unified-detail-modal .item-profile-kicker{
+  color:#26816e;
+  font-size:.62rem;
+  font-weight:850;
+  letter-spacing:.12em;
+}
+.unified-detail-modal .subtle,
+.unified-detail-modal .panel-head .subtle{
+  color:var(--detail-muted);
+  line-height:1.45;
+}
+.unified-detail-modal .dashboard-info-hero,
+.unified-detail-modal .item-profile-hero{
+  border:1px solid var(--detail-line);
+  border-radius:16px;
+  background:linear-gradient(120deg,#edf6f1,#f9fcfa);
+  box-shadow:none;
+}
+.unified-detail-modal .dashboard-detail-card,
+.unified-detail-modal .item-spec-card{
+  border:1px solid var(--detail-line);
+  border-radius:13px;
+  background:#fff;
+  box-shadow:0 3px 12px #173b3b08;
+}
+.unified-detail-modal .dashboard-detail-card-body strong,
+.unified-detail-modal .item-spec-card strong{
+  color:var(--detail-ink);
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+.unified-detail-modal .work-order-summary{
+  border:1px solid var(--detail-line);
+  border-radius:14px;
+  background:var(--detail-soft);
+}
+.unified-detail-modal .item-history-section{
+  border:1px solid var(--detail-line);
+  border-radius:14px;
+  background:#fff;
+}
+.unified-detail-modal .table-scroll{
+  border-radius:12px;
+}
+.unified-detail-modal .btn{
+  border-radius:10px;
+}
+@media(max-width:700px){
+  .unified-detail-modal>.panel-head,
+  .unified-detail-modal>.item-detail-topbar{
+    align-items:flex-start;
+    gap:10px;
+  }
+  .unified-detail-modal .dashboard-info-hero,
+  .unified-detail-modal .item-profile-hero{
+    border-radius:13px;
+  }
+}
