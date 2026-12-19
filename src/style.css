@@ -319,3 +319,5 @@ body{width:100%;min-width:0;margin:0;overflow-x:hidden}
  .item-stock-highlight{grid-template-columns:repeat(2,minmax(0,1fr))}
  .item-history-section{padding:10px}
 }
+
+.btn-danger{background:#b42318;color:#fff;border:1px solid #b42318}.btn-danger:hover{background:#912018;border-color:#912018}
