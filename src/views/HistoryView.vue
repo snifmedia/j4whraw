@@ -29,6 +29,7 @@ async function deleteStockOpname(transaction) {
 }
 const query = ref('')
 const movement = ref('ALL')
+const brandFor = transaction => String(transaction.brand || store.items[transaction.item_uid]?.brand || 'NIKE').toUpperCase() === 'JORDAN' ? 'JORDAN' : 'NIKE'
 const planFor = transaction => store.planList.find(p => p.id === transaction.plan_id) || { work_no: transaction.work_no, erp_code: transaction.erp_code, plan_reference: transaction.plan_reference, destination: transaction.destination }
 const destinationFor = transaction => {
   const plan = planFor(transaction)
@@ -78,7 +79,7 @@ const dateLabel = value => {
     </div>
     <div class="table-scroll mt-4">
       <table>
-        <thead><tr><th>Work Note No.</th><th>ERP Code</th><th>Paikong</th><th>Line / Destination</th><th>Date &amp; Time</th><th>Material No.</th><th>Item Name</th><th>Quantity</th><th>Status / Type</th><th>Operator</th><th>Handover Photo</th><th>Notes</th><th v-if="auth.isTeamLeader">Action</th></tr></thead>
+        <thead><tr><th>Work Note No.</th><th>ERP Code</th><th>Paikong</th><th>Line / Destination</th><th>Date &amp; Time</th><th>Brand</th><th>Material No.</th><th>Item Name</th><th>Quantity</th><th>Status / Type</th><th>Operator</th><th>Handover Photo</th><th>Notes</th><th v-if="auth.isTeamLeader">Action</th></tr></thead>
         <tbody>
           <tr v-for="t in rows" :key="t.id">
             <td><strong>{{ t.work_no || t.reference || '—' }}</strong></td>
@@ -86,7 +87,7 @@ const dateLabel = value => {
             <td>{{ t.plan_reference || planFor(t).plan_reference || '—' }}</td>
             <td>{{ t.type === 'STOCK_OPNAME' ? 'STOCK ADJUSTMENT' : destinationFor(t) }}</td>
             <td>{{ dateLabel(t.timestamp ?? t.at) }}</td>
-            <td>{{ t.material_no || store.items[t.item_uid]?.material_no || '—' }}</td>
+            <td><span class="brand-label" :class="brandFor(t) === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{brandFor(t)}}</span></td><td>{{ t.material_no || store.items[t.item_uid]?.material_no || '—' }}</td>
             <td>
               <div class="item-cell">
                 <img v-if="t.foto_url || store.items[t.item_uid]?.foto_url" :src="t.foto_url || store.items[t.item_uid]?.foto_url" class="item-photo" alt="Material">
@@ -104,7 +105,7 @@ const dateLabel = value => {
             </td>
             <td>{{ t.note || '—' }}</td><td v-if="auth.isTeamLeader"><button v-if="t.type === 'STOCK_OPNAME'" class="btn btn-light" :disabled="!!deleting" @click="deleteStockOpname(t)">{{deleting===t.id?'Deleting…':'Delete'}}</button><span v-else class="subtle">Protected</span></td>
           </tr>
-          <tr v-if="!rows.length"><td colspan="13" class="empty-state">No transactions match this filter.</td></tr>
+          <tr v-if="!rows.length"><td colspan="14" class="empty-state">No transactions match this filter.</td></tr>
         </tbody>
       </table>
     </div>
