@@ -18,6 +18,7 @@ export const useAuthStore = defineStore('auth', {
       if ((ROLE_EMAILS['STOCK CONTROLLER'] || ROLE_EMAILS['TEAM LEADER'] || []).some(x => x.toLowerCase() === normalized)) return 'STOCK CONTROLLER'
       const assigned = this.memberRoles[memberKey(normalized)]?.role
       if (assigned === 'TEAM LEADER') return 'STOCK CONTROLLER'
+      if (assigned === 'VIEWER') return 'VIEW'
       if (['STOCK CONTROLLER','PICKER','VIEW'].includes(assigned)) return assigned
       if ((ROLE_EMAILS.PICKER || []).some(x => x.toLowerCase() === normalized)) return 'PICKER'
       return 'VIEW'
@@ -38,7 +39,7 @@ export const useAuthStore = defineStore('auth', {
             this.error = 'Member access assignments could not be loaded: ' + error.message
             this.memberRoles = {}
             // Keep hard-coded authorized accounts usable if the optional member_roles path is not readable.
-            // Custom assignments fail closed to VIEWER because they cannot be verified.
+            // Custom assignments fail closed to VIEW because they cannot be verified.
             this.role = this.resolveRole(user.email)
           })
         } else {
@@ -48,6 +49,6 @@ export const useAuthStore = defineStore('auth', {
       }, error => { this.error = error.message; this.user = null; this.role = 'VIEW'; this.memberRoles = {}; this.ready = true })
     },
     async login() { this.error = ''; try { await signInWithPopup(auth, googleProvider) } catch (error) { this.error = error.message; throw error } },
-    async logout() { await signOut(auth); this.user = null; this.role = 'VIEWER' }
+    async logout() { await signOut(auth); this.user = null; this.role = 'VIEW' }
   }
 })
