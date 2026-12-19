@@ -15,7 +15,7 @@ const rows = computed(() => store.transactionList.filter(t => {
 const dateLabel = value => {
   if (value === null || value === undefined || value === '') return '—'
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString()
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString(undefined, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
 }
 </script>
 
@@ -35,16 +35,16 @@ const dateLabel = value => {
     </div>
     <div class="table-scroll mt-4">
       <table>
-        <thead><tr><th>Date &amp; Time</th><th>Reference</th><th>Destination / Movement</th><th>Material</th><th>Quantity</th><th>Status / Type</th><th>Operator</th><th>Handover Photo</th><th>Notes</th></tr></thead>
+        <thead><tr><th>Date &amp; Time</th><th>No Material</th><th>Destination / Movement</th><th>Item Name</th><th>Quantity</th><th>Status / Type</th><th>Operator</th><th>Handover Photo</th><th>Notes</th></tr></thead>
         <tbody>
           <tr v-for="t in rows" :key="t.id">
             <td>{{ dateLabel(t.timestamp ?? t.at) }}</td>
-            <td>{{ t.work_no || t.reference || '—' }}</td>
+            <td>{{ t.material_no || store.items[t.item_uid]?.material_no || '—' }}</td>
             <td>{{ t.type === 'STOCK_OPNAME' ? 'STOCK ADJUSTMENT' : (t.destination || '—') }}</td>
             <td>
               <div class="item-cell">
                 <img v-if="t.foto_url || store.items[t.item_uid]?.foto_url" :src="t.foto_url || store.items[t.item_uid]?.foto_url" class="item-photo" alt="Material">
-                <span>{{ t.material_no || store.items[t.item_uid]?.material_no || t.item_uid || '—' }}</span>
+                <span>{{ store.items[t.item_uid]?.nama_id || t.item_name || t.item_uid || '—' }}</span>
               </div>
             </td>
             <td>{{ t.qty ?? '—' }} {{ t.uom || '' }}</td>
