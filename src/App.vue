@@ -15,7 +15,13 @@ const views = [
   ['dashboard','Dashboard'],['items','Item Master'],['plans','Supply Plan'],
   ['picking','Picking & Dispatch'],['history','Transaction History'],['stock','Stock Control'],['settings','Master Settings']
 ]
+const visibleViews = computed(() => {
+  if (auth.role === 'TEAM LEADER') return views
+  if (auth.role === 'PICKER') return views.filter(v => ['dashboard','picking','history'].includes(v[0]))
+  return views.filter(v => ['dashboard','items','plans','history','stock'].includes(v[0]))
+})
 const pageTitle = computed(()=>views.find(v=>v[0]===active.value)?.[1] || 'Dashboard')
+watch(visibleViews, allowed => { if (!allowed.some(v => v[0] === active.value)) active.value = 'dashboard' }, { immediate: true })
 watch(() => auth.user, user => { if (user) warehouse.start(); else warehouse.stop() }, { immediate: true })
 onMounted(()=>auth.init())
 onUnmounted(()=>warehouse.stop())
@@ -38,7 +44,7 @@ onUnmounted(()=>warehouse.stop())
       <main class="login-wrap"><section class="login-card"><img class="company-logo login-company-logo" src="https://www.disnakerja.com/wp-content/uploads/2020/12/PT-Golden-Victory-Manufacturies.jpg" alt="PT Golden Victory Manufacturies logo"><p class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM</p><h2>WH Raw Material - J4</h2><p class="subtle">Sign in with your authorized Google account to manage raw material operations.</p><button class="btn btn-primary w-full mt-6" @click="auth.login()">Continue with Google</button><p v-if="auth.error" class="error-text">{{auth.error}}</p></section></main>
     </template>
     <template v-else>
-      <nav class="nav-tabs"><button v-for="v in views" :key="v[0]" :class="{active:active===v[0]}" @click="active=v[0]">{{v[1]}}</button></nav>
+      <nav class="nav-tabs"><button v-for="v in visibleViews" :key="v[0]" :class="{active:active===v[0]}" @click="active=v[0]">{{v[1]}}</button></nav>
       <main class="page-wrap">
         <section v-if="auth.error && auth.user" class="panel mb-3"><p class="error-text">{{auth.error}}</p><p class="subtle">Built-in authorized accounts can continue. Custom member roles remain unavailable until Firebase read access is configured.</p></section>
         <section v-if="warehouse.warnings.length" class="panel mb-3"><p class="eyebrow">OPTIONAL SETTINGS UNAVAILABLE</p><p class="subtle">{{warehouse.warnings.join(' · ')}}. Default item categories, locations, and units remain available; custom Master Settings cannot sync until Firebase Rules permit access.</p></section>
