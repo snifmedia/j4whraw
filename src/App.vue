@@ -16,8 +16,8 @@ const views = [
   ['picking','Picking & Dispatch'],['history','Transaction History'],['stock','Stock Control'],['settings','Master Settings']
 ]
 const visibleViews = computed(() => {
-  if (auth.role === 'TEAM LEADER') return views
-  if (auth.role === 'PICKER') return views.filter(v => ['dashboard','picking','history'].includes(v[0]))
+  if (auth.role === 'STOCK CONTROLLER') return views
+  if (auth.role === 'PICKER') return views.filter(v => ['dashboard','plans','picking','history'].includes(v[0]))
   return views.filter(v => ['dashboard','items','plans','history','stock'].includes(v[0]))
 })
 const pageTitle = computed(()=>views.find(v=>v[0]===active.value)?.[1] || 'Dashboard')
