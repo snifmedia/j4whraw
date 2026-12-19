@@ -29,7 +29,7 @@ async function deleteStockOpname(transaction) {
 }
 const query = ref('')
 const movement = ref('ALL')
-const planFor = transaction => store.planList.find(p => p.id === transaction.plan_id) || {}
+const planFor = transaction => store.planList.find(p => p.id === transaction.plan_id) || { work_no: transaction.work_no, erp_code: transaction.erp_code, plan_reference: transaction.plan_reference, destination: transaction.destination }
 const destinationFor = transaction => {
   const plan = planFor(transaction)
   const destination = transaction.destination || plan.destination || ''
@@ -40,7 +40,7 @@ const rows = computed(() => store.transactionList.filter(t => {
   if (movement.value !== 'ALL' && type !== movement.value) return false
   const item = store.items[t.item_uid] || {}
   const plan = planFor(t)
-  const haystack = [t.work_no, t.reference, t.material_no, item.material_no, item.nama_id, t.operator, t.note, destinationFor(t), t.erp_code || plan.erp_code, t.plan_reference || plan.plan_reference].join(' ').toLowerCase()
+  const haystack = [t.work_no, t.reference, t.material_no, t.item_name, item.material_no, item.nama_id, t.operator, t.note, destinationFor(t), t.erp_code || plan.erp_code, t.plan_reference || plan.plan_reference].join(' ').toLowerCase()
   return haystack.includes(query.value.trim().toLowerCase())
 }).sort((a,b) => {
   const aPlan = planFor(a), bPlan = planFor(b)
@@ -85,7 +85,7 @@ const dateLabel = value => {
             <td>
               <div class="item-cell">
                 <img v-if="t.foto_url || store.items[t.item_uid]?.foto_url" :src="t.foto_url || store.items[t.item_uid]?.foto_url" class="item-photo" alt="Material">
-                <span>{{ store.items[t.item_uid]?.nama_id || t.item_name || '—' }}</span>
+                <span>{{ t.item_name || store.items[t.item_uid]?.nama_id || '—' }}</span>
               </div>
             </td>
             <td>{{ t.qty ?? '—' }} {{ t.uom || '' }}</td>
