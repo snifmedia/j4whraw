@@ -412,3 +412,16 @@ body{width:100%;min-width:0;margin:0;overflow-x:hidden}
     border-radius:13px;
   }
 }
+
+
+/* Keep long Item Name values inside their own Item Master table column */
+.table-scroll td.item-name-cell{
+  min-width:180px;
+  max-width:280px;
+  width:240px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+  line-height:1.45;
+  vertical-align:middle;
+}
