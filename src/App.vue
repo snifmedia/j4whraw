@@ -29,7 +29,7 @@ onUnmounted(()=>warehouse.stop())
         <div><p class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM</p><h1>WH Raw Material <span>- J4</span></h1><p class="subtle">Building K1 &amp; Building H2 · Material Storage and Distribution</p></div>
       </div>
       <div class="flex items-center gap-3 flex-wrap">
-        <span class="status-pill"><i :class="warehouse.connected?'online':''"></i>{{warehouse.connected?'ONLINE':'OFFLINE'}}</span>
+        <span class="status-pill"><i :class="auth.user && warehouse.connected?'online':''"></i>{{!auth.ready?'CHECKING':!auth.user?'READY TO SIGN IN':warehouse.connected?'ONLINE':'OFFLINE'}}</span>
         <template v-if="auth.user"><span class="user-email">{{auth.user.displayName || auth.user.email?.split("@")[0]}}</span><button class="btn btn-light" @click="auth.logout()">Sign Out</button></template>
       </div>
     </header>
