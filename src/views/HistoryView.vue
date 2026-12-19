@@ -88,7 +88,7 @@ const dateLabel = value => {
             <td>{{ t.type === 'STOCK_OPNAME' ? 'STOCK ADJUSTMENT' : destinationFor(t) }}</td>
             <td>{{ dateLabel(t.timestamp ?? t.at) }}</td>
             <td><span class="brand-label" :class="brandFor(t) === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{brandFor(t)}}</span></td><td>{{ t.material_no || store.items[t.item_uid]?.material_no || '—' }}</td>
-            <td>
+            <td class="item-name-cell">
               <div class="item-cell">
                 <img v-if="t.foto_url || store.items[t.item_uid]?.foto_url" :src="t.foto_url || store.items[t.item_uid]?.foto_url" class="item-photo" alt="Material">
                 <span>{{ t.item_name || store.items[t.item_uid]?.nama_id || '—' }}</span>
