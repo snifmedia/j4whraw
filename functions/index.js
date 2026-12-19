@@ -1,6 +1,7 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https')
 const { initializeApp } = require('firebase-admin/app')
 const { getDatabase } = require('firebase-admin/database')
+const { logger } = require('firebase-functions')
 
 initializeApp()
 const database = getDatabase()
@@ -14,7 +15,13 @@ const clean = value => String(value || '').trim()
 exports.dispatchPicking = onCall({ region: REGION, maxInstances: 20, timeoutSeconds: 30 }, async request => {
   const email = clean(request.auth?.token?.email).toLowerCase()
   if (!email) throw new HttpsError('unauthenticated', 'Sign in with Google before dispatching.')
-  const roleSnapshot = await database.ref('member_roles/' + memberKey(email) + '/role').get()
+  let roleSnapshot
+  try {
+    roleSnapshot = await database.ref('member_roles/' + memberKey(email) + '/role').get()
+  } catch (error) {
+    logger.error('dispatchPicking: failed to read member role', { email, error: error?.stack || error?.message || String(error) })
+    throw new HttpsError('unavailable', 'Unable to verify warehouse permissions. Check Firebase Realtime Database configuration and try again.')
+  }
   const assignedRole = clean(roleSnapshot.val()).toUpperCase()
   const isTeamLeader = TEAM_LEADERS.includes(email) || assignedRole === 'TEAM LEADER'
   const canPick = isTeamLeader || PICKERS.includes(email) || assignedRole === 'PICKER'
@@ -33,7 +40,9 @@ exports.dispatchPicking = onCall({ region: REGION, maxInstances: 20, timeoutSeco
   const transactionKey = database.ref('transactions').push().key
   const now = Date.now()
   let failureReason = 'Dispatch could not be committed. Refresh the data and try again.'
-  const result = await database.ref('/').transaction(root => {
+  let result
+  try {
+    result = await database.ref('/').transaction(root => {
     if (!root || !root.items || !root.supply_plans) {
       failureReason = 'Warehouse records are unavailable.'
       return
@@ -117,7 +126,11 @@ exports.dispatchPicking = onCall({ region: REGION, maxInstances: 20, timeoutSeco
       operator: clean(request.auth.token.name || email)
     }
     return next
-  }, undefined, false)
+    }, undefined, false)
+  } catch (error) {
+    logger.error('dispatchPicking: Realtime Database transaction failed', { planId, email, error: error?.stack || error?.message || String(error) })
+    throw new HttpsError('unavailable', 'Warehouse database transaction failed. Check the Cloud Functions logs for dispatchPicking.')
+  }
 
   if (!result.committed) throw new HttpsError('failed-precondition', failureReason)
   const finalRoot = result.snapshot.val() || {}
