@@ -67,3 +67,90 @@ th{background:#edf3f3;color:#527078}td{color:#29414c}tr:hover td{background:#f7f
 .mini-progress{width:74px;display:inline-block;vertical-align:middle;margin-right:6px;height:6px}
 .work-order-detail{width:min(1180px,100%)}
 @media(max-width:700px){.work-order-grid{grid-template-columns:1fr}.company-logo{width:48px;height:48px;flex-basis:48px}.work-order-numbers{gap:4px}.work-order-numbers b{font-size:1rem}.work-order-numbers small{font-size:.56rem}}
+
+
+/* Material photography system: consistent sizing, clean framing, responsive tables */
+.item-photo{
+  display:block;
+  width:78px;
+  height:72px;
+  flex:0 0 78px;
+  object-fit:contain;
+  object-position:center;
+  padding:7px;
+  overflow:hidden;
+  border:1px solid #dce8e5;
+  border-radius:13px;
+  background:linear-gradient(145deg,#ffffff 0%,#f0f6f3 100%);
+  box-shadow:0 3px 10px #153d3b0d;
+  transition:transform .18s ease,box-shadow .18s ease;
+}
+a:has(>.item-photo){display:inline-flex;border-radius:13px;vertical-align:middle}
+a:hover>.item-photo{transform:scale(1.035);box-shadow:0 7px 16px #153d3b18}
+.item-cell{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-width:220px;
+  max-width:360px;
+}
+.item-cell>div,.item-cell>span{min-width:0}
+.item-cell b,.item-cell span{overflow-wrap:anywhere}
+.item-cell .subtle{
+  display:block;
+  margin-top:4px;
+  color:#71848a;
+  font-size:.68rem;
+  line-height:1.4;
+  white-space:normal;
+}
+.table-scroll td{vertical-align:middle}
+.table-scroll tbody tr{transition:background .15s ease}
+.table-scroll tbody tr:hover td{background:#f4faf7}
+.item-detail-panel{
+  width:min(960px,calc(100vw - 28px));
+  padding:clamp(18px,3vw,30px);
+}
+.item-detail-photo{
+  width:min(100%,420px);
+  height:300px;
+  object-fit:contain;
+  object-position:center;
+  display:block;
+  margin:0 0 22px;
+  padding:18px;
+  border:1px solid #dce8e5;
+  border-radius:18px;
+  background:linear-gradient(145deg,#fff,#edf5f2);
+  box-shadow:inset 0 1px 0 #fff,0 8px 24px #173b3b0a;
+}
+.selected-material-card{
+  align-items:center;
+  gap:18px;
+  padding:16px;
+  background:linear-gradient(120deg,#f8fcfa,#edf5f2);
+}
+.selected-material-photo{
+  width:124px;
+  height:116px;
+  flex:0 0 124px;
+  object-fit:contain;
+  object-position:center;
+  padding:10px;
+  border-radius:15px;
+  border:1px solid #dce8e5;
+  background:#fff;
+  box-shadow:0 4px 14px #173b3b0b;
+}
+@media(max-width:700px){
+  .item-photo{width:64px;height:60px;flex-basis:64px;padding:5px;border-radius:10px}
+  .item-cell{min-width:185px;gap:9px}
+  .selected-material-photo{width:92px;height:92px;flex-basis:92px}
+  .item-detail-photo{height:230px;padding:12px}
+}
+@media(max-width:420px){
+  .item-cell{min-width:165px;gap:8px}
+  .item-photo{width:56px;height:54px;flex-basis:56px}
+  .selected-material-card{gap:11px;padding:12px}
+  .selected-material-photo{width:78px;height:78px;flex-basis:78px}
+}
