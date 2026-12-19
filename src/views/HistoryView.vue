@@ -1,8 +1,32 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { update, ref as dbRef } from 'firebase/database'
+import { db } from '../services/firebase'
+import { useAuthStore } from '../stores/auth'
 import { useWarehouseStore } from '../stores/warehouse'
 
 const store = useWarehouseStore()
+const auth = useAuthStore()
+const deleting = ref('')
+async function deleteStockOpname(transaction) {
+  if (!auth.isTeamLeader || transaction.type !== 'STOCK_OPNAME' || deleting.value) return
+  const item = store.items[transaction.item_uid]
+  if (!item) return alert('Linked item not found. This transaction cannot be safely reversed.')
+  const before = Number(transaction.stock_before), after = Number(transaction.stock_after)
+  if (!Number.isFinite(before) || !Number.isFinite(after)) return alert('Stock snapshot is incomplete. This transaction cannot be safely reversed.')
+  if (Number(item.stok || 0) !== after) return alert('Current stock has changed since this stock opname. Reverse later stock movements first; no data was changed.')
+  if (!confirm('Delete this stock opname and restore stock from '+after+' to '+before+'?')) return
+  deleting.value = transaction.id
+  try {
+    const changes = {}
+    changes['items/'+transaction.item_uid+'/stok'] = before
+    changes['items/'+transaction.item_uid+'/updated_at'] = Date.now()
+    changes['transactions/'+transaction.id] = null
+    await update(dbRef(db), changes)
+    alert('Stock opname deleted and stock restored.')
+  } catch (error) { alert('Unable to reverse stock opname: '+error.message) }
+  finally { deleting.value = '' }
+}
 const query = ref('')
 const movement = ref('ALL')
 const planFor = transaction => store.planList.find(p => p.id === transaction.plan_id) || {}
@@ -49,7 +73,7 @@ const dateLabel = value => {
     </div>
     <div class="table-scroll mt-4">
       <table>
-        <thead><tr><th>No Work Note</th><th>ERP Code</th><th>Paikong</th><th>Line / Destination</th><th>Date &amp; Time</th><th>Material No.</th><th>Item Name</th><th>Quantity</th><th>Status / Type</th><th>Operator</th><th>Handover Photo</th><th>Notes</th></tr></thead>
+        <thead><tr><th>No Work Note</th><th>ERP Code</th><th>Paikong</th><th>Line / Destination</th><th>Date &amp; Time</th><th>Material No.</th><th>Item Name</th><th>Quantity</th><th>Status / Type</th><th>Operator</th><th>Handover Photo</th><th>Notes</th><th v-if="auth.isTeamLeader">Action</th></tr></thead>
         <tbody>
           <tr v-for="t in rows" :key="t.id">
             <td><strong>{{ t.work_no || t.reference || '—' }}</strong></td>
@@ -73,12 +97,12 @@ const dateLabel = value => {
               </a>
               <span v-else class="subtle">No photo</span>
             </td>
-            <td>{{ t.note || '—' }}</td>
+            <td>{{ t.note || '—' }}</td><td v-if="auth.isTeamLeader"><button v-if="t.type === 'STOCK_OPNAME'" class="btn btn-light" :disabled="!!deleting" @click="deleteStockOpname(t)">{{deleting===t.id?'Deleting…':'Delete'}}</button><span v-else class="subtle">Protected</span></td>
           </tr>
-          <tr v-if="!rows.length"><td colspan="12" class="empty-state">No transactions match this filter.</td></tr>
+          <tr v-if="!rows.length"><td colspan="13" class="empty-state">No transactions match this filter.</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="migration-note">Showing up to 250 newest records. Handover photos are opened from their stored Cloudinary URL.</p>
+    <p class="migration-note">Picking dispatch records are protected to preserve stock and audit consistency. Team Leaders can reverse a stock opname only when no later stock movement has changed its resulting balance.</p>
   </section>
 </template>
