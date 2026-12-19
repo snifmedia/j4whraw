@@ -1,9 +1,10 @@
 name: Vue Migration Build
 on:
   push:
-    branches: [migration/vue3-vite]
+    branches: [main, migration/vue3-vite]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-latest
