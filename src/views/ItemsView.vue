@@ -169,8 +169,6 @@ async function importItems(event){
       </div>
       <div class="item-detail-section-heading"><div><p class="eyebrow">ITEM SPECIFICATION</p><h4>Basic Information</h4></div></div>
       <div class="item-spec-grid">
-        <article class="item-spec-card"><span>Material No.</span><strong>{{selectedItem.material_no || '—'}}</strong></article>
-        <article class="item-spec-card"><span>Item Name</span><strong>{{selectedItem.nama_id || '—'}}</strong></article>
         <article class="item-spec-card"><span>Chinese Name</span><strong>{{selectedItem.nama_cn || '—'}}</strong></article>
         <article class="item-spec-card"><span>Category</span><strong>{{selectedItem.category || '—'}}</strong></article>
         <article class="item-spec-card"><span>Other Names</span><strong>{{(selectedItem.aliases || []).join(', ') || '—'}}</strong></article>
