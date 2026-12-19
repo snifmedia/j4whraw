@@ -4,6 +4,14 @@ import { useWarehouseStore } from '../stores/warehouse'
 import ActivityChart from '../components/ActivityChart.vue'
 const store=useWarehouseStore()
 const selectedWorkKey=ref('')
+
+const dashboardRows=computed(()=>[...plans.value].sort((a,b)=>String(a.work_no||'').localeCompare(String(b.work_no||''))||String(a.due_date||'9999').localeCompare(String(b.due_date||'9999'))))
+const destinationSummary=computed(()=>{const map=new Map();for(const p of plans.value){const name=String(p.destination||'UNASSIGNED').toUpperCase()==='FG'?'FINISH GOODS':String(p.destination||'UNASSIGNED').toUpperCase();if(!map.has(name))map.set(name,{name,lines:0,planned:0,actual:0});const d=map.get(name);d.lines++;d.planned+=Number(p.qty_plan||0);d.actual+=actualOf(p)}return [...map.values()].sort((a,b)=>b.lines-a.lines)})
+const completedLines=computed(()=>plans.value.filter(p=>remainingOf(p)<=0||['DONE','SELESAI','COMPLETED'].includes(String(p.status||'').toUpperCase())).length)
+const inProgressLines=computed(()=>plans.value.filter(p=>remainingOf(p)>0&&actualOf(p)>0).length)
+const destinationOf=p=>String(p.destination||'').toUpperCase()==='FG'?'FINISH GOODS':(p.destination||'—')
+const statusOf=p=>remainingOf(p)<=0||['DONE','SELESAI','COMPLETED'].includes(String(p.status||'').toUpperCase())?'COMPLETED':actualOf(p)>0?'IN PROGRESS':'NOT STARTED'
+
 const plans=computed(()=>store.planList)
 const actualOf=p=>Number(p.qty_aktual ?? p.qty_actual ?? 0)
 const remainingOf=p=>Number(p.sisa_kurang ?? Math.max(0,Number(p.qty_plan||0)-actualOf(p)))
@@ -40,6 +48,28 @@ const metrics=computed(()=>[
 <template>
   <section class="hero-panel"><div><p class="eyebrow">PLANNING &amp; MATERIAL CONTROL</p><h3>Work order visibility.<br>From plan to delivery.</h3><p>Track every Nota Kerja / No Material and see which materials have been processed, are in progress, or have not started.</p></div><div class="hero-stat"><span>ACTIVE WORK ORDERS</span><strong>{{workGroups.length}}</strong><small>Nota Kerja / No Material</small></div></section>
   <div class="metric-grid"><article class="metric-card"><p>NOTA KERJA / NO MATERIAL</p><strong>{{workGroups.length}}</strong><small>Registered work orders</small></article><article class="metric-card"><p>MATERIAL LINES</p><strong>{{plans.length}}</strong><small>All planned materials</small></article><article class="metric-card"><p>PROCESSED / IN PROGRESS</p><strong>{{workGroups.reduce((n,g)=>n+g.processed+g.completed,0)}}</strong><small>Material lines with actual delivery</small></article><article class="metric-card"><p>NOT STARTED</p><strong>{{workGroups.reduce((n,g)=>n+g.notStarted,0)}}</strong><small>Material lines awaiting dispatch</small></article></div>
+  <section class="panel">
+    <div class="panel-head"><div><p class="eyebrow">PRIMARY PLANNING REGISTER</p><h3>Material Requirements Overview</h3><p class="subtle">No Material, Item Name, Destination, and Paikong are the primary planning information.</p></div><span class="count-pill">{{dashboardRows.length}} item lines</span></div>
+    <div class="table-scroll mt-4"><table>
+      <thead><tr><th>No Material</th><th>Item Name</th><th>Destination</th><th>Paikong</th><th>Planned Qty</th><th>Actual Qty</th><th>Remaining</th><th>Status</th></tr></thead>
+      <tbody><tr v-for="p in dashboardRows" :key="p.id">
+        <td><button type="button" class="table-link" @click="selectedWorkKey='work:'+String(p.work_no||'').toUpperCase()">{{p.work_no||'—'}}</button></td>
+        <td><div class="item-cell"><img v-if="store.items[p.item_uid]?.foto_url" :src="store.items[p.item_uid].foto_url" class="item-photo" :alt="store.items[p.item_uid]?.nama_id||'Item photo'"><div><b>{{store.items[p.item_uid]?.nama_id||'—'}}</b><small class="subtle">{{store.items[p.item_uid]?.material_no||'—'}}</small></div></div></td>
+        <td>{{destinationOf(p)}}</td><td>{{p.plan_reference||'—'}}</td><td>{{p.qty_plan??0}} {{store.items[p.item_uid]?.uom||''}}</td><td>{{actualOf(p)}} {{store.items[p.item_uid]?.uom||''}}</td><td>{{remainingOf(p)}} {{store.items[p.item_uid]?.uom||''}}</td><td><span class="work-order-status" :class="statusOf(p).toLowerCase().replaceAll(' ','-')">{{statusOf(p)}}</span></td>
+      </tr><tr v-if="!dashboardRows.length"><td colspan="8" class="empty-state">No supply plan records found. Create a Supply Plan to populate this dashboard.</td></tr></tbody>
+    </table></div>
+  </section>
+  <div class="content-grid mt-4">
+    <section class="panel"><div class="panel-head"><div><p class="eyebrow">DESTINATION MONITORING</p><h3>Material Distribution by Destination</h3></div><span class="count-pill">{{destinationSummary.length}} destinations</span></div>
+      <div v-if="!destinationSummary.length" class="empty-state">No destination data available.</div>
+      <div v-for="d in destinationSummary" :key="d.name" class="list-row"><div><b>{{d.name}}</b><small>{{d.lines}} item lines · {{d.actual}} / {{d.planned}} dispatched</small></div><strong>{{d.planned?Math.round(d.actual/d.planned*100):0}}%</strong></div>
+    </section>
+    <section class="panel"><div class="panel-head"><div><p class="eyebrow">LINE STATUS</p><h3>Planning Fulfillment</h3></div></div>
+      <div class="list-row"><div><b>Not Started</b><small>Awaiting first dispatch</small></div><strong>{{workGroups.reduce((n,g)=>n+g.notStarted,0)}}</strong></div>
+      <div class="list-row"><div><b>In Progress</b><small>Partially dispatched</small></div><strong>{{inProgressLines}}</strong></div>
+      <div class="list-row"><div><b>Completed</b><small>Fully fulfilled</small></div><strong>{{completedLines}}</strong></div>
+    </section>
+  </div>
   <section class="panel work-order-panel"><div class="panel-head"><div><p class="eyebrow">WORK ORDER TRACKER</p><h3>Nota Kerja / No Material Overview</h3><p class="subtle">Select a work order to inspect every material line and its processing progress.</p></div><span class="count-pill">{{workGroups.length}} work orders</span></div>
    <div v-if="!workGroups.length" class="empty-state">No Nota Kerja / No Material records found yet.</div>
    <div v-else class="work-order-grid"><button v-for="g in workGroups" :key="g.key" type="button" class="work-order-card" @click="selectedWorkKey=g.key"><div class="work-order-card-head"><span class="work-order-id">{{g.workNo}}</span><span class="work-order-status" :class="workStatus(g).toLowerCase().replaceAll(' ','-')">{{workStatus(g)}}</span></div><p v-if="g.erpCode" class="subtle">ERP Code · {{g.erpCode}}</p><div class="work-order-numbers"><span><b>{{g.rows.length}}</b><small>Materials</small></span><span><b>{{g.completed}}</b><small>Completed</small></span><span><b>{{g.processed}}</b><small>In progress</small></span><span><b>{{g.notStarted}}</b><small>Not started</small></span></div><div class="progress-track"><i :style="{width:(g.planned?Math.min(100,g.actual/g.planned*100):0)+'%'}"></i></div><div class="work-order-foot"><span>{{g.actual}} / {{g.planned}} processed</span><span>{{g.planned?Math.round(g.actual/g.planned*100):0}}%</span></div></button></div>
