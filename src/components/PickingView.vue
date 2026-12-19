@@ -147,7 +147,7 @@ async function submit(plan) {
       <div class="panel-head"><div><p class="eyebrow">{{p.destination || '—'}} · DUE {{p.due_date || '—'}}</p><h3>{{p.work_no}} <span class="subtle">· {{p.erp_code || 'No ERP'}}</span></h3></div><span class="status-pill">{{p.status || 'OPEN'}}</span></div>
       <div class="flex items-center gap-3">
         <img v-if="store.items[p.item_uid]?.foto_url" :src="store.items[p.item_uid].foto_url" class="item-photo" alt="Material">
-        <div><span class="brand-label" :class="(store.items[p.item_uid]?.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{store.items[p.item_uid]?.brand || 'NIKE'}}</span><strong>{{store.items[p.item_uid]?.material_no || p.item_uid}}</strong><p class="subtle">{{store.items[p.item_uid]?.nama_id || ''}} · {{store.items[p.item_uid]?.area === 'H' ? 'Building H2' : 'Building K1'}}</p></div>
+        <div class="picking-material-copy"><span class="brand-label picking-brand" :class="(store.items[p.item_uid]?.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{store.items[p.item_uid]?.brand || 'NIKE'}}</span><strong>{{store.items[p.item_uid]?.material_no || p.item_uid}}</strong><p class="picking-item-name">{{store.items[p.item_uid]?.nama_id || ''}}</p><p class="subtle">{{store.items[p.item_uid]?.area === 'H' ? 'Building H2' : 'Building K1'}}</p></div>
       </div>
       <div class="form-grid mt-3">
         <label>Planned Quantity<input class="field" :value="fmt(p.qty_plan)" disabled></label>
