@@ -39,3 +39,5 @@ th{background:#edf3f3;color:#527078}td{color:#29414c}tr:hover td{background:#f7f
 @media(max-width:560px){.topbar{padding:14px}.brand-mark{width:42px;height:42px}.topbar h1{font-size:1.12rem}.page-wrap{padding-top:18px}.panel{padding:16px}.item-photo{width:64px;height:60px}}
 
 .item-cell{display:flex;align-items:center;gap:12px;min-width:190px}.item-cell .subtle{display:block;margin-top:4px;font-size:.66rem;white-space:normal}.table-scroll td .item-photo{vertical-align:middle}.toolbar{display:flex;align-items:center;gap:10px;margin:12px 0}
+
+.selected-material-card{display:flex;align-items:center;gap:18px;padding:14px;border:1px solid #dce9e6;border-radius:15px;background:linear-gradient(120deg,#f8fcfa,#edf5f2)}.selected-material-photo{width:112px;height:104px;object-fit:contain;padding:8px;border-radius:12px;background:#fff;border:1px solid #e3ece9}.selected-material-card h3{margin:3px 0}.selected-material-card strong{display:inline-block;margin-top:8px;color:#167866}@media(max-width:560px){.selected-material-card{align-items:flex-start}.selected-material-photo{width:88px;height:88px}}
