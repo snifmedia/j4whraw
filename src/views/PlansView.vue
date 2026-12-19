@@ -78,7 +78,7 @@ function removeLine(index) { if (lines.value.length > 1) lines.value.splice(inde
 async function savePlan() {
   if (!auth.isTeamLeader || saving.value) return
   const workNo = form.work_no.trim().toUpperCase()
-  if (!workNo) return alert('Enter No Material.')
+  if (!workNo) return alert('Enter Work Note No.')
   const normalized = lines.value.map(line => ({ item_uid: line.item_uid, qty: parseQty(line.qty) }))
   if (normalized.some(x => !x.item_uid || !Number.isFinite(x.qty) || x.qty <= 0)) return alert('Complete every material and quantity with a value greater than zero.')
   if (new Set(normalized.map(x => x.item_uid)).size !== normalized.length) return alert('A material can only appear once in this plan entry.')
@@ -138,7 +138,7 @@ async function savePlan() {
   <section v-if="auth.isTeamLeader" class="panel">
     <div class="panel-head"><div><p class="eyebrow">PRODUCTION SUPPLY CONTROL</p><h3>Create Supply Plan</h3></div></div>
     <form class="form-grid" @submit.prevent="savePlan">
-      <label>No Material<input v-model="form.work_no" class="field" required placeholder="e.g. NK-20261218-01"></label>
+      <label>Work Note No.<input v-model="form.work_no" class="field" required placeholder="e.g. NK-20261218-01"></label>
       <label>ERP Code<input v-model="form.erp_code" class="field"></label>
       <label>Paikong<input v-model="form.plan_reference" class="field"></label>
       <label>Plan Entry Date<input v-model="form.input_date" class="field" type="date" required></label>
@@ -148,7 +148,7 @@ async function savePlan() {
       <label class="span-all">Planning Notes<input v-model="form.note" class="field"></label>
       <div class="span-all"><div class="panel-head"><strong>Material Lines</strong><button type="button" class="btn btn-light" @click="addLine">＋ Add Material</button></div>
         <div v-for="(line,index) in lines" :key="index" class="form-grid mt-2">
-          <label>Material<select v-model="line.item_uid" class="field" required><option value="">Select material</option><option v-for="item in store.itemList" :key="item.id" :value="item.id">{{item.material_no}} · {{item.nama_id}} (Stock: {{item.stok ?? 0}} {{item.uom}})</option></select></label>
+          <label>Item Name<select v-model="line.item_uid" class="field" required><option value="">Select item</option><option v-for="item in store.itemList" :key="item.id" :value="item.id">{{item.material_no}} · {{item.nama_id}} (Stock: {{item.stok ?? 0}} {{item.uom}})</option></select></label>
           <label>Planned Quantity<input v-model="line.qty" class="field" inputmode="decimal" placeholder="e.g. 120 or 1,5" required></label>
           <div class="flex items-end"><button type="button" class="btn btn-light" :disabled="lines.length===1" @click="removeLine(index)">Remove</button></div>
         </div>
