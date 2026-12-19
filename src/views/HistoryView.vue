@@ -14,8 +14,8 @@ async function deleteStockOpname(transaction) {
   if (!item) return alert('Linked item not found. This transaction cannot be safely reversed.')
   const before = Number(transaction.stock_before), after = Number(transaction.stock_after)
   if (!Number.isFinite(before) || !Number.isFinite(after)) return alert('Stock snapshot is incomplete. This transaction cannot be safely reversed.')
-  if (Number(item.stok || 0) !== after) return alert('Current stock has changed since this stock opname. Reverse later stock movements first; no data was changed.')
-  if (!confirm('Delete this stock opname and restore stock from '+after+' to '+before+'?')) return
+  if (Number(item.stok || 0) !== after) return alert('Current stock has changed since this stock count. Reverse later stock movements first; no data was changed.')
+  if (!confirm('Delete this stock count and restore stock from '+after+' to '+before+'?')) return
   deleting.value = transaction.id
   try {
     const changes = {}
@@ -23,8 +23,8 @@ async function deleteStockOpname(transaction) {
     changes['items/'+transaction.item_uid+'/updated_at'] = Date.now()
     changes['transactions/'+transaction.id] = null
     await update(dbRef(db), changes)
-    alert('Stock opname deleted and stock restored.')
-  } catch (error) { alert('Unable to reverse stock opname: '+error.message) }
+    alert('Stock count deleted and stock restored.')
+  } catch (error) { alert('Unable to reverse stock count: '+error.message) }
   finally { deleting.value = '' }
 }
 const query = ref('')
@@ -68,12 +68,12 @@ const dateLabel = value => {
       <select v-model="movement" class="field">
         <option value="ALL">All movements</option>
         <option value="PICKING_ACTUAL">Picking dispatch</option>
-        <option value="STOCK_OPNAME">Stock adjustment</option>
+        <option value="STOCK_OPNAME">Stock count</option>
       </select>
     </div>
     <div class="table-scroll mt-4">
       <table>
-        <thead><tr><th>No Work Note</th><th>ERP Code</th><th>Paikong</th><th>Line / Destination</th><th>Date &amp; Time</th><th>Material No.</th><th>Item Name</th><th>Quantity</th><th>Status / Type</th><th>Operator</th><th>Handover Photo</th><th>Notes</th><th v-if="auth.isTeamLeader">Action</th></tr></thead>
+        <thead><tr><th>Work Note No.</th><th>ERP Code</th><th>Paikong</th><th>Line / Destination</th><th>Date &amp; Time</th><th>Material No.</th><th>Item Name</th><th>Quantity</th><th>Status / Type</th><th>Operator</th><th>Handover Photo</th><th>Notes</th><th v-if="auth.isTeamLeader">Action</th></tr></thead>
         <tbody>
           <tr v-for="t in rows" :key="t.id">
             <td><strong>{{ t.work_no || t.reference || '—' }}</strong></td>
@@ -89,8 +89,8 @@ const dateLabel = value => {
               </div>
             </td>
             <td>{{ t.qty ?? '—' }} {{ t.uom || '' }}</td>
-            <td>{{ t.type === 'STOCK_OPNAME' ? 'STOCK OPNAME' : (t.status_after || t.type || '—') }}</td>
-            <td>{{ t.operator || '—' }}</td>
+            <td>{{ t.type === 'STOCK_OPNAME' ? 'STOCK COUNT' : (t.status_after || t.type || '—') }}</td>
+            <td>{{ String(t.operator || '—').toUpperCase() }}</td>
             <td>
               <a v-if="t.proof_url" :href="t.proof_url" target="_blank" rel="noopener noreferrer">
                 <img :src="t.proof_url" class="item-photo" alt="Handover proof">
@@ -103,6 +103,6 @@ const dateLabel = value => {
         </tbody>
       </table>
     </div>
-    <p class="migration-note">Picking dispatch records are protected to preserve stock and audit consistency. Team Leaders can reverse a stock opname only when no later stock movement has changed its resulting balance.</p>
+    <p class="migration-note">Picking dispatch records are protected to preserve stock and audit consistency. Team Leaders can reverse a stock count only when no later stock movement has changed its resulting balance.</p>
   </section>
 </template>
