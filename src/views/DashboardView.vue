@@ -10,7 +10,7 @@ const destinationSummary=computed(()=>{const map=new Map();for(const p of plans.
 const completedLines=computed(()=>plans.value.filter(p=>remainingOf(p)<=0||['DONE','SELESAI','COMPLETED'].includes(String(p.status||'').toUpperCase())).length)
 const inProgressLines=computed(()=>plans.value.filter(p=>remainingOf(p)>0&&actualOf(p)>0).length)
 const destinationOf=p=>String(p.destination||'').toUpperCase()==='FG'?'FINISH GOODS':(p.destination||'—')
-const statusOf=p=>remainingOf(p)<=0||['DONE','SELESAI','COMPLETED'].includes(String(p.status||'').toUpperCase())?'COMPLETED':actualOf(p)>0?'IN PROGRESS':'NOT STARTED'
+const statusOf=p=>remainingOf(p)<=0||['DONE','SELESAI','COMPLETED'].includes(String(p.status||'').toUpperCase())?'COMPLETED':actualOf(p)>0?'IN PROGRESS':'COMPLETED'
 
 const plans=computed(()=>store.planList)
 const actualOf=p=>Number(p.qty_aktual ?? p.qty_actual ?? 0)
@@ -46,8 +46,8 @@ const metrics=computed(()=>[
 ])
 </script>
 <template>
-  <section class="hero-panel"><div><p class="eyebrow">PLANNING &amp; MATERIAL CONTROL</p><h3>Work order visibility.<br>From plan to delivery.</h3><p>Track every Nota Kerja / No Material and see which materials have been processed, are in progress, or have not started.</p></div><div class="hero-stat"><span>ACTIVE WORK ORDERS</span><strong>{{workGroups.length}}</strong><small>Nota Kerja / No Material</small></div></section>
-  <div class="metric-grid"><article class="metric-card"><p>NOTA KERJA / NO MATERIAL</p><strong>{{workGroups.length}}</strong><small>Registered work orders</small></article><article class="metric-card"><p>MATERIAL LINES</p><strong>{{plans.length}}</strong><small>All planned materials</small></article><article class="metric-card"><p>PROCESSED / IN PROGRESS</p><strong>{{workGroups.reduce((n,g)=>n+g.processed+g.completed,0)}}</strong><small>Material lines with actual delivery</small></article><article class="metric-card"><p>NOT STARTED</p><strong>{{workGroups.reduce((n,g)=>n+g.notStarted,0)}}</strong><small>Material lines awaiting dispatch</small></article></div>
+  <section class="hero-panel"><div><p class="eyebrow">PLANNING &amp; MATERIAL CONTROL</p><h3>Material planning visibility.<br>From plan to delivery.</h3><p>Track every Nota Kerja / No Material and see which materials have been processed, are in progress, or have not started.</p></div><div class="hero-stat"><span>ACTIVE WORK ORDERS</span><strong>{{workGroups.length}}</strong><small>Nota Kerja / No Material</small></div></section>
+  <div class="metric-grid"><article class="metric-card"><p>NOTA KERJA / NO MATERIAL</p><strong>{{workGroups.length}}</strong><small>Registered work orders</small></article><article class="metric-card"><p>MATERIAL LINES</p><strong>{{plans.length}}</strong><small>All planned materials</small></article><article class="metric-card"><p>IN PROGRESS</p><strong>{{inProgressLines}}</strong><small>Material lines partially dispatched</small></article><article class="metric-card"><p>NOT STARTED</p><strong>{{completedLines}}</strong><small>Fully fulfilled material lines</small></article></div>
   <section class="panel">
     <div class="panel-head"><div><p class="eyebrow">PRIMARY PLANNING REGISTER</p><h3>Material Requirements Overview</h3><p class="subtle">No Material, Item Name, Destination, and Paikong are the primary planning information.</p></div><span class="count-pill">{{dashboardRows.length}} item lines</span></div>
     <div class="table-scroll mt-4"><table>
