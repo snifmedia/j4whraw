@@ -26,11 +26,11 @@ const dateLabel = value => {
       <span class="subtle">{{ rows.length }} records</span>
     </div>
     <div class="toolbar wrap">
-      <input v-model="query" class="field search-field" type="search" placeholder="Search reference, material, operator…">
+      <input v-model="query" class="field search-field" type="search" placeholder="Search material no, item name, operator…">
       <select v-model="movement" class="field">
         <option value="ALL">All movements</option>
         <option value="PICKING_ACTUAL">Picking dispatch</option>
-        <option value="STOCK_OPNAME">Stock opname</option>
+        <option value="STOCK_OPNAME">Stock adjustment</option>
       </select>
     </div>
     <div class="table-scroll mt-4">
@@ -44,7 +44,7 @@ const dateLabel = value => {
             <td>
               <div class="item-cell">
                 <img v-if="t.foto_url || store.items[t.item_uid]?.foto_url" :src="t.foto_url || store.items[t.item_uid]?.foto_url" class="item-photo" alt="Material">
-                <span>{{ store.items[t.item_uid]?.nama_id || t.item_name || t.item_uid || '—' }}</span>
+                <span>{{ store.items[t.item_uid]?.nama_id || t.item_name || '—' }}</span>
               </div>
             </td>
             <td>{{ t.qty ?? '—' }} {{ t.uom || '' }}</td>
