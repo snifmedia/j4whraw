@@ -41,3 +41,29 @@ th{background:#edf3f3;color:#527078}td{color:#29414c}tr:hover td{background:#f7f
 .item-cell{display:flex;align-items:center;gap:12px;min-width:190px}.item-cell .subtle{display:block;margin-top:4px;font-size:.66rem;white-space:normal}.table-scroll td .item-photo{vertical-align:middle}.toolbar{display:flex;align-items:center;gap:10px;margin:12px 0}
 
 .selected-material-card{display:flex;align-items:center;gap:18px;padding:14px;border:1px solid #dce9e6;border-radius:15px;background:linear-gradient(120deg,#f8fcfa,#edf5f2)}.selected-material-photo{width:112px;height:104px;object-fit:contain;padding:8px;border-radius:12px;background:#fff;border:1px solid #e3ece9}.selected-material-card h3{margin:3px 0}.selected-material-card strong{display:inline-block;margin-top:8px;color:#167866}@media(max-width:560px){.selected-material-card{align-items:flex-start}.selected-material-photo{width:88px;height:88px}}
+
+
+/* Company identity and work-order dashboard */
+.company-logo{display:block;width:58px;height:58px;flex:0 0 58px;object-fit:contain;padding:4px;border-radius:12px;background:#fff;border:1px solid #dbe7e5;box-shadow:0 5px 16px #061b2625}
+.login-company-logo{width:92px;height:92px;margin:0 auto 18px;padding:7px;border-radius:18px;box-shadow:0 8px 24px #183e3b12}
+.work-order-panel{margin:16px 0}
+.work-order-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.work-order-card{display:block;width:100%;text-align:left;padding:17px;border:1px solid #dce8e6;border-radius:15px;background:linear-gradient(145deg,#fff,#f5faf8);cursor:pointer;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;color:#1d3944}
+.work-order-card:hover{transform:translateY(-2px);border-color:#6ab8a7;box-shadow:0 10px 24px #163e3b12}
+.work-order-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.work-order-id{font-size:1rem;font-weight:850;letter-spacing:-.02em;color:#153c48;overflow-wrap:anywhere}
+.work-order-status{display:inline-flex;align-items:center;padding:5px 8px;border-radius:999px;font-size:.58rem;font-weight:850;letter-spacing:.04em;white-space:nowrap;background:#edf1f2;color:#64747a}
+.work-order-status.completed{background:#e2f4ec;color:#16724f}
+.work-order-status.in-progress{background:#fff1d8;color:#94600d}
+.work-order-status.not-started{background:#e9eff5;color:#536d83}
+.work-order-numbers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0 12px}
+.work-order-numbers span,.work-order-summary span{display:flex;flex-direction:column;gap:3px}
+.work-order-numbers b,.work-order-summary b{font-size:1.1rem;color:#183d49}
+.work-order-numbers small,.work-order-summary small{font-size:.61rem;color:#788a8d}
+.progress-track,.mini-progress{height:7px;overflow:hidden;border-radius:999px;background:#e5eeeb}
+.progress-track i,.mini-progress i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#218d7a,#65c5a6)}
+.work-order-foot{display:flex;justify-content:space-between;gap:8px;margin-top:7px;font-size:.65rem;color:#6b8282}
+.work-order-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px;border-radius:13px;background:#f0f7f4}
+.mini-progress{width:74px;display:inline-block;vertical-align:middle;margin-right:6px;height:6px}
+.work-order-detail{width:min(1180px,100%)}
+@media(max-width:700px){.work-order-grid{grid-template-columns:1fr}.company-logo{width:48px;height:48px;flex-basis:48px}.work-order-numbers{gap:4px}.work-order-numbers b{font-size:1rem}.work-order-numbers small{font-size:.56rem}}
