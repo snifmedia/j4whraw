@@ -432,3 +432,10 @@ body{width:100%;min-width:0;margin:0;overflow-x:hidden}
 .table-scroll td .item-cell>div{min-width:0;flex:1 1 auto;}
 .table-scroll td .item-cell b{display:block;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.35;}
 .table-scroll td .item-cell small{white-space:normal;overflow-wrap:anywhere;}
+
+
+/* Nike Industrial brand labels */
+.brand-label{display:inline-flex;align-items:center;justify-content:center;width:max-content;max-width:100%;margin:0 0 5px;padding:4px 8px;border-radius:3px;font-size:.62rem;font-weight:900;letter-spacing:.12em;line-height:1.2}
+.brand-nike{background:#111;color:#fff}
+.brand-jordan{background:#e53935;color:#fff}
+.item-brand-label{margin-top:7px}
