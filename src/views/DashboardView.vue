@@ -14,7 +14,7 @@ const destinationSummary=computed(()=>{const map=new Map();for(const p of plans.
 const completedLines=computed(()=>plans.value.filter(p=>remainingOf(p)<=0||['DONE','SELESAI','COMPLETED'].includes(String(p.status||'').toUpperCase())).length)
 const inProgressLines=computed(()=>plans.value.filter(p=>remainingOf(p)>0&&actualOf(p)>0).length)
 const destinationOf=p=>String(p.destination||'').toUpperCase()==='FG'?'FINISH GOODS':(p.destination||'—')
-const statusOf=p=>remainingOf(p)<=0||['DONE','SELESAI','COMPLETED'].includes(String(p.status||'').toUpperCase())?'COMPLETED':actualOf(p)>0?'IN PROGRESS':'COMPLETED'
+const statusOf=p=>remainingOf(p)<=0||['DONE','SELESAI','COMPLETED'].includes(String(p.status||'').toUpperCase())?'COMPLETED':actualOf(p)>0?'IN PROGRESS':'NOT STARTED'
 
 const plans=computed(()=>store.planList)
 const actualOf=p=>Number(p.qty_aktual ?? p.qty_actual ?? 0)
