@@ -14,7 +14,7 @@ export const CLOUDINARY_CONFIG = {
 };
 // Whitelist email Google per level (tulis huruf kecil semua)
 export const ROLE_EMAILS = {
-  "TEAM LEADER": [
+  "STOCK CONTROLLER": [
     "manoramasnif@gmail.com"
   ],
   "PICKER": [
