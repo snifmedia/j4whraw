@@ -13,11 +13,11 @@ const quantities = ref({})
 const notes = ref({})
 const busy = ref({})
 const plans = computed(() => store.planList.filter(p => p.status !== 'SELESAI' && remainingOf(p) > 0).sort((a,b) => String(a.due_date || '9999').localeCompare(String(b.due_date || '9999'))))
-const fmt = n => Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })
+const fmt = n => Number(n || 0).toLocaleString('id-ID', { maximumFractionDigits: 2 })
 const actualOf = p => Number(p.qty_aktual ?? p.qty_actual ?? 0)
 const remainingOf = p => Number(p.sisa_kurang ?? Math.max(0, Number(p.qty_plan || 0) - actualOf(p)))
 function setFile(id, event) { files.value[id] = event.target.files?.[0] || null }
-function parseQty(value) { const n = Number(String(value ?? '').trim().replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) ? n : NaN }
+function parseQty(value) { const n = Number(String(value ?? '').trim().replace(/\s/g, '').includes(',') ? String(value ?? '').trim().replace(/\s/g, '').replace(/\./g, '').replace(',', '.') : /^-?\d{1,3}(\.\d{3})+$/.test(String(value ?? '').trim()) ? String(value ?? '').trim().replace(/\./g, '') : String(value ?? '').trim()); return Number.isFinite(n) ? n : NaN }
 async function compressImage(file) {
   if (!file?.type?.startsWith('image/')) throw new Error('Select an image file.')
   if (file.size > 25 * 1024 * 1024) throw new Error('Original photo must be 25 MB or smaller.')
@@ -154,7 +154,7 @@ async function submit(plan) {
         <label>Previously Dispatched<input class="field" :value="fmt(actualOf(p))" disabled></label>
         <label>Remaining Quantity<input class="field" :value="fmt(remainingOf(p))" disabled></label>
         <label>Available Stock<input class="field" :value="fmt(store.items[p.item_uid]?.stok) + ' ' + (store.items[p.item_uid]?.uom || '')" disabled></label>
-        <label>Actual Dispatch Quantity<input v-model="quantities[p.id]" class="field" inputmode="decimal" placeholder="Enter quantity"></label>
+        <label>Actual Dispatch Quantity<input v-model="quantities[p.id]" class="field" inputmode="decimal" @blur="quantities[p.id] = fmt(parseQty(quantities[p.id]))" placeholder="Enter quantity"></label>
         <label>Handover Photo (Required)<input class="field" type="file" accept="image/*" capture="environment" @change="setFile(p.id, $event)"></label>
         <label class="span-all">Dispatch Notes<input v-model="notes[p.id]" class="field" placeholder="Optional notes"></label>
         <div class="span-all"><button class="btn btn-primary" :disabled="busy[p.id]" @click="submit(p)">{{busy[p.id] ? 'Uploading & Saving…' : 'Confirm Actual Dispatch'}}</button></div>
