@@ -118,7 +118,7 @@ async function submit(plan) {
         item_uid: currentPlan.item_uid, material_no: currentItem.material_no || '', foto_url: currentItem.foto_url || '',
         proof_url: proofUrl, qty, stock_before: currentStock, stock_after: nextStock,
         reference: currentPlan.work_no || '', uom: currentItem.uom || '', status_after: status,
-        note, operator: auth.user?.displayName || auth.user?.email || 'Warehouse Operator'
+        note, operator: String(auth.user?.displayName || auth.user?.email || 'Warehouse Operator').toUpperCase()
       }
     }
     if (nextBalance === 0) updates['balances/' + balanceKey] = null
