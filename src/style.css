@@ -439,3 +439,62 @@ body{width:100%;min-width:0;margin:0;overflow-x:hidden}
 .brand-nike{background:#111;color:#fff}
 .brand-jordan{background:#e53935;color:#fff}
 .item-brand-label{margin-top:7px}
+
+
+/* NIKE INDUSTRIAL — J4 footwear operations visual system */
+:root{font-family:Inter,"Arial",sans-serif;color:#151515;background:#f4f4f4}
+body{background:#f4f4f4;color:#151515}
+.topbar{background:#101010;color:#fff;border-bottom:3px solid #e53935}
+.topbar .eyebrow{color:#bdbdbd}
+.topbar h1{color:#fff;font-size:1.42rem;font-weight:900;letter-spacing:-.065em;text-transform:uppercase}
+.topbar h1 span{color:#e53935}
+.topbar .subtle,.topbar .user-email{color:#c7c7c7}
+.company-logo{width:48px;height:48px;object-fit:contain;background:#fff;border-radius:5px;padding:3px}
+.nav-tabs{background:#171717;border-bottom:1px solid #333;box-shadow:0 5px 18px #00000012}
+.nav-tabs button{color:#c8c8c8;text-transform:uppercase;font-size:.68rem;font-weight:850;letter-spacing:.055em;border-radius:3px}
+.nav-tabs button:hover{background:#303030;color:#fff}
+.nav-tabs button.active{background:#e53935;color:#fff;box-shadow:none}
+.page-wrap{max-width:1600px}
+.page-heading h2{color:#111;font-size:clamp(1.7rem,3vw,2.25rem);font-weight:900;letter-spacing:-.075em;text-transform:uppercase}
+.eyebrow{color:#e53935;font-weight:900;letter-spacing:.16em}
+.panel,.metric-card{background:#fff;border:1px solid #dedede;border-radius:4px;box-shadow:0 3px 12px #00000008}
+.panel{padding:22px}
+.panel h3{color:#111;font-weight:850;letter-spacing:-.035em}
+.panel-head{border-bottom:1px solid #ededed;padding-bottom:12px}
+.hero-panel{background:#111;border-radius:4px;border-left:5px solid #e53935;box-shadow:none}
+.hero-panel .eyebrow{color:#f05a54}
+.hero-panel h3{font-weight:900;letter-spacing:-.075em;text-transform:uppercase}
+.metric-card{border-top:3px solid #111;border-radius:3px}
+.metric-card p{color:#666;font-size:.62rem;letter-spacing:.1em}
+.metric-card strong{color:#111;font-weight:900;letter-spacing:-.075em}
+.btn{border-radius:3px;text-transform:uppercase;font-size:.68rem;font-weight:900;letter-spacing:.035em}
+.btn-primary{background:#111;color:#fff;box-shadow:none}
+.btn-primary:hover{background:#e53935}
+.btn-light{background:#ededed;color:#171717}
+.btn-light:hover{background:#dedede}
+.btn-danger{background:#e53935;border-color:#e53935}
+.field{border-radius:3px;border-color:#d4d4d4;background:#fff;color:#111}
+.field:focus{outline:2px solid #e5393530;border-color:#e53935}
+th{background:#171717;color:#fff;font-size:.6rem;letter-spacing:.09em;text-transform:uppercase}
+td{color:#222}
+.table-scroll{border:1px solid #dedede;border-radius:3px}
+tr:hover td{background:#f7f7f7}
+.item-photo{border-radius:3px;border-color:#dedede;background:#f5f5f5;box-shadow:none}
+.login-wrap{background:linear-gradient(135deg,#101010 0%,#242424 58%,#e53935 58%,#e53935 59%,#f4f4f4 59%)}
+.login-card{border-radius:4px;border:1px solid #ddd;box-shadow:0 20px 60px #0002}
+.login-card h2{font-weight:900;letter-spacing:-.06em;text-transform:uppercase}
+.login-card .btn-primary{background:#e53935}
+.status-pill{border-radius:3px;background:#2b2b2b;color:#fff}
+.status-pill i{background:#e53935}
+.status-pill i.online{background:#52c78a}
+.brand-label{border-radius:2px;font-size:.59rem;letter-spacing:.15em;padding:5px 8px}
+.brand-nike{background:#111;color:#fff}
+.brand-jordan{background:#e53935;color:#fff}
+.item-profile-hero,.dashboard-info-hero{border-radius:4px}
+.item-detail-panel,.detail-modal,.dashboard-info-modal{border-radius:4px}
+@media(max-width:700px){
+ .topbar{border-bottom-width:2px}
+ .topbar h1{font-size:1.15rem}
+ .panel{padding:15px}
+ .login-wrap{background:linear-gradient(160deg,#101010 0%,#242424 48%,#e53935 48.5%,#f4f4f4 49%)}
+}
