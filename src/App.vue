@@ -32,7 +32,7 @@ onUnmounted(()=>warehouse.stop())
     <header class="topbar">
       <div class="brand-lockup">
         <img class="company-logo" src="https://www.disnakerja.com/wp-content/uploads/2020/12/PT-Golden-Victory-Manufacturies.jpg" alt="PT Golden Victory Manufacturies logo">
-        <div><p class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM</p><h1>WH <span>RAW MATERIAL</span></h1><p class="subtle">J4 · K1 / H2</p></div>
+        <div><p class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM</p><h1>WH <span>RAW MATERIAL - J4</span></h1><p class="subtle">J4 · K1 / H2</p></div>
       </div>
       <div class="flex items-center gap-3 flex-wrap">
         <span class="status-pill"><i :class="auth.user && warehouse.connected?'online':''"></i>{{!auth.ready?'CHECKING':!auth.user?'READY TO SIGN IN':warehouse.connected?'ONLINE':'OFFLINE'}}</span>
