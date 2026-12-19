@@ -31,8 +31,8 @@ onUnmounted(()=>warehouse.stop())
   <div class="min-h-screen">
     <header class="topbar">
       <div class="brand-lockup">
-        <img class="company-logo" src="https://www.disnakerja.com/wp-content/uploads/2020/12/PT-Golden-Victory-Manufacturies.jpg" alt="PT Golden Victory Manufacturies logo">
-        <div><p class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM</p><h1>WH <span>RAW MATERIAL - J4</span></h1><p class="subtle">J4 · K1 / H2</p></div>
+        <img class="company-logo" src="https://www.disnakerja.com/wp-content/uploads/2020/12/PT-Golden-Victory-Manufacturies.jpg" alt="PT GOLDEN VICTORY MANUFACTURIES LOGO">
+        <div><p class="eyebrow">RAW MATERIAL WAREHOUSE MANAGEMENT</p><h1>PT GOLDEN VICTORY MANUFACTURIES</h1><p class="subtle">BUILDING K1 / BUILDING H2</p></div>
       </div>
       <div class="flex items-center gap-3 flex-wrap">
         <span class="status-pill"><i :class="auth.user && warehouse.connected?'online':''"></i>{{!auth.ready?'CHECKING':!auth.user?'READY TO SIGN IN':warehouse.connected?'ONLINE':'OFFLINE'}}</span>
@@ -41,14 +41,14 @@ onUnmounted(()=>warehouse.stop())
     </header>
     <template v-if="!auth.ready"><main class="page-wrap"><div class="panel">Checking authentication…</div></main></template>
     <template v-else-if="!auth.user">
-      <main class="login-wrap"><section class="login-card"><img class="company-logo login-company-logo" src="https://www.disnakerja.com/wp-content/uploads/2020/12/PT-Golden-Victory-Manufacturies.jpg" alt="PT Golden Victory Manufacturies logo"><p class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM</p><h2>WH RAW MATERIAL - J4</h2><p class="subtle">Sign in to manage warehouse materials.</p><button class="btn btn-primary w-full mt-6" @click="auth.login()">Continue with Google</button><p v-if="auth.error" class="error-text">{{auth.error}}</p></section></main>
+      <main class="login-wrap"><section class="login-card"><img class="company-logo login-company-logo" src="https://www.disnakerja.com/wp-content/uploads/2020/12/PT-Golden-Victory-Manufacturies.jpg" alt="PT Golden Victory Manufacturies logo"><p class="eyebrow">RAW MATERIAL WAREHOUSE MANAGEMENT</p><h2>PT GOLDEN VICTORY MANUFACTURIES</h2><p class="subtle">SIGN IN TO MANAGE RAW MATERIAL OPERATIONS.</p><button class="btn btn-primary w-full mt-6" @click="auth.login()">Continue with Google</button><p v-if="auth.error" class="error-text">{{auth.error}}</p></section></main>
     </template>
     <template v-else>
       <nav class="nav-tabs"><button v-for="v in visibleViews" :key="v[0]" :class="{active:active===v[0]}" @click="active=v[0]">{{v[1]}}</button></nav>
       <main class="page-wrap">
         <section v-if="auth.error && auth.user" class="panel mb-3"><p class="error-text">{{auth.error}}</p><p class="subtle">Built-in authorized accounts can continue. Custom member roles remain unavailable until Firebase read access is configured.</p></section>
         <section v-if="warehouse.warnings.length" class="panel mb-3"><p class="eyebrow">OPTIONAL SETTINGS UNAVAILABLE</p><p class="subtle">{{warehouse.warnings.join(' · ')}}. Default item categories, locations, and units remain available; custom Master Settings cannot sync until Firebase Rules permit access.</p></section>
-        <div class="page-heading"><div><p class="eyebrow">WH RAW MATERIAL / J4</p><h2>{{pageTitle}}</h2></div></div>
+        <div class="page-heading"><div><p class="eyebrow">PT GOLDEN VICTORY MANUFACTURIES / RAW MATERIAL</p><h2>{{pageTitle}}</h2></div></div>
         <section v-if="warehouse.loading" class="panel"><p class="eyebrow">DATA SYNCHRONIZATION</p><h3>Loading warehouse records…</h3><p class="subtle">Waiting for Item Master, Supply Plans, Stock Balances, Transactions, and Master Settings.</p></section>
         <section v-else-if="warehouse.errors.length" class="panel"><p class="eyebrow">DATABASE CONNECTION</p><h3>Some warehouse data could not be loaded</h3><p class="error-text">{{warehouse.errors.join(' · ')}}</p><p class="subtle">Check Firebase Realtime Database access rules and your connection. Do not create stock movements while data is incomplete.</p></section>
         <template v-else>
