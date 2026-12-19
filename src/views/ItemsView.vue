@@ -24,7 +24,7 @@ const uomOptions = computed(() => [...new Set(['PCS','ROLL','SHEET','BOX','SET',
 const form = ref({ brand: 'NIKE', material_no: '', nama_id: '', nama_cn: '', aliases: '', category: 'CARTON', area: 'K1', location: '', uom: 'PCS', stok: 0, min_stock: 0, kondisi: 'NORMAL', foto_url: '' })
 const filtered = computed(() => store.itemList.filter(i => {
   if (area.value !== 'ALL' && i.area !== area.value) return false
-  return [i.material_no, i.nama_id, i.nama_cn, i.category, i.location, ...(Array.isArray(i.aliases) ? i.aliases : [])].join(' ').toLowerCase().includes(query.value.toLowerCase())
+  return [i.brand || 'NIKE', i.material_no, i.nama_id, i.nama_cn, i.category, i.location, ...(Array.isArray(i.aliases) ? i.aliases : [])].join(' ').toLowerCase().includes(query.value.toLowerCase())
 }).sort((a,b) => String(a.material_no || '').localeCompare(String(b.material_no || ''), undefined, { numeric: true })))
 const selectedItem = computed(() => selected.value ? (store.items[selected.value.id] || selected.value) : null)
 const itemHistory = computed(() => selectedItem.value ? store.transactionList.filter(t => t.item_uid === selectedItem.value.id).slice(0, 30) : [])
@@ -71,6 +71,7 @@ async function deleteItem(item) {
       const plan = linkedPlans.find(p => p.id === tx.plan_id) || {}
       const base = 'transactions/' + tx.id + '/'
       changes[base + 'deleted_item_uid'] = item.id
+      changes[base + 'brand'] = tx.brand || item.brand || 'NIKE'
       changes[base + 'item_uid'] = null
       changes[base + 'item_name'] = tx.item_name || item.nama_id || ''
       changes[base + 'material_no'] = tx.material_no || item.material_no || ''
