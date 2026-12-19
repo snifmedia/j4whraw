@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { ref as dbRef, runTransaction } from 'firebase/database'
+import { ref as dbRef, push, update } from 'firebase/database'
 import { db } from '../services/firebase'
 import { CLOUDINARY_CONFIG } from '../../firebase-config.js'
 import { useAuthStore } from '../stores/auth'
@@ -79,78 +79,51 @@ async function submit(plan) {
   try {
     const proofUrl = await uploadProof(file)
     const note = String(notes.value[plan.id] || '').trim().toUpperCase().slice(0, 1000)
-    const transactionRef = dbRef(db, 'transactions')
-    const transactionId = (await import('firebase/database')).push(transactionRef).key
+    const transactionId = push(dbRef(db, 'transactions')).key
     const now = Date.now()
-    let failureReason = 'Dispatch could not be saved. Refresh the data and try again.'
-    const result = await runTransaction(dbRef(db, '/'), root => {
-      if (!root || !root.items || !root.supply_plans) {
-        failureReason = 'Warehouse records are unavailable.'
-        return
-      }
-      const currentPlan = root.supply_plans[plan.id]
-      if (!currentPlan) {
-        failureReason = 'Supply Plan was not found. Refresh the page.'
-        return
-      }
-      const itemId = String(currentPlan.item_uid || '')
-      const currentItem = root.items[itemId]
-      if (!currentItem) {
-        failureReason = 'The item linked to this plan was not found.'
-        return
-      }
-      const oldActual = Number(currentPlan.qty_aktual ?? currentPlan.qty_actual ?? 0)
-      const planned = Number(currentPlan.qty_plan || 0)
-      const oldRemaining = Number(currentPlan.sisa_kurang ?? Math.max(0, planned - oldActual))
-      const currentStock = Number(currentItem.stok || 0)
-      if (!Number.isFinite(oldActual) || oldActual < 0 || !Number.isFinite(planned) || planned <= 0 || !Number.isFinite(oldRemaining)) {
-        failureReason = 'Supply Plan quantities are invalid.'
-        return
-      }
-      if (['SELESAI', 'COMPLETED', 'DONE'].includes(String(currentPlan.status || '').toUpperCase()) || oldRemaining <= 0) {
-        failureReason = 'This Supply Plan is already completed.'
-        return
-      }
-      if (!Number.isFinite(currentStock) || currentStock < qty) {
-        failureReason = 'Insufficient stock. Available: ' + (Number.isFinite(currentStock) ? currentStock : 0) + ' ' + (currentItem.uom || '')
-        return
-      }
-      const round2 = value => Math.round((Number(value) + Number.EPSILON) * 100) / 100
-      const newActual = round2(oldActual + qty)
-      const remaining = Math.max(0, round2(planned - newActual))
-      const excess = Math.max(0, round2(newActual - planned))
-      const nextStock = round2(currentStock - qty)
-      const status = newActual >= planned ? 'SELESAI' : 'PARTIAL'
-      const destination = String(currentPlan.destination || '').trim().toUpperCase()
-      let balanceKey = destination + '__' + itemId
-      for (const [key, value] of Object.entries(root.balances || {})) {
-        const [keyDestination, keyItem] = key.split('__')
-        const valueDestination = String(value && typeof value === 'object' ? value.destination : keyDestination || '').trim().toUpperCase()
-        if (keyItem === itemId && valueDestination === destination) {
-          balanceKey = key
-          break
-        }
-      }
-      const nextBalance = remaining > 0 ? remaining : excess > 0 ? -excess : 0
-      const next = { ...root, items: { ...root.items }, supply_plans: { ...root.supply_plans }, balances: { ...(root.balances || {}) }, transactions: { ...(root.transactions || {}) } }
-      next.items[itemId] = { ...currentItem, stok: nextStock }
-      next.supply_plans[plan.id] = { ...currentPlan, qty_aktual: newActual, qty_actual: newActual, sisa_kurang: remaining, lebih_kirim: excess, status }
-      if (nextBalance === 0) delete next.balances[balanceKey]
-      else next.balances[balanceKey] = { net_balance: nextBalance, tipe: nextBalance > 0 ? 'KURANG' : 'LEBIH', ref_nota_terakhir: String(currentPlan.work_no || '').trim().toUpperCase(), updated_at: now }
-      next.transactions[transactionId] = {
+    const currentPlan = store.supply_plans[plan.id]
+    const currentItem = store.items[currentPlan?.item_uid]
+    if (!currentPlan || !currentItem) throw new Error('Supply Plan or linked item is no longer available. Refresh the page.')
+    const oldActual = Number(currentPlan.qty_aktual ?? currentPlan.qty_actual ?? 0)
+    const planned = Number(currentPlan.qty_plan || 0)
+    const oldRemaining = Number(currentPlan.sisa_kurang ?? Math.max(0, planned - oldActual))
+    const currentStock = Number(currentItem.stok || 0)
+    if (!Number.isFinite(oldActual) || oldActual < 0 || !Number.isFinite(planned) || planned <= 0 || !Number.isFinite(oldRemaining)) throw new Error('Supply Plan quantities are invalid.')
+    if (['SELESAI', 'COMPLETED', 'DONE'].includes(String(currentPlan.status || '').toUpperCase()) || oldRemaining <= 0) throw new Error('This Supply Plan is already completed.')
+    if (!Number.isFinite(currentStock) || currentStock < qty) throw new Error('Insufficient stock. Available: ' + (Number.isFinite(currentStock) ? currentStock : 0) + ' ' + (currentItem.uom || ''))
+    const round2 = value => Math.round((Number(value) + Number.EPSILON) * 100) / 100
+    const newActual = round2(oldActual + qty)
+    const remaining = Math.max(0, round2(planned - newActual))
+    const excess = Math.max(0, round2(newActual - planned))
+    const nextStock = round2(currentStock - qty)
+    const status = newActual >= planned ? 'SELESAI' : 'PARTIAL'
+    const destination = String(currentPlan.destination || '').trim().toUpperCase()
+    let balanceKey = destination + '__' + currentPlan.item_uid
+    for (const [key, value] of Object.entries(store.balances || {})) {
+      const [keyDestination, keyItem] = key.split('__')
+      const valueDestination = String(value && typeof value === 'object' ? value.destination : keyDestination || '').trim().toUpperCase()
+      if (keyItem === currentPlan.item_uid && valueDestination === destination) { balanceKey = key; break }
+    }
+    const nextBalance = remaining > 0 ? remaining : excess > 0 ? -excess : 0
+    const updates = {
+      ['items/' + currentPlan.item_uid + '/stok']: nextStock,
+      ['supply_plans/' + plan.id + '/qty_aktual']: newActual,
+      ['supply_plans/' + plan.id + '/qty_actual']: newActual,
+      ['supply_plans/' + plan.id + '/sisa_kurang']: remaining,
+      ['supply_plans/' + plan.id + '/lebih_kirim']: excess,
+      ['supply_plans/' + plan.id + '/status']: status,
+      ['transactions/' + transactionId]: {
         type: 'PICKING_ACTUAL', timestamp: now, work_no: currentPlan.work_no || '', plan_id: plan.id,
         destination: destination === 'FG' ? 'FINISH GOODS' : currentPlan.destination,
-        item_uid: itemId, material_no: currentItem.material_no || '', foto_url: currentItem.foto_url || '',
+        item_uid: currentPlan.item_uid, material_no: currentItem.material_no || '', foto_url: currentItem.foto_url || '',
         proof_url: proofUrl, qty, stock_before: currentStock, stock_after: nextStock,
         reference: currentPlan.work_no || '', uom: currentItem.uom || '', status_after: status,
         note, operator: auth.user?.displayName || auth.user?.email || 'Warehouse Operator'
       }
-      return next
-    }, { applyLocally: false })
-    if (!result.committed) throw new Error(failureReason)
-    const finalRoot = result.snapshot.val() || {}
-    const finalPlan = finalRoot.supply_plans?.[plan.id] || {}
-    const finalItem = finalRoot.items?.[finalPlan.item_uid] || {}
+    }
+    if (nextBalance === 0) updates['balances/' + balanceKey] = null
+    else updates['balances/' + balanceKey] = { net_balance: nextBalance, tipe: nextBalance > 0 ? 'KURANG' : 'LEBIH', ref_nota_terakhir: String(currentPlan.work_no || '').trim().toUpperCase(), updated_at: now }
+    await update(dbRef(db), updates)
     files.value[plan.id] = null
     quantities.value[plan.id] = ''
     notes.value[plan.id] = ''
