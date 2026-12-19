@@ -92,7 +92,7 @@ async function deleteItem(item) {
   finally { saving.value = false }
 }
 function editItem(item) {
-  form.value = { ...item, aliases: (item.aliases || []).join('; '), id: item.id }
+  form.value = { ...item, brand: item.brand || 'NIKE', aliases: (item.aliases || []).join('; '), id: item.id }
   selected.value = null
   showForm.value = true
 }
