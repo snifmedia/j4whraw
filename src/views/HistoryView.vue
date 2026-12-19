@@ -94,7 +94,7 @@ const dateLabel = value => {
                 <span>{{ t.item_name || store.items[t.item_uid]?.nama_id || '—' }}</span>
               </div>
             </td>
-            <td>{{ t.qty ?? '—' }} {{ t.uom || '' }}</td>
+            <td>{{ $fmtNumber(t.qty ?? '—') }} {{ t.uom || '' }}</td>
             <td>{{ t.type === 'STOCK_OPNAME' ? 'STOCK COUNT' : statusTypeLabel(t.status_after || t.type || '—') }}</td>
             <td>{{ String(t.operator || '—').toUpperCase() }}</td>
             <td>
