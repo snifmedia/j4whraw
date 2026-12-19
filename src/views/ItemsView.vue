@@ -161,7 +161,7 @@ async function importItems(event){
     </table></div>
   </section>
   <div v-if="selectedItem" class="modal-backdrop item-modal-backdrop" @click.self="selected=null">
-    <section class="panel item-detail-panel item-detail-redesign" role="dialog" aria-modal="true" aria-label="Item Master Detail">
+    <section class="panel item-detail-panel item-detail-redesign unified-detail-modal" role="dialog" aria-modal="true" aria-label="Item Master Detail">
       <div class="item-detail-topbar"><div><p class="eyebrow">ITEM MASTER / INVENTORY PROFILE</p><h3>Item Master Detail</h3><span class="item-detail-code">{{selectedItem.material_no}}</span></div><div class="item-detail-actions"><button v-if="auth.isTeamLeader" class="btn btn-danger" type="button" @click="deleteItem(selectedItem)">Delete Item</button><button v-if="auth.isTeamLeader" class="btn btn-primary" type="button" @click="editItem(selected)">Edit Item</button><button class="btn btn-light" type="button" @click="selected=null">Close</button></div></div>
       <div class="item-profile-hero">
         <div class="item-profile-visual"><img v-if="selectedItem.foto_url" :src="selectedItem.foto_url" :alt="selectedItem.nama_id || 'Item photo'"><div v-else class="item-profile-no-photo"><span>NO PHOTO</span></div></div>
