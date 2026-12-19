@@ -91,7 +91,15 @@ async function submit(plan) {
     notes.value[plan.id] = ''
     alert(result.status === 'SELESAI' ? 'Supply plan completed. Stock remaining: ' + fmt(result.stock) : 'Dispatch saved. Remaining plan quantity: ' + fmt(result.remaining) + '. Stock: ' + fmt(result.stock))
   } catch (error) {
-    alert('Dispatch was not saved: ' + error.message)
+    const code = String(error?.code || 'unknown').replace(/^functions\//, '')
+    const detail = error?.message || 'Unknown error'
+    console.error('dispatchPicking failed', { code, message: detail, planId: plan.id })
+    const guidance = code === 'internal'
+      ? ' The server returned an internal error. Check the dispatchPicking Cloud Function logs; no retry until the transaction status is verified.'
+      : code === 'unavailable'
+        ? ' Firebase database or Cloud Function is temporarily unavailable. Verify connectivity before retrying.'
+        : ''
+    alert('Dispatch was not saved (' + code + '): ' + detail + guidance)
   } finally { busy.value[plan.id] = false }
 }
 </script>
