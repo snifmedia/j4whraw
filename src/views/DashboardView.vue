@@ -61,7 +61,7 @@ const metrics=computed(()=>[
         <td><button type="button" class="table-link" @click="openPlanInfo(p)">{{p.work_no||'—'}}</button></td>
         <td><span class="brand-label" :class="(store.items[p.item_uid]?.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{store.items[p.item_uid]?.brand || 'NIKE'}}</span></td><td>{{store.items[p.item_uid]?.material_no||'—'}}</td><td class="item-name-cell">{{store.items[p.item_uid]?.nama_id||'—'}}</td>
         <td>{{destinationOf(p)}}</td><td>{{p.plan_reference||'—'}}</td><td>{{p.qty_plan??0}} {{store.items[p.item_uid]?.uom||''}}</td><td>{{actualOf(p)}} {{store.items[p.item_uid]?.uom||''}}</td><td>{{remainingOf(p)}} {{store.items[p.item_uid]?.uom||''}}</td><td><span class="work-order-status" :class="statusOf(p).toLowerCase().replaceAll(' ','-')">{{statusOf(p)}}</span></td>
-      </tr><tr v-if="!dashboardRows.length"><td colspan="8" class="empty-state">No supply plan records found. Create a Supply Plan to populate this dashboard.</td></tr></tbody>
+      </tr><tr v-if="!dashboardRows.length"><td colspan="10" class="empty-state">No supply plan records found. Create a Supply Plan to populate this dashboard.</td></tr></tbody>
     </table></div>
   </section>
   <div class="content-grid mt-4">
