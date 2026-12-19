@@ -37,3 +37,5 @@ th{background:#edf3f3;color:#527078}td{color:#29414c}tr:hover td{background:#f7f
 .login-card{border-radius:24px;border-color:#dce8e7;box-shadow:0 20px 60px #123b3a16}
 .migration-note{background:#edf5f3;color:#55716f;border:1px solid #dfebe8}
 @media(max-width:560px){.topbar{padding:14px}.brand-mark{width:42px;height:42px}.topbar h1{font-size:1.12rem}.page-wrap{padding-top:18px}.panel{padding:16px}.item-photo{width:64px;height:60px}}
+
+.item-cell{display:flex;align-items:center;gap:12px;min-width:190px}.item-cell .subtle{display:block;margin-top:4px;font-size:.66rem;white-space:normal}.table-scroll td .item-photo{vertical-align:middle}.toolbar{display:flex;align-items:center;gap:10px;margin:12px 0}
