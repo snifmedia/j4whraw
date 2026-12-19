@@ -1,7 +1,6 @@
 import { initializeApp } from 'firebase/app'
 import { getAuth, GoogleAuthProvider } from 'firebase/auth'
 import { getDatabase } from 'firebase/database'
-import { getFunctions } from 'firebase/functions'
 import { firebaseConfig } from '../../firebase-config.js'
 
 const firebaseApp = initializeApp(firebaseConfig)
