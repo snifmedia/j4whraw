@@ -50,6 +50,11 @@ const rows = computed(() => store.transactionList.filter(t => {
   if (destinationCompare) return destinationCompare
   return Number(b.timestamp ?? b.at ?? 0) - Number(a.timestamp ?? a.at ?? 0)
 }).slice(0, 250))
+const statusTypeLabel = value => {
+  const label = String(value || '—').trim()
+  if (label.toLowerCase() === 'selesai') return 'Completed'
+  return label
+}
 const dateLabel = value => {
   if (value === null || value === undefined || value === '') return '—'
   const date = new Date(value)
@@ -89,7 +94,7 @@ const dateLabel = value => {
               </div>
             </td>
             <td>{{ t.qty ?? '—' }} {{ t.uom || '' }}</td>
-            <td>{{ t.type === 'STOCK_OPNAME' ? 'STOCK COUNT' : (t.status_after || t.type || '—') }}</td>
+            <td>{{ t.type === 'STOCK_OPNAME' ? 'STOCK COUNT' : statusTypeLabel(t.status_after || t.type || '—') }}</td>
             <td>{{ String(t.operator || '—').toUpperCase() }}</td>
             <td>
               <a v-if="t.proof_url" :href="t.proof_url" target="_blank" rel="noopener noreferrer">
