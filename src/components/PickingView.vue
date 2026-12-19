@@ -127,7 +127,7 @@ async function submit(plan) {
     files.value[plan.id] = null
     quantities.value[plan.id] = ''
     notes.value[plan.id] = ''
-    alert(finalPlan.status === 'SELESAI' ? 'Supply plan completed. Stock remaining: ' + fmt(finalItem.stok) : 'Dispatch saved. Remaining plan quantity: ' + fmt(finalPlan.sisa_kurang) + '. Stock: ' + fmt(finalItem.stok))
+    alert(status === 'SELESAI' ? 'Supply plan completed. Remaining plan quantity: 0. Stock: ' + fmt(nextStock) : 'Dispatch saved. Remaining plan quantity: ' + fmt(remaining) + '. Stock: ' + fmt(nextStock))
   } catch (error) {
     const code = String(error?.code || 'database-error').replace(/^database\//, '')
     const detail = error?.message || 'Unknown error'
