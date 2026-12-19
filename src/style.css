@@ -7,3 +7,33 @@
 .settings-chips{display:flex;flex-wrap:wrap;gap:8px}.settings-chip{display:inline-flex;align-items:center;gap:8px;padding:7px 10px;border-radius:999px;background:#eef3f8;color:#40516a;font-size:.72rem;font-weight:700}.settings-chip button{border:0;background:transparent;color:#a33;font-size:1rem;cursor:pointer}.item-detail-panel{width:min(900px,calc(100vw - 28px));max-height:90vh;overflow:auto}.item-detail-photo{width:180px;height:150px;object-fit:contain;border-radius:12px;background:#f3f5f7}.mt-2{margin-top:8px}.ml-1{margin-left:4px}.ml-2{margin-left:8px}.gap-2{gap:8px}.gap-3{gap:12px}.flex{display:flex}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.items-end{align-items:flex-end}.wrap{flex-wrap:wrap}.cursor-pointer{cursor:pointer}.hidden{display:none!important}.text-red-600{color:#b42318}.status-pill{white-space:nowrap}
 
 .table-link{border:0;background:transparent;padding:0;color:#1d5f9f;font:inherit;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.modal-backdrop{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:#10243c88}.detail-modal{width:min(1100px,100%);max-height:88vh;overflow:auto;box-shadow:0 24px 80px #10243c40}
+
+
+/* J4 visual refresh: refined industrial workspace */
+:root{font-family:Inter,"Segoe UI",ui-sans-serif,system-ui,sans-serif;color:#172b3b;background:#f2f5f7}
+body{background:radial-gradient(ellipse at 90% 0%,#e4f1ef 0,transparent 34%),#f2f5f7}
+.topbar{background:#102b3a;color:#f4f8f8;border-bottom:1px solid #254653;padding-top:16px;padding-bottom:16px}
+.topbar .eyebrow{color:#8eb9b3}.topbar h1{color:#fff}.topbar h1 span{color:#7fd0bd}.topbar .subtle,.topbar .user-email{color:#b5c9cc}
+.brand-mark{background:linear-gradient(145deg,#1b806f,#36aa91);box-shadow:0 7px 20px #061b2638;border:1px solid #75c8b4}
+.brand-mark.large{background:linear-gradient(145deg,#1b806f,#36aa91)}
+.nav-tabs{background:#173846f2;border-bottom:1px solid #2a5360;box-shadow:0 5px 18px #102b3a18}
+.nav-tabs button{color:#c4d5d7}.nav-tabs button:hover{background:#ffffff16;color:#fff}.nav-tabs button.active{background:#36a58d;color:#092b2a;box-shadow:0 4px 12px #0b201d38}
+.page-wrap{padding-top:30px;padding-bottom:42px}.page-heading{margin-bottom:22px}.page-heading h2{color:#153342;font-size:1.95rem}
+.panel,.metric-card{border:1px solid #dce6e7;border-radius:18px;box-shadow:0 8px 26px #1638460b}
+.panel{padding:22px}.panel h3{color:#183746}.panel-head{margin-bottom:18px}
+.eyebrow{color:#328d7d;letter-spacing:.15em}
+.btn{border-radius:10px;transition:transform .16s ease,box-shadow .16s ease,background .16s ease}.btn:hover{transform:translateY(-1px)}
+.btn-primary{background:#218d7a;color:#fff;box-shadow:0 5px 13px #218d7a25}.btn-primary:hover{background:#176f62}
+.btn-light{background:#eaf0f1;color:#294653}.btn-light:hover{background:#dce8e8}
+.field{border-color:#d4e0e2;border-radius:10px;background:#fcfefe;min-height:40px}.field:focus{outline:3px solid #37a58d25;border-color:#2c9b86}
+th{background:#edf3f3;color:#527078}td{color:#29414c}tr:hover td{background:#f7fbfa}
+.table-scroll{border-color:#dce6e7;border-radius:14px}
+.hero-panel{background:linear-gradient(120deg,#123544 0%,#1c7169 100%);box-shadow:0 12px 28px #173e4820}
+.metric-card strong{color:#173c49}
+.status-pill{background:#eaf3f1;color:#38635f}.status-pill i.online{background:#27a47f}
+.item-photo{width:76px;height:68px;object-fit:contain;padding:5px;border-radius:12px;background:linear-gradient(145deg,#f7faf9,#eaf1f0);border:1px solid #dfe9e8;box-shadow:0 3px 10px #193a4610}
+.item-detail-panel{border-radius:20px;padding:24px}.item-detail-photo{display:block;width:min(320px,100%);height:250px;object-fit:contain;padding:14px;margin:4px 0 18px;border:1px solid #e1eae9;background:linear-gradient(145deg,#f8fbfa,#edf4f2);border-radius:16px}
+.detail-modal{border-radius:20px}.modal-backdrop{backdrop-filter:blur(5px);background:#102b3ab8}
+.login-card{border-radius:24px;border-color:#dce8e7;box-shadow:0 20px 60px #123b3a16}
+.migration-note{background:#edf5f3;color:#55716f;border:1px solid #dfebe8}
+@media(max-width:560px){.topbar{padding:14px}.brand-mark{width:42px;height:42px}.topbar h1{font-size:1.12rem}.page-wrap{padding-top:18px}.panel{padding:16px}.item-photo{width:64px;height:60px}}
