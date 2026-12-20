@@ -867,3 +867,13 @@ input,select,textarea,.form-control{border:1px solid #cfcfcb;border-radius:3px;b
  .page-heading{align-items:flex-start}
 }
 @media(prefers-reduced-motion:reduce){.btn,.metric-card,.work-order-card,.nav-tabs button{transition:none!important}}
+
+/* Inventory Intelligence */
+.inventory-intel-hero{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:30px;margin-bottom:16px;border-radius:20px;background:linear-gradient(115deg,#111,#303030);color:#fff}
+.inventory-intel-hero .eyebrow{color:#ff5a5f}.inventory-intel-hero h3{font-size:clamp(2rem,5vw,3.1rem);line-height:.94;letter-spacing:-.07em;margin:12px 0}.inventory-intel-hero p:not(.eyebrow){max-width:560px;color:#c9c9c9;font-size:.82rem}
+.intel-hero-stat{min-width:190px;padding:18px;border:1px solid #ffffff2b;border-radius:14px;background:#ffffff12}.intel-hero-stat span{display:block;color:#d0d0d0;font-size:.65rem}.intel-hero-stat strong{display:block;font-size:2.8rem;color:#ff555a}
+.intel-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}.intel-kpi{padding:17px;border:1px solid #e4e6e8;border-radius:15px;background:#fff}.intel-kpi span{font-size:.62rem;font-weight:850;letter-spacing:.08em;color:#687078}.intel-kpi strong{display:block;margin:8px 0 2px;font-size:2rem;color:#151515}
+.intel-filters{display:grid;grid-template-columns:2fr 1fr;gap:9px}.intel-table td:first-child{min-width:190px;white-space:normal}.intel-table td:first-child small{display:block;margin-top:4px;color:#78818a;line-height:1.4}
+.intel-detail{width:min(900px,calc(100vw - 28px))}.intel-detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.intel-detail-grid>div{padding:13px;border:1px solid #e6e9eb;border-radius:12px;background:#fafbfc;min-width:0}.intel-detail-grid span{display:block;color:#7b838b;font-size:.65rem}.intel-detail-grid strong{display:block;margin-top:6px;color:#17191b;font-size:.88rem;overflow-wrap:anywhere}.intel-recommendation{margin-top:14px;padding:16px;border-left:4px solid #e53935;border-radius:10px;background:#f6f7f8}.intel-recommendation strong{font-size:.85rem;color:#242629}
+@media(max-width:900px){.intel-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.inventory-intel-hero{align-items:flex-start;flex-direction:column;padding:22px}.intel-hero-stat{width:100%}.intel-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.intel-filters{grid-template-columns:1fr}}
