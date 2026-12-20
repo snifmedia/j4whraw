@@ -49,8 +49,8 @@ onUnmounted(()=>warehouse.stop())
   <div class="min-h-screen">
     <header class="topbar">
       <div class="brand-lockup">
-        <div class="brand-mark" aria-label="WMS J4">J4</div>
-        <div><p class="eyebrow">RAW MATERIAL WAREHOUSE MANAGEMENT</p><h1>WMS J4</h1><p class="subtle">BUILDING K1 / BUILDING H2</p></div>
+        <img class="company-logo" src="https://www.disnakerja.com/wp-content/uploads/2020/12/PT-Golden-Victory-Manufacturies.jpg" alt="GOLDEN VICTORY LOGO">
+        <div><p class="eyebrow">GOLDEN VICTORY · MATERIAL OPERATIONS</p><h1>RAW MATERIAL CONTROL</h1><p class="subtle">INVENTORY · STORAGE · SUPPLY · DISPATCH</p></div>
       </div>
       <div class="flex items-center gap-3 flex-wrap">
         <span class="status-pill"><i :class="auth.user && warehouse.connected?'online':''"></i>{{!auth.ready?'CHECKING':!auth.user?'READY TO SIGN IN':warehouse.connected?'ONLINE':'OFFLINE'}}</span>
@@ -59,7 +59,7 @@ onUnmounted(()=>warehouse.stop())
     </header>
     <template v-if="!auth.ready"><main class="page-wrap"><div class="panel">Checking authentication…</div></main></template>
     <template v-else-if="!auth.user">
-      <main class="login-wrap"><section class="login-card"><div class="brand-mark login-brand-mark" aria-label="WMS J4">J4</div><p class="eyebrow">RAW MATERIAL WAREHOUSE MANAGEMENT</p><h2>WMS J4</h2><p class="subtle">SIGN IN TO MANAGE RAW MATERIAL OPERATIONS.</p><button class="btn btn-primary w-full mt-6" @click="auth.login()">Continue with Google</button><p v-if="auth.error" class="error-text">{{auth.error}}</p></section></main>
+      <main class="login-wrap"><section class="login-card"><img class="company-logo login-company-logo" src="https://www.disnakerja.com/wp-content/uploads/2020/12/PT-Golden-Victory-Manufacturies.jpg" alt="GOLDEN VICTORY LOGO"><p class="eyebrow">MATERIAL OPERATIONS</p><h2>RAW MATERIAL CONTROL</h2><p class="subtle">INVENTORY · STORAGE · SUPPLY · DISPATCH</p><button class="btn btn-primary w-full mt-6" @click="auth.login()">Continue with Google</button><p v-if="auth.error" class="error-text">{{auth.error}}</p></section></main>
     </template>
     <template v-else>
       <nav class="nav-shell" aria-label="Main navigation">
@@ -75,7 +75,7 @@ onUnmounted(()=>warehouse.stop())
       <main class="page-wrap">
         <section v-if="auth.error && auth.user" class="panel mb-3"><p class="error-text">{{auth.error}}</p><p class="subtle">Built-in authorized accounts can continue. Custom member roles remain unavailable until Firebase read access is configured.</p></section>
         <section v-if="warehouse.warnings.length" class="panel mb-3"><p class="eyebrow">OPTIONAL SETTINGS UNAVAILABLE</p><p class="subtle">{{warehouse.warnings.join(' · ')}}. Core inventory remains available; optional Master Settings and Warehouse Map data cannot sync until Firebase Rules permit access.</p></section>
-        <div class="page-heading"><div><p class="eyebrow">WMS J4 / RAW MATERIAL</p><h2>{{pageTitle}}</h2></div></div>
+        <div class="page-heading"><div><p class="eyebrow">RAW MATERIAL OPERATIONS</p><h2>{{pageTitle}}</h2></div></div>
         <section v-if="warehouse.loading" class="panel"><p class="eyebrow">DATA SYNCHRONIZATION</p><h3>Loading warehouse records…</h3><p class="subtle">Waiting for Item Master, Supply Plans, Stock Balances, Transactions, and Master Settings.</p></section>
         <section v-else-if="warehouse.errors.length" class="panel"><p class="eyebrow">DATABASE CONNECTION</p><h3>Some warehouse data could not be loaded</h3><p class="error-text">{{warehouse.errors.join(' · ')}}</p><p class="subtle">Check Firebase Realtime Database access rules and your connection. Do not create stock movements while data is incomplete.</p></section>
         <template v-else>
