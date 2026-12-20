@@ -13,7 +13,7 @@ const options=computed(()=>Object.fromEntries(types.map(t=>[t,[...new Set([...de
 const members=computed(()=>{
  const all={}
  for(const [r,emails] of Object.entries(ROLE_EMAILS)) for(const e of emails) all[key(e)]={email:e,role:r,locked:r==='TEAM LEADER'}
- for(const [k,m] of Object.entries(auth.memberRoles||{})) if(m?.email&&m?.role) all[k]={...m,locked:(ROLE_EMAILS['TEAM LEADER']||[]).some(e=>e.toLowerCase()===m.email.toLowerCase())}
+ for(const [k,m] of Object.entries(auth.memberPerans||{})) if(m?.email&&m?.role) all[k]={...m,locked:(ROLE_EMAILS['TEAM LEADER']||[]).some(e=>e.toLowerCase()===m.email.toLowerCase())}
  return Object.entries(all).sort((a,b)=>a[1].email.localeCompare(b[1].email))
 })
 function key(e){return String(e||'').trim().toLowerCase().replace(/[.#$\[\]\/]/g,',')}
@@ -26,7 +26,7 @@ async function addOption(){
  catch(e){message.value='Unable to save: '+e.message}finally{busy.value=false}
 }
 async function deleteOption(t,v){
- if(!auth.isTeamLeader||defaults[t].includes(v)||!confirm('Remove '+v+' from '+t+'? Existing item data will not change.'))return
+ if(!auth.isTeamLeader||defaults[t].includes(v)||!confirm('Hapus '+v+' from '+t+'? Existing item data will not change.'))return
  try{await remove(dbRef(db,'master_options/'+t+'/'+v.replace(/[.#$\[\]\/]/g,',')))}catch(e){message.value='Unable to remove: '+e.message}
 }
 async function addMember(){
@@ -39,33 +39,33 @@ async function addMember(){
  catch(err){message.value='Unable to save member: '+err.message}finally{busy.value=false}
 }
 async function deleteMember(k,m){
- if(!auth.isTeamLeader||m.locked||!confirm('Remove access assignment for '+m.email+'?'))return
+ if(!auth.isTeamLeader||m.locked||!confirm('Hapus access assignment for '+m.email+'?'))return
  try{await remove(dbRef(db,'member_roles/'+k))}catch(e){message.value='Unable to remove member: '+e.message}
 }
 </script>
 <template>
  <section v-if="auth.isTeamLeader" class="panel">
-  <div class="panel-head"><div><p class="eyebrow">ADMINISTRATION</p><h3>Master Settings</h3></div></div>
+  <div class="panel-head"><div><p class="eyebrow">ADMINISTRASI</p><h3>Pengaturan Data</h3></div></div>
   <p class="subtle">Manage selectable master data and access assignments. Primary administrator accounts remain protected.</p>
   <div class="panel mt-4">
-   <h3>Master Data Options</h3>
+   <h3>Pilihan Data Utama</h3>
    <form class="form-grid mt-3" @submit.prevent="addOption">
-    <label>Option Type<select v-model="type" class="field"><option value="categories">Item Categories</option><option value="locations">Item Locations</option><option value="uoms">Units of Measure</option></select></label>
-    <label>New Value<input v-model="value" class="field" required placeholder="Enter option"></label>
-    <div class="span-all"><button class="btn btn-primary" :disabled="busy">Add Option</button></div>
+    <label>Jenis Data<select v-model="type" class="field"><option value="categories">Kategori Material</option><option value="locations">Lokasi Material</option><option value="uoms">Satuan Ukur</option></select></label>
+    <label>Nilai Baru<input v-model="value" class="field" required placeholder="Enter option"></label>
+    <div class="span-all"><button class="btn btn-primary" :disabled="busy">Tambah Pilihan</button></div>
    </form>
-   <div v-for="t in types" :key="t" class="mt-4"><strong>{{t==='uoms'?'Units of Measure':t==='categories'?'Item Categories':'Item Locations'}}</strong><div class="settings-chips mt-2"><span v-for="v in options[t]" :key="v" class="settings-chip">{{v}} <button v-if="!defaults[t].includes(v)" type="button" @click="deleteOption(t,v)">×</button></span></div></div>
+   <div v-for="t in types" :key="t" class="mt-4"><strong>{{t==='uoms'?'Satuan Ukur':t==='categories'?'Kategori Material':'Lokasi Material'}}</strong><div class="settings-chips mt-2"><span v-for="v in options[t]" :key="v" class="settings-chip">{{v}} <button v-if="!defaults[t].includes(v)" type="button" @click="deleteOption(t,v)">×</button></span></div></div>
   </div>
   <div class="panel mt-4">
-   <h3>Member Access Management</h3>
+   <h3>Pengaturan Akses Pengguna</h3>
    <form class="form-grid mt-3" @submit.prevent="addMember">
-    <label>Google Account Email<input v-model="email" type="email" class="field" required placeholder="name@gmail.com"></label>
-    <label>Access Level<select v-model="role" class="field"><option value="VIEW">VIEW</option><option value="PICKER">PICKER</option><option value="STOCK CONTROLLER">STOCK CONTROLLER</option></select></label>
-    <div class="span-all"><button class="btn btn-primary" :disabled="busy">Save Member Access</button></div>
+    <label>Email Akun Google<input v-model="email" type="email" class="field" required placeholder="name@gmail.com"></label>
+    <label>Tingkat Akses<select v-model="role" class="field"><option value="VIEW">VIEW</option><option value="PICKER">PICKER</option><option value="PENGENDALI STOK">PENGENDALI STOK</option></select></label>
+    <div class="span-all"><button class="btn btn-primary" :disabled="busy">Simpan Akses Pengguna</button></div>
    </form>
-   <div class="table-scroll mt-4"><table><thead><tr><th>Email</th><th>Role</th><th>Action</th></tr></thead><tbody><tr v-for="[k,m] in members" :key="k"><td>{{m.email}}</td><td>{{m.role}}</td><td><span v-if="m.locked" class="subtle">Primary Admin</span><button v-else class="btn btn-light" @click="deleteMember(k,m)">Remove</button></td></tr></tbody></table></div>
+   <div class="table-scroll mt-4"><table><thead><tr><th>Email</th><th>Peran</th><th>Tindakan</th></tr></thead><tbody><tr v-for="[k,m] in members" :key="k"><td>{{m.email}}</td><td>{{m.role}}</td><td><span v-if="m.locked" class="subtle">Admin Utama</span><button v-else class="btn btn-light" @click="deleteMember(k,m)">Hapus</button></td></tr></tbody></table></div>
   </div>
   <p v-if="message" class="migration-note">{{message}}</p>
  </section>
- <section v-else class="panel"><h3>Access Restricted</h3><p class="subtle">Only Stock Controllers can manage warehouse settings.</p></section>
+ <section v-else class="panel"><h3>Akses Dibatasi</h3><p class="subtle">Hanya Pengendali Stok yang dapat mengelola pengaturan gudang.</p></section>
 </template>
