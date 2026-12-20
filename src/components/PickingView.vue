@@ -128,7 +128,7 @@ async function submit(group) {
       const newActual = round2(row.actual + applied + extra)
       const remaining = Math.max(0, round2(row.planned - newActual))
       const overDelivery = Math.max(0, round2(newActual - row.planned))
-      const status = newActual >= row.planned ? 'SELESAI' : (newActual > 0 ? 'PARTIAL' : (row.live.status || 'OPEN'))
+      const status = newActual >= row.planned ? 'SELESAI' : (newActual > 0 ? 'SEBAGIAN' : (row.live.status || 'TERBUKA'))
       const destination = row.destination
       simulated[row.id] = { ...row.live, qty_aktual:newActual, qty_actual:newActual, sisa_kurang:remaining, lebih_kirim:overDelivery, status }
       allocations.push({ plan_id:row.id, erp_code:row.live.erp_code || '', destination, qty:round2(applied + extra), qty_plan:row.planned, qty_actual_after:newActual, remaining_after:remaining, over_delivery:overDelivery })
@@ -189,7 +189,7 @@ async function submit(group) {
     <div v-if="!auth.canPick" class="empty-state">Akses Anda hanya untuk melihat data. Proses Picking hanya tersedia bagi petugas gudang yang berwenang.</div>
     <div v-else-if="!plans.length" class="empty-state">Tidak ada material Work Note yang menunggu pengiriman.</div>
     <article v-for="g in plans" :key="g.id" class="panel mt-4">
-      <div class="panel-head"><div><p class="eyebrow">{{g.destinations.join(' · ') || 'TUJUAN BELUM DIATUR'}} · BATAS WAKTU {{g.due_date || '—'}}</p><h3>WORK NOTE: {{g.work_no}}</h3><p class="subtle">ERP SOURCE: {{g.erp_codes.join(', ') || 'TANPA ERP'}}</p></div><span class="status-pill">{{g.remaining < g.qty_plan ? 'PARTIAL' : 'OPEN'}}</span></div>
+      <div class="panel-head"><div><p class="eyebrow">{{g.destinations.join(' · ') || 'TUJUAN BELUM DIATUR'}} · BATAS WAKTU {{g.due_date || '—'}}</p><h3>WORK NOTE: {{g.work_no}}</h3><p class="subtle">SUMBER ERP: {{g.erp_codes.join(', ') || 'TANPA ERP'}}</p></div><span class="status-pill">{{g.remaining < g.qty_plan ? 'SEBAGIAN' : 'TERBUKA'}}</span></div>
       <div class="flex items-center gap-3">
         <img v-if="store.items[g.item_uid]?.foto_url" :src="store.items[g.item_uid].foto_url" class="item-photo" alt="Material">
         <div class="picking-material-copy"><span class="brand-label picking-brand" :class="(store.items[g.item_uid]?.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{store.items[g.item_uid]?.brand || 'NIKE'}}</span><strong>{{store.items[g.item_uid]?.material_no || g.item_uid}}</strong><p class="picking-item-name">{{store.items[g.item_uid]?.nama_id || ''}}</p><p class="subtle">{{store.items[g.item_uid]?.area === 'H' || store.items[g.item_uid]?.area === 'H2' ? 'GEDUNG H2' : 'GEDUNG K1'}}</p></div>
