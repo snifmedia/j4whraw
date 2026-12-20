@@ -55,36 +55,17 @@ function normalizeBuilding(value) {
   const key=String(value||'K1').trim().toUpperCase().replace(/\s+/g,'')
   return key==='H2'||key==='H'?'H2':key==='K1'?'K1':key
 }
-function allocationEntries() {
-  const result=[], blocks=store.warehouse_blocks||{}
-  const qtyOf=value=>value&&typeof value==='object'?Number(value.qty??value.quantity??value.allocated_qty??value.stock??0)||0:Number(value)||0
-  for(const [outerKey,records] of Object.entries(store.block_stock||{})){
-    if(!records||typeof records!=='object')continue
-    const nested=records.items||records.allocations||records.stock||records
-    if(blocks[outerKey]){
-      for(const [itemKey,value] of Object.entries(nested)){
-        if(['items','allocations','stock','updated_at'].includes(itemKey))continue
-        const qty=qtyOf(value);if(qty>0)result.push({blockId:outerKey,itemKey,qty})
-      }
-    }else{
-      for(const [blockId,value] of Object.entries(nested)){
-        if(blocks[blockId]){const qty=qtyOf(value);if(qty>0)result.push({blockId,itemKey:outerKey,qty})}
-      }
-    }
-  }
-  return result
-}
+// Item Master is the single source of truth: locations live inside each item record.
 const blockLocationMap = computed(() => {
   const result = {}
-  for (const entry of allocationEntries()) {
-    const block = store.warehouse_blocks?.[entry.blockId]
-    const direct = store.items?.[entry.itemKey]
-    const item = direct ? {id:entry.itemKey,...direct} : store.itemList.find(candidate =>
-      [candidate.id,candidate.material_no,candidate.item_uid,candidate.uid].some(value=>String(value||'').trim().toUpperCase()===String(entry.itemKey).trim().toUpperCase())
-    )
-    if (!block || !item) continue
-    if (!result[item.id]) result[item.id] = []
-    result[item.id].push({ code: block.code || entry.blockId, building: normalizeBuilding(block.building), qty: entry.qty })
+  for (const item of store.itemList) {
+    for (const [blockId, rawQty] of Object.entries(item.locations || {})) {
+      const block = store.warehouse_blocks?.[blockId]
+      const qty = Number(rawQty?.qty ?? rawQty?.quantity ?? rawQty)
+      if (!block || !Number.isFinite(qty) || qty <= 0) continue
+      if (!result[item.id]) result[item.id] = []
+      result[item.id].push({ code: block.code || blockId, building: normalizeBuilding(block.building), qty })
+    }
   }
   for (const locations of Object.values(result)) locations.sort((a,b) => String(a.code).localeCompare(String(b.code), undefined, {numeric:true}))
   return result
