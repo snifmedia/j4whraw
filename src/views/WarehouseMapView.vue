@@ -95,7 +95,7 @@ async function moveBlock(block,direction){
    <div class="panel-head"><div><p class="eyebrow">DIGITAL STORAGE LAYOUT</p><h3>{{building==='K1'?'Building K1':'Building H2'}} / Block Register</h3><p class="subtle">Select a block to inspect its contents and stock quantity.</p></div><button v-if="isController" class="btn btn-primary" @click="openCreate">＋ ADD BLOCK</button></div>
    <div v-if="blockRows.length" class="warehouse-block-grid">
     <article v-for="(block,index) in blockRows" :key="block.id" class="warehouse-block-card" :class="{selected:selectedBlock?.id===block.id,empty:!block.itemCount}" @click="selectedBlock=block">
-     <div class="warehouse-block-card-head"><span class="warehouse-block-index">{{String(index+1).padStart(2,'0')}}</span><span class="warehouse-block-status">{{block.itemCount?'IN USE':'EMPTY'}}</span></div>
+     <div class="warehouse-block-card-head"><span class="warehouse-block-index">{{String(index+1).padStart(2,'0')}}</span><span class="warehouse-block-status">{{block.itemCount?'IN USE':'EMPTY'}}</span><span v-if="isController" class="warehouse-order-actions"><button type="button" title="Move block up" :disabled="index===0" @click.stop="moveBlock(block,-1)">↑</button><button type="button" title="Move block down" :disabled="index===blockRows.length-1" @click.stop="moveBlock(block,1)">↓</button></span></div>
      <strong class="warehouse-block-code">{{block.code}}</strong><span class="warehouse-block-name">{{block.name||'STORAGE BLOCK'}}</span>
      <div class="warehouse-block-stat"><b>{{$fmtNumber(block.total)}}</b><small>UNITS ALLOCATED</small></div>
      <div class="warehouse-block-foot"><span>{{block.itemCount}} ITEM TYPES</span><span>VIEW DETAILS ↗</span></div>
