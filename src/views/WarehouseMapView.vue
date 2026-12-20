@@ -10,6 +10,12 @@ const building=ref('K1'), search=ref(''), showBlockForm=ref(false), editing=ref(
 const blockCode=ref(''), blockName=ref(''), blockNotes=ref(''), busy=ref(false)
 const selectedBlock=ref(null), allocationItem=ref(''), allocationQty=ref(null)
 const isController=computed(()=>auth.isStockController)
+// Item descriptions always come from the shared Item Master node.
+function resolveMasterItem(itemKey) {
+ const direct=store.items?.[itemKey]
+ if(direct)return {id:itemKey,...direct}
+ return store.itemList.find(item=>String(item.material_no||'').trim().toUpperCase()===String(itemKey||'').trim().toUpperCase())||null
+}
 const blocks=computed(()=>Object.entries(store.warehouse_blocks||{}).map(([id,b])=>({id,...b})).filter(b=>(b.building||'K1')===building.value).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)||String(a.code||'').localeCompare(String(b.code||''),undefined,{numeric:true})))
 const items=computed(()=>store.itemList.filter(i=>{
  const category=String(i.category||'').toUpperCase()
@@ -19,7 +25,7 @@ const items=computed(()=>store.itemList.filter(i=>{
 const allocations=computed(()=>store.block_stock||{})
 const blockRows=computed(()=>blocks.value.map(block=>{
  const records=allocations.value[block.id]||{}
- const lines=Object.entries(records).map(([itemId,qty])=>({itemId,qty:Number(qty)||0,item:store.items[itemId]})).filter(x=>x.qty>0)
+ const lines=Object.entries(records).map(([itemId,qty])=>({itemId,qty:Number(qty)||0,item:resolveMasterItem(itemId)})).filter(x=>x.qty>0)
  return {...block,lines,total:lines.reduce((sum,x)=>sum+x.qty,0),itemCount:lines.length}
 }))
 const selectedRows=computed(()=>selectedBlock.value?blockRows.value.find(b=>b.id===selectedBlock.value.id):null)
