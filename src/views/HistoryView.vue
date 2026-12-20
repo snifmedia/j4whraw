@@ -11,11 +11,11 @@ const deleting = ref('')
 async function deleteStockOpname(transaction) {
   if (!auth.isTeamLeader || transaction.type !== 'STOCK_OPNAME' || deleting.value) return
   const item = store.items[transaction.item_uid]
-  if (!item) return alert('Linked item not found. This transaction cannot be safely reversed.')
+  if (!item) return alert('Material yang terhubung tidak ditemukan. Transaksi ini tidak dapat dibatalkan dengan aman.')
   const before = Number(transaction.stock_before), after = Number(transaction.stock_after)
-  if (!Number.isFinite(before) || !Number.isFinite(after)) return alert('Stock snapshot is incomplete. This transaction cannot be safely reversed.')
-  if (Number(item.stok || 0) !== after) return alert('Current stock has changed since this stock count. Reverse later stock movements first; no data was changed.')
-  if (!confirm('Delete this stock count and restore stock from '+after+' to '+before+'?')) return
+  if (!Number.isFinite(before) || !Number.isFinite(after)) return alert('Data stok saat transaksi tidak lengkap. Transaksi ini tidak dapat dibatalkan dengan aman.')
+  if (Number(item.stok || 0) !== after) return alert('Stok saat ini telah berubah sejak pemeriksaan stok dilakukan. Batalkan pergerakan stok setelahnya terlebih dahulu. Tidak ada data yang diubah.')
+  if (!confirm('Hapus pemeriksaan stok ini dan kembalikan stok dari '+after+' to '+before+'?')) return
   deleting.value = transaction.id
   try {
     const changes = {}
@@ -23,8 +23,8 @@ async function deleteStockOpname(transaction) {
     changes['items/'+transaction.item_uid+'/updated_at'] = Date.now()
     changes['transactions/'+transaction.id] = null
     await update(dbRef(db), changes)
-    alert('Penyesuaian Stok deleted and stock restored.')
-  } catch (error) { alert('Unable to reverse stock count: '+error.message) }
+    alert('Pemeriksaan stok dihapus dan saldo stok dikembalikan.')
+  } catch (error) { alert('Gagal membatalkan pemeriksaan stok: '+error.message) }
   finally { deleting.value = '' }
 }
 const query = ref('')
@@ -53,7 +53,7 @@ const rows = computed(() => store.transactionList.filter(t => {
 }).slice(0, 250))
 const statusTypeLabel = value => {
   const label = String(value || '—').trim()
-  if (label.toLowerCase() === 'selesai') return 'Completed'
+  if (label.toLowerCase() === 'selesai') return 'Selesai'
   return label
 }
 const dateLabel = value => {
@@ -70,7 +70,7 @@ const dateLabel = value => {
       <span class="subtle">{{ $fmtNumber(rows.length) }} catatan</span>
     </div>
     <div class="toolbar wrap">
-      <input v-model="query" class="field search-field" type="search" placeholder="Search Work Note, ERP Code, Paikong, item, destination…">
+      <input v-model="query" class="field search-field" type="search" placeholder="Cari Work Note, ERP Code, Paikong, material, atau tujuan…">
       <select v-model="movement" class="field">
         <option value="ALL">Semua Pergerakan</option>
         <option value="PICKING_ACTUAL">Pengiriman Picking</option>
@@ -85,7 +85,7 @@ const dateLabel = value => {
             <td><strong>{{ t.work_no || t.reference || '—' }}</strong></td>
             <td>{{ t.erp_code || planFor(t).erp_code || '—' }}</td>
             <td>{{ t.plan_reference || planFor(t).plan_reference || '—' }}</td>
-            <td>{{ t.type === 'STOCK_OPNAME' ? 'STOCK ADJUSTMENT' : destinationFor(t) }}</td>
+            <td>{{ t.type === 'STOCK_OPNAME' ? 'PENYESUAIAN STOK' : destinationFor(t) }}</td>
             <td>{{ dateLabel(t.timestamp ?? t.at) }}</td>
             <td><span class="brand-label" :class="brandFor(t) === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{brandFor(t)}}</span></td><td>{{ t.material_no || store.items[t.item_uid]?.material_no || '—' }}</td>
             <td class="item-name-cell">
@@ -95,15 +95,15 @@ const dateLabel = value => {
               </div>
             </td>
             <td>{{ $fmtNumber(t.qty ?? '—') }} {{ t.uom || '' }}</td>
-            <td>{{ t.type === 'STOCK_OPNAME' ? 'STOCK COUNT' : statusTypeLabel(t.status_after || t.type || '—') }}</td>
+            <td>{{ t.type === 'STOCK_OPNAME' ? 'PEMERIKSAAN STOK' : statusTypeLabel(t.status_after || t.type || '—') }}</td>
             <td>{{ String(t.operator || '—').toUpperCase() }}</td>
             <td>
               <a v-if="t.proof_url" :href="t.proof_url" target="_blank" rel="noopener noreferrer">
-                <img :src="t.proof_url" class="item-photo" alt="Handover proof">
+                <img :src="t.proof_url" class="item-photo" alt="Bukti serah terima">
               </a>
               <span v-else class="subtle">Tidak ada foto</span>
             </td>
-            <td>{{ t.note || '—' }}</td><td v-if="auth.isTeamLeader"><button v-if="t.type === 'STOCK_OPNAME'" class="btn btn-light" :disabled="!!deleting" @click="deleteStockOpname(t)">{{deleting===t.id?'Menghapus…':'Delete'}}</button><span v-else class="subtle">Terlindungi</span></td>
+            <td>{{ t.note || '—' }}</td><td v-if="auth.isTeamLeader"><button v-if="t.type === 'STOCK_OPNAME'" class="btn btn-light" :disabled="!!deleting" @click="deleteStockOpname(t)">{{deleting===t.id?'Menghapus…':'Hapus'}}</button><span v-else class="subtle">Terlindungi</span></td>
           </tr>
           <tr v-if="!rows.length"><td colspan="14" class="empty-state">Tidak ada transaksi yang sesuai filter.</td></tr>
         </tbody>
