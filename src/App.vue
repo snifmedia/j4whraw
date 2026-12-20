@@ -17,13 +17,29 @@ const views = [
   ['dashboard','Dashboard'],['items','Item Master'],['plans','Supply Plan'],
   ['warehouse','Warehouse Map'],['picking','Picking & Dispatch'],['history','Transaction History'],['stock','Stock Control'],['intelligence','Inventory Intelligence'],['settings','Master Settings']
 ]
-const visibleViews = computed(() => {
-  if (auth.role === 'STOCK CONTROLLER') return views
-  if (auth.role === 'PICKER') return views.filter(v => ['dashboard','items','plans','warehouse','picking','history','intelligence'].includes(v[0]))
-  return views.filter(v => ['dashboard','items','plans','warehouse','history','stock','intelligence'].includes(v[0]))
+const menuGroups = [
+  { id:'overview', label:'Overview', items:['dashboard'] },
+  { id:'materials', label:'Materials', items:['items'] },
+  { id:'planning', label:'Planning', items:['plans'] },
+  { id:'warehouse', label:'Warehouse Operations', items:['warehouse','picking','stock'] },
+  { id:'analytics', label:'Analytics', items:['intelligence','history'] },
+  { id:'settings', label:'Master Settings', items:['settings'] }
+]
+const allowedIds = computed(() => {
+  if (auth.role === 'STOCK CONTROLLER') return views.map(v=>v[0])
+  if (auth.role === 'PICKER') return ['dashboard','items','plans','warehouse','picking','history','intelligence']
+  return ['dashboard','items','plans','warehouse','history','stock','intelligence']
 })
+const visibleGroups = computed(() => menuGroups.map(group => ({
+  ...group,
+  items: group.items.filter(id => allowedIds.value.includes(id))
+})).filter(group => group.items.length))
+const expandedGroup = ref('overview')
+const visibleViews = computed(() => views.filter(v => allowedIds.value.includes(v[0])))
 const pageTitle = computed(()=>views.find(v=>v[0]===active.value)?.[1] || 'Dashboard')
-watch(visibleViews, allowed => { if (!allowed.some(v => v[0] === active.value)) active.value = 'dashboard' }, { immediate: true })
+const groupFor = id => menuGroups.find(group => group.items.includes(id))?.id || 'overview'
+const openGroup = group => { expandedGroup.value = expandedGroup.value === group ? '' : group }
+watch(visibleViews, allowed => { if (!allowed.some(v => v[0] === active.value)) active.value = 'dashboard'; expandedGroup.value = groupFor(active.value) }, { immediate: true })
 watch(() => auth.user, user => { if (user) warehouse.start(); else warehouse.stop() }, { immediate: true })
 onMounted(()=>auth.init())
 onUnmounted(()=>warehouse.stop())
@@ -46,7 +62,16 @@ onUnmounted(()=>warehouse.stop())
       <main class="login-wrap"><section class="login-card"><img class="company-logo login-company-logo" src="https://www.disnakerja.com/wp-content/uploads/2020/12/PT-Golden-Victory-Manufacturies.jpg" alt="PT Golden Victory Manufacturies logo"><p class="eyebrow">RAW MATERIAL WAREHOUSE MANAGEMENT</p><h2>PT GOLDEN VICTORY MANUFACTURIES</h2><p class="subtle">SIGN IN TO MANAGE RAW MATERIAL OPERATIONS.</p><button class="btn btn-primary w-full mt-6" @click="auth.login()">Continue with Google</button><p v-if="auth.error" class="error-text">{{auth.error}}</p></section></main>
     </template>
     <template v-else>
-      <nav class="nav-tabs"><button v-for="v in visibleViews" :key="v[0]" :class="{active:active===v[0]}" @click="active=v[0]">{{v[1]}}</button></nav>
+      <nav class="nav-shell" aria-label="Main navigation">
+        <div class="nav-groups">
+          <button v-for="group in visibleGroups" :key="group.id" class="nav-group" :class="{active:group.items.includes(active),expanded:expandedGroup===group.id}" @click="openGroup(group.id)">
+            <span>{{group.label}}</span><span class="nav-chevron">{{expandedGroup===group.id?'−':'+'}}</span>
+          </button>
+        </div>
+        <div v-if="visibleGroups.find(group=>group.id===expandedGroup)" class="nav-submenu">
+          <button v-for="id in visibleGroups.find(group=>group.id===expandedGroup).items" :key="id" :class="{active:active===id}" @click="active=id">{{views.find(v=>v[0]===id)?.[1]}}</button>
+        </div>
+      </nav>
       <main class="page-wrap">
         <section v-if="auth.error && auth.user" class="panel mb-3"><p class="error-text">{{auth.error}}</p><p class="subtle">Built-in authorized accounts can continue. Custom member roles remain unavailable until Firebase read access is configured.</p></section>
         <section v-if="warehouse.warnings.length" class="panel mb-3"><p class="eyebrow">OPTIONAL SETTINGS UNAVAILABLE</p><p class="subtle">{{warehouse.warnings.join(' · ')}}. Core inventory remains available; optional Master Settings and Warehouse Map data cannot sync until Firebase Rules permit access.</p></section>
