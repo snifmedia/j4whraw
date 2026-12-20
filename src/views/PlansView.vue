@@ -5,6 +5,7 @@ import * as XLSX from 'xlsx'
 import { db } from '../services/firebase'
 import { useAuthStore } from '../stores/auth'
 import { useWarehouseStore } from '../stores/warehouse'
+import ItemSearchSelect from '../components/ItemSearchSelect.vue'
 
 const auth = useAuthStore()
 const store = useWarehouseStore()
@@ -155,7 +156,7 @@ async function savePlan() {
       <label class="span-all">Planning Notes<input v-model="form.note" class="field"></label>
       <div class="span-all"><div class="panel-head"><strong>Material Lines</strong><button type="button" class="btn btn-light" @click="addLine">＋ Add Material</button></div>
         <div v-for="(line,index) in lines" :key="index" class="form-grid mt-2">
-          <label>Item Name<select v-model="line.item_uid" class="field" required><option value="">Select item</option><option v-for="item in store.itemList" :key="item.id" :value="item.id">{{item.material_no}} · {{item.nama_id}} (Stock: {{$fmtNumber(item.stok ?? 0)}} {{item.uom}})</option></select></label>
+          <label>Item Name<ItemSearchSelect v-model="line.item_uid" :items="store.itemList" required show-stock placeholder="Search Material No. or Item Name…" /></label>
           <label>Planned Quantity<input v-model="line.qty" class="field" inputmode="decimal" @blur="line.qty = String($fmtNumber($parseNumber(line.qty)))" placeholder="e.g. 1.000 or 1.000,5" required></label>
           <div class="flex items-end"><button type="button" class="btn btn-light" :disabled="lines.length===1" @click="removeLine(index)">Remove</button></div>
         </div>
