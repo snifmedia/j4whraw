@@ -19,13 +19,32 @@ const importInput = ref(null)
 const photoBusy = ref(false)
 const masterOptions = computed(() => store.master_options || {})
 const categoryOptions = computed(() => [...new Set(['CARTON','INNER BOX','LABEL','STICKER','TAPE','HANGTAG', ...Object.keys(masterOptions.value.categories || {}).filter(k => masterOptions.value.categories[k] === true)])].sort())
-const locationOptions = computed(() => [...new Set(['RACK','ROW','SLOT', ...Object.keys(masterOptions.value.locations || {}).filter(k => masterOptions.value.locations[k] === true)])].sort())
 const uomOptions = computed(() => [...new Set(['PCS','ROLL','SHEET','BOX','SET','KG','METER', ...Object.keys(masterOptions.value.uoms || {}).filter(k => masterOptions.value.uoms[k] === true)])].sort())
-const form = ref({ brand: 'NIKE', material_no: '', nama_id: '', nama_cn: '', aliases: '', category: 'CARTON', area: 'K1', location: '', uom: 'PCS', stok: 0, min_stock: 0, kondisi: 'NORMAL', foto_url: '' })
+const form = ref({ brand: 'NIKE', material_no: '', nama_id: '', nama_cn: '', aliases: '', category: 'CARTON', area: 'K1', uom: 'PCS', stok: 0, min_stock: 0, kondisi: 'NORMAL', foto_url: '' })
 const filtered = computed(() => store.itemList.filter(i => {
   if (area.value !== 'ALL' && i.area !== area.value) return false
-  return [i.brand || 'NIKE', i.material_no, i.nama_id, i.nama_cn, i.category, i.location, ...(Array.isArray(i.aliases) ? i.aliases : [])].join(' ').toLowerCase().includes(query.value.toLowerCase())
+  return [i.brand || 'NIKE', i.material_no, i.nama_id, i.nama_cn, i.category, itemLocationText(i), ...(Array.isArray(i.aliases) ? i.aliases : [])].join(' ').toLowerCase().includes(query.value.toLowerCase())
 }).sort((a,b) => String(a.material_no || '').localeCompare(String(b.material_no || ''), undefined, { numeric: true })))
+const blockLocationMap = computed(() => {
+  const result = {}
+  const blocks = store.warehouse_blocks || {}
+  for (const [blockId, records] of Object.entries(store.block_stock || {})) {
+    const block = blocks[blockId]
+    if (!block) continue
+    for (const [itemId, quantity] of Object.entries(records || {})) {
+      const qty = Number(quantity) || 0
+      if (qty <= 0) continue
+      if (!result[itemId]) result[itemId] = []
+      result[itemId].push({ code: block.code || blockId, building: block.building || 'K1', qty })
+    }
+  }
+  for (const locations of Object.values(result)) locations.sort((a,b) => String(a.code).localeCompare(String(b.code), undefined, {numeric:true}))
+  return result
+})
+function itemLocationText(item) {
+  const locations = blockLocationMap.value[item.id] || []
+  return locations.length ? locations.map(x => x.code + ' (' + Number(x.qty).toLocaleString('id-ID') + ')').join(', ') : 'UNASSIGNED'
+}
 const selectedItem = computed(() => selected.value ? (store.items[selected.value.id] || selected.value) : null)
 const itemHistory = computed(() => selectedItem.value ? store.transactionList.filter(t => t.item_uid === selectedItem.value.id).slice(0, 30) : [])
 const transactionDate = value => { if (value === null || value === undefined || value === '') return '—'; const date = new Date(value); return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString() }
@@ -38,7 +57,7 @@ async function save() {
   const stock = Number(form.value.stok), minimum = Number(form.value.min_stock)
   if (!material || !name || !Number.isFinite(stock) || stock < 0 || !Number.isFinite(minimum) || minimum < 0) return alert('Check material number, item name, and stock values.')
   if (store.itemList.some(i => i.material_no?.toUpperCase() === material && i.id !== form.value.id)) return alert('This Material No already exists.')
-  const data = { brand: String(form.value.brand || 'NIKE').trim().toUpperCase() === 'JORDAN' ? 'JORDAN' : 'NIKE', material_no: material, nama_id: name, nama_cn: form.value.nama_cn.trim().toUpperCase(), aliases: String(form.value.aliases || '').split(/[;,]/).map(x => x.trim().toUpperCase()).filter(Boolean), category: String(form.value.category || 'CARTON').trim().toUpperCase(), area: String(form.value.area || 'K1').trim().toUpperCase(), location: String(form.value.location || '').trim().toUpperCase(), uom: String(form.value.uom || 'PCS').trim().toUpperCase(), stok: stock, min_stock: minimum, kondisi: form.value.kondisi, foto_url: form.value.foto_url.trim(), updated_at: Date.now() }
+  const data = { brand: String(form.value.brand || 'NIKE').trim().toUpperCase() === 'JORDAN' ? 'JORDAN' : 'NIKE', material_no: material, nama_id: name, nama_cn: form.value.nama_cn.trim().toUpperCase(), aliases: String(form.value.aliases || '').split(/[;,]/).map(x => x.trim().toUpperCase()).filter(Boolean), category: String(form.value.category || 'CARTON').trim().toUpperCase(), area: String(form.value.area || 'K1').trim().toUpperCase(), uom: String(form.value.uom || 'PCS').trim().toUpperCase(), stok: stock, min_stock: minimum, kondisi: form.value.kondisi, foto_url: form.value.foto_url.trim(), updated_at: Date.now() }
   saving.value = true
   try {
     if (form.value.id) await update(dbRef(db, 'items/' + form.value.id), data)
@@ -118,7 +137,7 @@ async function uploadItemPhoto(event) {
 }
 function exportItems(){
  if(!auth.isTeamLeader)return
- const rows=store.itemList.map(i=>({ITEM_UID:i.id,BRAND:i.brand || 'NIKE',MATERIAL_NO:i.material_no,NAMA_LAIN:(i.aliases||[]).join('; '),CATEGORY:i.category,ITEM_NAME:i.nama_id,NAMA_CN:i.nama_cn,AREA:i.area,LOCATION:i.location,UOM:i.uom,STOCK:i.stok,MIN_STOCK:i.min_stock,FOTO_URL:i.foto_url}))
+ const rows=store.itemList.map(i=>({ITEM_UID:i.id,BRAND:i.brand || 'NIKE',MATERIAL_NO:i.material_no,NAMA_LAIN:(i.aliases||[]).join('; '),CATEGORY:i.category,ITEM_NAME:i.nama_id,NAMA_CN:i.nama_cn,AREA:i.area,LOCATION:itemLocationText(i),UOM:i.uom,STOCK:i.stok,MIN_STOCK:i.min_stock,FOTO_URL:i.foto_url}))
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'ITEM_MASTER');XLSX.writeFile(wb,'ITEM_MASTER_WMS_'+new Date().toISOString().slice(0,10)+'.xlsx')
 }
 function downloadTemplate(){
@@ -173,7 +192,7 @@ async function importItems(event){
    if(!Number.isFinite(stock)||stock<0||!Number.isFinite(minimum)||minimum<0)throw new Error('Invalid stock value for '+material)
    const areaRaw=String(get('AREA')||prior.area||'K1').trim().toUpperCase()
    if(!['K1','H'].includes(areaRaw))throw new Error('AREA must be K1 or H for '+material)
-   updates['items/'+uid]={...prior,brand:(String(get('BRAND')||prior.brand||'NIKE').trim().toUpperCase()==='JORDAN'?'JORDAN':'NIKE'),material_no:material,aliases,category:String(get('CATEGORY')||prior.category||'CARTON').trim().toUpperCase(),nama_id:itemName,nama_cn:String(get('NAMA_CN')||prior.nama_cn||'').trim().toUpperCase(),area:areaRaw,location:String(get('LOCATION')||prior.location||'').trim().toUpperCase(),uom:String(get('UOM')||prior.uom||'PCS').trim().toUpperCase(),stok:stock,min_stock:minimum,foto_url:String(get('FOTO_URL')||prior.foto_url||'').trim(),updated_at:Date.now(),created_at:prior.created_at||Date.now()}
+   updates['items/'+uid]={...prior,brand:(String(get('BRAND')||prior.brand||'NIKE').trim().toUpperCase()==='JORDAN'?'JORDAN':'NIKE'),material_no:material,aliases,category:String(get('CATEGORY')||prior.category||'CARTON').trim().toUpperCase(),nama_id:itemName,nama_cn:String(get('NAMA_CN')||prior.nama_cn||'').trim().toUpperCase(),area:areaRaw,uom:String(get('UOM')||prior.uom||'PCS').trim().toUpperCase(),stok:stock,min_stock:minimum,foto_url:String(get('FOTO_URL')||prior.foto_url||'').trim(),updated_at:Date.now(),created_at:prior.created_at||Date.now()}
   }
   if(!Object.keys(updates).length)throw new Error('No valid rows found. Check the MATERIAL_NO column.')
   if(!confirm('Import '+Object.keys(updates).length+' item records? Existing matching Material No records will be updated. No records will be deleted.'))return
@@ -202,8 +221,8 @@ async function importItems(event){
       <label>Photo URL<input v-model="form.foto_url" type="url" class="field" placeholder="Cloudinary URL"></label><label>Upload Item Photo<input type="file" accept="image/*" class="field" :disabled="photoBusy" @change="uploadItemPhoto"><small class="subtle">{{photoBusy ? "Compressing and uploading…" : "Photo is compressed before Cloudinary upload."}}</small></label>
       <div class="span-all"><button class="btn btn-primary" :disabled="saving">{{saving ? 'Saving…' : (form.id ? 'Update Item' : 'Save Item')}}</button><button type="button" class="btn btn-light ml-2" @click="showForm=false; resetForm()">Cancel</button></div>
     </form>
-    <div class="table-scroll mt-4"><table><thead><tr><th>Photo</th><th>Brand</th><th>Material No</th><th>Item Name</th><th>Category</th><th>Area</th><th>Location</th><th>Stock</th><th>Min. Stock</th><th>UoM</th><th>Action</th></tr></thead>
-      <tbody><tr v-for="i in filtered" :key="i.id" class="cursor-pointer" @click="openItem(i)"><td><img v-if="i.foto_url" :src="i.foto_url" class="item-photo" alt="Material"><span v-else>—</span></td><td><span class="brand-label" :class="(i.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{i.brand || 'NIKE'}}</span></td><td>{{i.material_no}}</td><td class="item-name-cell">{{i.nama_id || '—'}}</td><td>{{i.category || '—'}}</td><td>{{i.area === 'H' ? 'Building H2' : 'Building K1'}}</td><td>{{i.location || '—'}}</td><td>{{$fmtNumber(i.stok ?? 0)}}</td><td>{{$fmtNumber(i.min_stock || 0)}}</td><td>{{i.uom}}</td><td><button v-if="auth.isTeamLeader" class="btn btn-light" @click.stop="editItem(i)">Edit</button><button v-if="auth.isTeamLeader" class="btn btn-light ml-1" @click.stop="deleteItem(i)">Delete</button><button class="btn btn-light ml-1" @click.stop="openItem(i)">Details</button></td></tr><tr v-if="!filtered.length"><td colspan="11" class="empty-state">No materials found.</td></tr></tbody>
+    <div class="table-scroll mt-4"><table><thead><tr><th>Photo</th><th>Brand</th><th>Material No</th><th>Item Name</th><th>Category</th><th>Area</th><th>Item Location / Block</th><th>Stock</th><th>Min. Stock</th><th>UoM</th><th>Action</th></tr></thead>
+      <tbody><tr v-for="i in filtered" :key="i.id" class="cursor-pointer" @click="openItem(i)"><td><img v-if="i.foto_url" :src="i.foto_url" class="item-photo" alt="Material"><span v-else>—</span></td><td><span class="brand-label" :class="(i.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{i.brand || 'NIKE'}}</span></td><td>{{i.material_no}}</td><td class="item-name-cell">{{i.nama_id || '—'}}</td><td>{{i.category || '—'}}</td><td>{{i.area === 'H' ? 'Building H2' : 'Building K1'}}</td><td class="item-location-cell">{{itemLocationText(i)}}</td><td>{{$fmtNumber(i.stok ?? 0)}}</td><td>{{$fmtNumber(i.min_stock || 0)}}</td><td>{{i.uom}}</td><td><button v-if="auth.isTeamLeader" class="btn btn-light" @click.stop="editItem(i)">Edit</button><button v-if="auth.isTeamLeader" class="btn btn-light ml-1" @click.stop="deleteItem(i)">Delete</button><button class="btn btn-light ml-1" @click.stop="openItem(i)">Details</button></td></tr><tr v-if="!filtered.length"><td colspan="11" class="empty-state">No materials found.</td></tr></tbody>
     </table></div>
   </section>
   <div v-if="selectedItem" class="modal-backdrop item-modal-backdrop" @click.self="selected=null">
@@ -219,7 +238,7 @@ async function importItems(event){
         <article class="item-spec-card"><span>Category</span><strong>{{selectedItem.category || '—'}}</strong></article>
         <article class="item-spec-card"><span>Other Names</span><strong>{{(selectedItem.aliases || []).join(', ') || '—'}}</strong></article>
         <article class="item-spec-card"><span>Warehouse Area</span><strong>{{selectedItem.area === 'H' ? 'Building H2' : 'Building K1'}}</strong></article>
-        <article class="item-spec-card"><span>Storage Location</span><strong>{{selectedItem.location || '—'}}</strong></article>
+        <article class="item-spec-card"><span>Storage Location</span><strong>{{itemLocationText(selectedItem)}}</strong></article>
       </div>
       <section class="item-history-section"><div class="item-detail-section-heading"><div><p class="eyebrow">AUDIT TRAIL</p><h4>Recent Transactions</h4></div><span class="count-pill">{{$fmtNumber(itemHistory.length)}} records</span></div><div class="table-scroll"><table><thead><tr><th>Date &amp; Time</th><th>Work Note No.</th><th>Movement</th><th>Quantity</th><th>Operator</th></tr></thead><tbody><tr v-for="t in itemHistory" :key="t.id"><td>{{transactionDate(t.timestamp ?? t.at)}}</td><td>{{t.work_no || t.reference || '—'}}</td><td>{{t.type || '—'}}</td><td>{{$fmtNumber(t.qty ?? '—')}} {{t.uom || selectedItem.uom}}</td><td>{{String(t.operator || '—').toUpperCase()}}</td></tr><tr v-if="!itemHistory.length"><td colspan="5" class="empty-state">No item transactions recorded.</td></tr></tbody></table></div></section>
     </section>
