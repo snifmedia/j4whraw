@@ -21,8 +21,14 @@ const tomorrow = localDate(tomorrowDate)
 const form = reactive({ work_no: '', erp_code: '', plan_reference: '', input_date: today, due_date: tomorrow, reminder_hari: 2, destination: 'ASSEMBLING-B1', note: '' })
 const lines = ref([{ item_uid: '', qty: '' }])
 const parseQty = value => {
-  const n = Number(String(value ?? '').trim().replace(/\s/g, '').replace(',', '.'))
-  return Number.isFinite(n) ? n : NaN
+  const raw = String(value ?? '').trim().replace(/\s/g, '')
+  if (!raw) return NaN
+  // Indonesian display format uses dots for thousands and commas for decimals.
+  const normalized = raw.includes(',')
+    ? raw.replace(/\./g, '').replace(',', '.')
+    : /^[-+]?\d{1,3}(\.\d{3})+$/.test(raw) ? raw.replace(/\./g, '') : raw
+  const number = Number(normalized)
+  return Number.isFinite(number) ? number : NaN
 }
 const filtered = computed(() => store.planList.filter(p => {
   const status = p.status === 'SELESAI' ? 'COMPLETED' : (p.status || 'OPEN')
