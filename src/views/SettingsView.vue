@@ -8,7 +8,7 @@ import { useWarehouseStore } from '../stores/warehouse'
 const auth=useAuthStore(),store=useWarehouseStore()
 const types=['categories','locations','uoms']
 const defaults={categories:['CARTON','INNER BOX','LABEL','STICKER','TAPE','HANGTAG'],locations:['RACK','ROW','SLOT'],uoms:['PCS','ROLL','SHEET','BOX','SET','KG','METER']}
-const type=ref('categories'),value=ref(''),email=ref(''),role=ref('PICKER'),busy=ref(false),message=ref('')
+const type=ref('categories'),value=ref(''),email=ref(''),role=ref('PETUGAS PENGAMBILAN'),busy=ref(false),message=ref('')
 const options=computed(()=>Object.fromEntries(types.map(t=>[t,[...new Set([...defaults[t],...Object.keys(store.master_options?.[t]||{}).filter(k=>store.master_options[t][k]===true)])].sort()])))
 const members=computed(()=>{
  const all={}
@@ -33,20 +33,20 @@ async function addMember(){
  if(!auth.isTeamLeader||busy.value)return
  const e=email.value.trim().toLowerCase()
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))return message.value='Enter a valid email address.'
- if((ROLE_EMAILS['TEAM LEADER']||[]).some(x=>x.toLowerCase()===e))return message.value='Primary administrator access cannot be overwritten.'
+ if((ROLE_EMAILS['TEAM LEADER']||[]).some(x=>x.toLowerCase()===e))return message.value='Akses administrator utama tidak dapat diubah.'
  busy.value=true;message.value=''
- try{await set(dbRef(db,'member_roles/'+key(e)),{email:e,role:role.value,updated_at:Date.now(),updated_by:auth.user?.email||''});email.value='';message.value='Member access saved.'}
- catch(err){message.value='Unable to save member: '+err.message}finally{busy.value=false}
+ try{await set(dbRef(db,'member_roles/'+key(e)),{email:e,role:role.value,updated_at:Date.now(),updated_by:auth.user?.email||''});email.value='';message.value='Akses pengguna berhasil disimpan.'}
+ catch(err){message.value='Gagal menyimpan pengguna: '+err.message}finally{busy.value=false}
 }
 async function deleteMember(k,m){
- if(!auth.isTeamLeader||m.locked||!confirm('Hapus access assignment for '+m.email+'?'))return
- try{await remove(dbRef(db,'member_roles/'+k))}catch(e){message.value='Unable to remove member: '+e.message}
+ if(!auth.isTeamLeader||m.locked||!confirm('Hapus pengaturan akses untuk '+m.email+'?'))return
+ try{await remove(dbRef(db,'member_roles/'+k))}catch(e){message.value='Gagal menghapus pengguna: '+e.message}
 }
 </script>
 <template>
  <section v-if="auth.isTeamLeader" class="panel">
   <div class="panel-head"><div><p class="eyebrow">ADMINISTRASI</p><h3>Pengaturan Data</h3></div></div>
-  <p class="subtle">Manage selectable master data and access assignments. Primary administrator accounts remain protected.</p>
+  <p class="subtle">Kelola pilihan data utama dan hak akses pengguna. Akun administrator utama tetap dilindungi.</p>
   <div class="panel mt-4">
    <h3>Pilihan Data Utama</h3>
    <form class="form-grid mt-3" @submit.prevent="addOption">
@@ -60,7 +60,7 @@ async function deleteMember(k,m){
    <h3>Pengaturan Akses Pengguna</h3>
    <form class="form-grid mt-3" @submit.prevent="addMember">
     <label>Email Akun Google<input v-model="email" type="email" class="field" required placeholder="name@gmail.com"></label>
-    <label>Tingkat Akses<select v-model="role" class="field"><option value="VIEW">VIEW</option><option value="PICKER">PICKER</option><option value="PENGENDALI STOK">PENGENDALI STOK</option></select></label>
+    <label>Tingkat Akses<select v-model="role" class="field"><option value="LIHAT">LIHAT</option><option value="PETUGAS PENGAMBILAN">PETUGAS PENGAMBILAN</option><option value="PENGENDALI STOK">PENGENDALI STOK</option></select></label>
     <div class="span-all"><button class="btn btn-primary" :disabled="busy">Simpan Akses Pengguna</button></div>
    </form>
    <div class="table-scroll mt-4"><table><thead><tr><th>Email</th><th>Peran</th><th>Tindakan</th></tr></thead><tbody><tr v-for="[k,m] in members" :key="k"><td>{{m.email}}</td><td>{{m.role}}</td><td><span v-if="m.locked" class="subtle">Admin Utama</span><button v-else class="btn btn-light" @click="deleteMember(k,m)">Hapus</button></td></tr></tbody></table></div>
