@@ -13,7 +13,7 @@ const rows=computed(()=>store.itemList.map(item=>{
  const recent=tx.filter(t=>t.time>=now-30*day),history=tx.filter(t=>t.time>=now-90*day)
  const qty30=recent.reduce((s,t)=>s+Number(t.qty),0),qty90=history.reduce((s,t)=>s+Number(t.qty),0)
  const active=new Set(history.map(t=>new Date(t.time).toISOString().slice(0,10))).size
- const last=tx.reduce((m,t)=>Math.max(m,t.time),0),age=item.created_at?Math.max(0,(now-stamp(item.created_at))/day):90
+ const last=tx.reduce((m,t)=>Math.max(m,t.time),0),age=item.created_at?Math.max(0,(now-stamp(item.created_at))/day):0
  let movement='INSUFFICIENT DATA'
  if(age>=90&&(!last||last<now-90*day))movement='DEAD STOCK'
  else if(last&&now-last>30*day)movement='SLOW MOVING'
