@@ -139,7 +139,7 @@ async function submit(plan) {
 
 <template>
   <section class="panel">
-    <div class="panel-head"><div><p class="eyebrow">PICKING &amp; DISPATCH READINESS</p><h3>Actual Dispatch Entry · K1 to H2</h3></div><span class="subtle">{{plans.length}} open lines</span></div>
+    <div class="panel-head"><div><p class="eyebrow">PICKING &amp; DISPATCH READINESS</p><h3>Actual Dispatch Entry · K1 to H2</h3></div><span class="subtle">{{$fmtNumber(plans.length)}} open lines</span></div>
     <p class="subtle">Enter actual picked quantity and attach a handover photo. The photo is compressed before upload. Dispatch is blocked when stock is insufficient.</p>
     <div v-if="!auth.canPick" class="empty-state">Your access level is read-only. Picking is available to Team Leaders and Pickers.</div>
     <div v-else-if="!plans.length" class="empty-state">There are no open supply plan lines to dispatch.</div>
