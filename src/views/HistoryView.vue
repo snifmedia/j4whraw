@@ -23,7 +23,7 @@ async function deleteStockOpname(transaction) {
     changes['items/'+transaction.item_uid+'/updated_at'] = Date.now()
     changes['transactions/'+transaction.id] = null
     await update(dbRef(db), changes)
-    alert('Stock count deleted and stock restored.')
+    alert('Penyesuaian Stok deleted and stock restored.')
   } catch (error) { alert('Unable to reverse stock count: '+error.message) }
   finally { deleting.value = '' }
 }
@@ -66,20 +66,20 @@ const dateLabel = value => {
 <template>
   <section class="panel">
     <div class="panel-head">
-      <div><p class="eyebrow">AUDIT &amp; TRACEABILITY</p><h3>Transaction History</h3></div>
-      <span class="subtle">{{ $fmtNumber(rows.length) }} records</span>
+      <div><p class="eyebrow">AUDIT &amp; PENELUSURAN</p><h3>Riwayat Transaksi</h3></div>
+      <span class="subtle">{{ $fmtNumber(rows.length) }} catatan</span>
     </div>
     <div class="toolbar wrap">
       <input v-model="query" class="field search-field" type="search" placeholder="Search Work Note, ERP Code, Paikong, item, destination…">
       <select v-model="movement" class="field">
-        <option value="ALL">All movements</option>
-        <option value="PICKING_ACTUAL">Picking dispatch</option>
-        <option value="STOCK_OPNAME">Stock count</option>
+        <option value="ALL">Semua Pergerakan</option>
+        <option value="PICKING_ACTUAL">Pengiriman Picking</option>
+        <option value="STOCK_OPNAME">Penyesuaian Stok</option>
       </select>
     </div>
     <div class="table-scroll mt-4">
       <table>
-        <thead><tr><th>Work Note No.</th><th>ERP Code</th><th>Paikong</th><th>Line / Destination</th><th>Date &amp; Time</th><th>Brand</th><th>Material No.</th><th>Item Name</th><th>Quantity</th><th>Status / Type</th><th>Operator</th><th>Handover Photo</th><th>Notes</th><th v-if="auth.isTeamLeader">Action</th></tr></thead>
+        <thead><tr><th>Work Note No.</th><th>ERP Code</th><th>Paikong</th><th>Lini / Tujuan</th><th>Tanggal &amp; Waktu</th><th>Merek</th><th>Nomor Material</th><th>Nama Material</th><th>Jumlah</th><th>Status / Jenis</th><th>Petugas</th><th>Foto Serah Terima</th><th>Catatan</th><th v-if="auth.isTeamLeader">Tindakan</th></tr></thead>
         <tbody>
           <tr v-for="t in rows" :key="t.id">
             <td><strong>{{ t.work_no || t.reference || '—' }}</strong></td>
@@ -101,14 +101,14 @@ const dateLabel = value => {
               <a v-if="t.proof_url" :href="t.proof_url" target="_blank" rel="noopener noreferrer">
                 <img :src="t.proof_url" class="item-photo" alt="Handover proof">
               </a>
-              <span v-else class="subtle">No photo</span>
+              <span v-else class="subtle">Tidak ada foto</span>
             </td>
-            <td>{{ t.note || '—' }}</td><td v-if="auth.isTeamLeader"><button v-if="t.type === 'STOCK_OPNAME'" class="btn btn-light" :disabled="!!deleting" @click="deleteStockOpname(t)">{{deleting===t.id?'Deleting…':'Delete'}}</button><span v-else class="subtle">Protected</span></td>
+            <td>{{ t.note || '—' }}</td><td v-if="auth.isTeamLeader"><button v-if="t.type === 'STOCK_OPNAME'" class="btn btn-light" :disabled="!!deleting" @click="deleteStockOpname(t)">{{deleting===t.id?'Menghapus…':'Delete'}}</button><span v-else class="subtle">Terlindungi</span></td>
           </tr>
-          <tr v-if="!rows.length"><td colspan="14" class="empty-state">No transactions match this filter.</td></tr>
+          <tr v-if="!rows.length"><td colspan="14" class="empty-state">Tidak ada transaksi yang sesuai filter.</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="migration-note">Picking dispatch records are protected to preserve stock and audit consistency. Team Leaders can reverse a stock count only when no later stock movement has changed its resulting balance.</p>
+    <p class="migration-note">Pengiriman Picking catatan are protected to preserve stock and audit consistency. Team Leaders can reverse a stock count only when no later stock movement has changed its resulting balance.</p>
   </section>
 </template>
