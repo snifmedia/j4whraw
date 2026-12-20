@@ -67,7 +67,7 @@ const dateLabel = value => {
   <section class="panel">
     <div class="panel-head">
       <div><p class="eyebrow">AUDIT &amp; TRACEABILITY</p><h3>Transaction History</h3></div>
-      <span class="subtle">{{ rows.length }} records</span>
+      <span class="subtle">{{ $fmtNumber(rows.length) }} records</span>
     </div>
     <div class="toolbar wrap">
       <input v-model="query" class="field search-field" type="search" placeholder="Search Work Note, ERP Code, Paikong, item, destination…">
