@@ -39,8 +39,8 @@ const remainingOf = p => Number(p.sisa_kurang ?? Math.max(0, Number(p.qty_plan |
 function setFile(id, event) { files.value[id] = event.target.files?.[0] || null }
 function parseQty(value) { const n = Number(String(value ?? '').trim().replace(/\s/g, '').includes(',') ? String(value ?? '').trim().replace(/\s/g, '').replace(/\./g, '').replace(',', '.') : /^-?\d{1,3}(\.\d{3})+$/.test(String(value ?? '').trim()) ? String(value ?? '').trim().replace(/\./g, '') : String(value ?? '').trim()); return Number.isFinite(n) ? n : NaN }
 async function compressImage(file) {
-  if (!file?.type?.startsWith('image/')) throw new Error('Select an image file.')
-  if (file.size > 25 * 1024 * 1024) throw new Error('Original photo must be 25 MB or smaller.')
+  if (!file?.type?.startsWith('image/')) throw new Error('Pilih file gambar.')
+  if (file.size > 25 * 1024 * 1024) throw new Error('Ukuran foto asli maksimal 25 MB.')
   const bitmap = await createImageBitmap(file)
   try {
     const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
@@ -48,7 +48,7 @@ async function compressImage(file) {
     canvas.width = Math.max(1, Math.round(bitmap.width * scale))
     canvas.height = Math.max(1, Math.round(bitmap.height * scale))
     const ctx = canvas.getContext('2d', { alpha: false })
-    if (!ctx) throw new Error('Image processing is unavailable in this browser.')
+    if (!ctx) throw new Error('Pemrosesan gambar tidak tersedia di peramban ini.')
     ctx.fillStyle = '#ffffff'
     ctx.fillRect(0, 0, canvas.width, canvas.height)
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
@@ -66,33 +66,33 @@ async function compressImage(file) {
       ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
       blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.65))
     }
-    if (!blob) throw new Error('Photo compression failed.')
+    if (!blob) throw new Error('Kompresi foto gagal.')
     return new File([blob], (file.name || 'handover').replace(/\.[^.]+$/, '') + '-compressed.jpg', { type: 'image/jpeg' })
   } finally { bitmap.close?.() }
 }
 async function uploadProof(file) {
-  if (!CLOUDINARY_CONFIG?.cloudName || !CLOUDINARY_CONFIG?.uploadPreset) throw new Error('Cloudinary configuration is incomplete.')
+  if (!CLOUDINARY_CONFIG?.cloudName || !CLOUDINARY_CONFIG?.uploadPreset) throw new Error('Pengaturan Cloudinary belum lengkap.')
   const compressed = await compressImage(file)
   const body = new FormData()
   body.append('file', compressed)
   body.append('upload_preset', CLOUDINARY_CONFIG.uploadPreset)
   const response = await fetch('https://api.cloudinary.com/v1_1/' + CLOUDINARY_CONFIG.cloudName + '/image/upload', { method: 'POST', body })
   const data = await response.json()
-  if (!response.ok || !data.secure_url) throw new Error(data.error?.message || 'Photo upload failed.')
+  if (!response.ok || !data.secure_url) throw new Error(data.error?.message || 'Unggah foto gagal.')
   return data.secure_url
 }
 async function submit(group) {
   if (!auth.canPick || busy.value[group.id]) return
   const item = store.items[group.item_uid]
-  if (!item) return alert('Material record not found.')
+  if (!item) return alert('Data material tidak ditemukan.')
   const file = files.value[group.id]
-  if (!file) return alert('Handover photo is required before saving.')
+  if (!file) return alert('Foto serah terima wajib diunggah sebelum menyimpan.')
   const qty = parseQty(quantities.value[group.id])
-  if (!Number.isFinite(qty) || qty <= 0) return alert('Enter an actual quantity greater than zero.')
+  if (!Number.isFinite(qty) || qty <= 0) return alert('Masukkan jumlah aktual lebih dari nol.')
   const stock = Number(item.stok || 0)
-  if (qty > stock) return alert('Insufficient stock. Available: ' + fmt(stock) + ' ' + (item.uom || ''))
+  if (qty > stock) return alert('Stok tidak mencukupi. Tersedia: ' + fmt(stock) + ' ' + (item.uom || ''))
   const excess = Math.max(0, Math.round((qty - group.remaining + Number.EPSILON) * 100) / 100)
-  if (excess > 0 && !confirm('Actual quantity exceeds the combined Work Note plan by ' + fmt(excess) + '. The extra quantity will be recorded as a credit. Continue?')) return
+  if (excess > 0 && !confirm('Jumlah aktual melebihi total rencana Work Note sebesar ' + fmt(excess) + '. Kelebihan jumlah akan dicatat sebagai saldo lebih. Lanjutkan?')) return
   busy.value[group.id] = true
   try {
     const proofUrl = await uploadProof(file)
@@ -102,20 +102,20 @@ async function submit(group) {
     const currentItem = store.items[group.item_uid]
     const currentRows = group.rows.map(row => {
       const live = store.supply_plans[row.id]
-      if (!live || live.item_uid !== group.item_uid || normalizeKey(live.work_no) !== group.work_no) throw new Error('A source Supply Plan changed. Refresh the page before dispatching.')
+      if (!live || live.item_uid !== group.item_uid || normalizeKey(live.work_no) !== group.work_no) throw new Error('Salah satu Supply Plan sumber telah berubah. Muat ulang halaman sebelum melakukan pengiriman.')
       const planned = Number(live.qty_plan || 0)
       const actual = Number(live.qty_aktual ?? live.qty_actual ?? 0)
       const remaining = Number(live.sisa_kurang ?? Math.max(0, planned - actual))
-      if (!Number.isFinite(planned) || planned <= 0 || !Number.isFinite(actual) || actual < 0 || !Number.isFinite(remaining) || remaining < 0) throw new Error('A source Supply Plan contains invalid quantities.')
+      if (!Number.isFinite(planned) || planned <= 0 || !Number.isFinite(actual) || actual < 0 || !Number.isFinite(remaining) || remaining < 0) throw new Error('Salah satu Supply Plan sumber memiliki jumlah yang tidak valid.')
       return { id:row.id, live, planned, actual, remaining, destination:String(live.destination || '').trim().toUpperCase() }
     }).sort((a,b) => Number(a.live.created_at || 0) - Number(b.live.created_at || 0))
     const liveRemaining = currentRows.reduce((sum,row) => sum + row.remaining, 0)
     if (qty > liveRemaining + 0.000001) {
       const over = Math.round((qty - liveRemaining + Number.EPSILON) * 100) / 100
-      if (!confirm('The latest remaining plan is lower than the entered quantity by ' + fmt(over) + '. Continue and record the difference as over-delivery?')) throw new Error('Dispatch cancelled because the remaining plan changed.')
+      if (!confirm('Sisa rencana terbaru lebih kecil daripada jumlah yang dimasukkan sebesar ' + fmt(over) + '. Lanjutkan dan catat selisihnya sebagai kelebihan pengiriman?')) throw new Error('Pengiriman dibatalkan karena sisa rencana telah berubah.')
     }
     const currentStock = Number(currentItem.stok || 0)
-    if (!Number.isFinite(currentStock) || currentStock < qty) throw new Error('Insufficient stock. Available: ' + (Number.isFinite(currentStock) ? currentStock : 0) + ' ' + (currentItem.uom || ''))
+    if (!Number.isFinite(currentStock) || currentStock < qty) throw new Error('Stok tidak mencukupi. Tersedia: ' + (Number.isFinite(currentStock) ? currentStock : 0) + ' ' + (currentItem.uom || ''))
     const round2 = value => Math.round((Number(value) + Number.EPSILON) * 100) / 100
     let toAllocate = qty
     const allocations = []
@@ -133,7 +133,7 @@ async function submit(group) {
       simulated[row.id] = { ...row.live, qty_aktual:newActual, qty_actual:newActual, sisa_kurang:remaining, lebih_kirim:overDelivery, status }
       allocations.push({ plan_id:row.id, erp_code:row.live.erp_code || '', destination, qty:round2(applied + extra), qty_plan:row.planned, qty_actual_after:newActual, remaining_after:remaining, over_delivery:overDelivery })
     }
-    if (toAllocate > 0.000001) throw new Error('Unable to allocate the full dispatch quantity to source plan rows.')
+    if (toAllocate > 0.000001) throw new Error('Jumlah pengiriman tidak dapat dialokasikan seluruhnya ke baris perencanaan sumber.')
     const nextStock = round2(currentStock - qty)
     const updates = { ['items/' + group.item_uid + '/stok']:nextStock }
     for (const allocation of allocations) {
@@ -172,12 +172,12 @@ async function submit(group) {
     files.value[group.id] = null
     quantities.value[group.id] = ''
     notes.value[group.id] = ''
-    alert('Dispatch saved for Work Note ' + group.work_no + '. Dispatched: ' + fmt(qty) + '. Combined remaining: ' + fmt(Math.max(0, liveRemaining - qty)) + '. Stock: ' + fmt(nextStock))
+    alert('Pengiriman berhasil disimpan untuk Work Note ' + group.work_no + '. Jumlah terkirim: ' + fmt(qty) + '. Total sisa: ' + fmt(Math.max(0, liveRemaining - qty)) + '. Stok: ' + fmt(nextStock))
   } catch (error) {
     const code = String(error?.code || 'database-error').replace(/^database\//, '')
-    const detail = error?.message || 'Unknown error'
+    const detail = error?.message || 'Kesalahan tidak diketahui'
     console.error('Realtime Database dispatch failed', { code, message:detail, workNote:group.work_no, itemUid:group.item_uid })
-    alert('Dispatch was not saved (' + code + '): ' + detail + (code === 'PERMISSION_DENIED' || code === 'permission-denied' ? ' Check the updated Realtime Database Rules.' : ''))
+    alert('Pengiriman gagal disimpan (' + code + '): ' + detail + (code === 'PERMISSION_DENIED' || code === 'permission-denied' ? ' Periksa aturan Realtime Database terbaru.' : ''))
   } finally { busy.value[group.id] = false }
 }
 </script>
@@ -189,19 +189,19 @@ async function submit(group) {
     <div v-if="!auth.canPick" class="empty-state">Akses Anda hanya untuk melihat data. Proses Picking hanya tersedia bagi petugas gudang yang berwenang.</div>
     <div v-else-if="!plans.length" class="empty-state">Tidak ada material Work Note yang menunggu pengiriman.</div>
     <article v-for="g in plans" :key="g.id" class="panel mt-4">
-      <div class="panel-head"><div><p class="eyebrow">{{g.destinations.join(' · ') || 'TUJUAN NOT SET'}} · DUE {{g.due_date || '—'}}</p><h3>WORK NOTE: {{g.work_no}}</h3><p class="subtle">ERP SOURCE: {{g.erp_codes.join(', ') || 'NO ERP'}}</p></div><span class="status-pill">{{g.remaining < g.qty_plan ? 'PARTIAL' : 'OPEN'}}</span></div>
+      <div class="panel-head"><div><p class="eyebrow">{{g.destinations.join(' · ') || 'TUJUAN BELUM DIATUR'}} · BATAS WAKTU {{g.due_date || '—'}}</p><h3>WORK NOTE: {{g.work_no}}</h3><p class="subtle">ERP SOURCE: {{g.erp_codes.join(', ') || 'TANPA ERP'}}</p></div><span class="status-pill">{{g.remaining < g.qty_plan ? 'PARTIAL' : 'OPEN'}}</span></div>
       <div class="flex items-center gap-3">
         <img v-if="store.items[g.item_uid]?.foto_url" :src="store.items[g.item_uid].foto_url" class="item-photo" alt="Material">
-        <div class="picking-material-copy"><span class="brand-label picking-brand" :class="(store.items[g.item_uid]?.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{store.items[g.item_uid]?.brand || 'NIKE'}}</span><strong>{{store.items[g.item_uid]?.material_no || g.item_uid}}</strong><p class="picking-item-name">{{store.items[g.item_uid]?.nama_id || ''}}</p><p class="subtle">{{store.items[g.item_uid]?.area === 'H' || store.items[g.item_uid]?.area === 'H2' ? 'BUILDING H2' : 'BUILDING K1'}}</p></div>
+        <div class="picking-material-copy"><span class="brand-label picking-brand" :class="(store.items[g.item_uid]?.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{store.items[g.item_uid]?.brand || 'NIKE'}}</span><strong>{{store.items[g.item_uid]?.material_no || g.item_uid}}</strong><p class="picking-item-name">{{store.items[g.item_uid]?.nama_id || ''}}</p><p class="subtle">{{store.items[g.item_uid]?.area === 'H' || store.items[g.item_uid]?.area === 'H2' ? 'GEDUNG H2' : 'GEDUNG K1'}}</p></div>
       </div>
       <div class="form-grid mt-3">
         <label>TOTAL JUMLAH RENCANA<input class="field" :value="fmt(g.qty_plan)" disabled></label>
         <label>SUDAH DIKIRIM<input class="field" :value="fmt(g.qty_actual)" disabled></label>
         <label>TOTAL SISA<input class="field" :value="fmt(g.remaining)" disabled></label>
         <label>STOK TERSEDIA<input class="field" :value="fmt(store.items[g.item_uid]?.stok) + ' ' + (store.items[g.item_uid]?.uom || '')" disabled></label>
-        <label>JUMLAH PENGIRIMAN AKTUAL<input v-model="quantities[g.id]" class="field" inputmode="decimal" @blur="quantities[g.id] = fmt(parseQty(quantities[g.id]))" placeholder="ENTER QUANTITY"></label>
+        <label>JUMLAH PENGIRIMAN AKTUAL<input v-model="quantities[g.id]" class="field" inputmode="decimal" @blur="quantities[g.id] = fmt(parseQty(quantities[g.id]))" placeholder="MASUKKAN JUMLAH"></label>
         <label>FOTO SERAH TERIMA (WAJIB)<input class="field" type="file" accept="image/*" capture="environment" @change="setFile(g.id, $event)"></label>
-        <label class="span-all">CATATAN PENGIRIMAN<input v-model="notes[g.id]" class="field" placeholder="OPTIONAL NOTES"></label>
+        <label class="span-all">CATATAN PENGIRIMAN<input v-model="notes[g.id]" class="field" placeholder="CATATAN OPSIONAL"></label>
         <div class="span-all"><button class="btn btn-primary" :disabled="busy[g.id]" @click="submit(g)">{{busy[g.id] ? 'MENGUNGGAH & MENYIMPAN…' : 'KONFIRMASI PENGIRIMAN AKTUAL'}}</button></div>
       </div>
       <details class="mt-3"><summary>RIWAYAT INPUT SUMBER ({{g.rows.length}} CATATAN)</summary><div class="table-scroll mt-2"><table><thead><tr><th>KODE ERP</th><th>TANGGAL INPUT</th><th>RENCANA</th><th>AKTUAL</th><th>SISA</th><th>TUJUAN</th></tr></thead><tbody><tr v-for="source in g.rows" :key="source.id"><td>{{source.erp_code || '—'}}</td><td>{{source.input_date || '—'}}</td><td>{{fmt(source.qty_plan)}}</td><td>{{fmt(actualOf(source))}}</td><td>{{fmt(remainingOf(source))}}</td><td>{{source.destination || '—'}}</td></tr></tbody></table></div></details>
