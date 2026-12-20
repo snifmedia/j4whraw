@@ -59,7 +59,7 @@ onUnmounted(()=>warehouse.stop())
     </header>
     <template v-if="!auth.ready"><main class="page-wrap"><div class="panel">Memeriksa akses…</div></main></template>
     <template v-else-if="!auth.user">
-      <main class="login-wrap"><section class="login-card"><img class="company-logo login-company-logo" src="https://www.disnakerja.com/wp-content/uploads/2020/12/PT-Golden-Victory-Manufacturies.jpg" alt="GOLDEN VICTORY LOGO"><p class="eyebrow">OPERASIONAL MATERIAL</p><h2>RAW MATERIAL CONTROL</h2><p class="subtle">INVENTORY · STORAGE · SUPPLY · DISPATCH</p><button class="btn btn-primary w-full mt-6" @click="auth.login()">Masuk dengan Google</button><p v-if="auth.error" class="error-text">{{auth.error}}</p></section></main>
+      <main class="login-wrap"><section class="login-card"><img class="company-logo login-company-logo" src="https://www.disnakerja.com/wp-content/uploads/2020/12/PT-Golden-Victory-Manufacturies.jpg" alt="GOLDEN VICTORY LOGO"><p class="eyebrow">OPERASIONAL MATERIAL</p><h2>KENDALI MATERIAL</h2><p class="subtle">STOK · LOKASI · PERENCANAAN · PENGIRIMAN</p><button class="btn btn-primary w-full mt-6" @click="auth.login()">Masuk dengan Google</button><p v-if="auth.error" class="error-text">{{auth.error}}</p></section></main>
     </template>
     <template v-else>
       <nav class="nav-shell" aria-label="Main navigation">
@@ -73,7 +73,7 @@ onUnmounted(()=>warehouse.stop())
         </div>
       </nav>
       <main class="page-wrap">
-        <section v-if="auth.error && auth.user" class="panel mb-3"><p class="error-text">{{auth.error}}</p><p class="subtle">Built-in authorized accounts can continue. Custom member roles remain unavailable until Firebase read access is configured.</p></section>
+        <section v-if="auth.error && auth.user" class="panel mb-3"><p class="error-text">{{auth.error}}</p><p class="subtle">Akun yang telah diizinkan tetap dapat digunakan. Peran pengguna tambahan belum tersedia sampai akses baca Firebase diatur.</p></section>
         <section v-if="warehouse.warnings.length" class="panel mb-3"><p class="eyebrow">PENGATURAN TAMBAHAN TIDAK TERSEDIA</p><p class="subtle">{{warehouse.warnings.join(' · ')}}. Data persediaan utama tetap tersedia. Pengaturan tambahan dan Peta Gudang belum dapat disinkronkan karena aturan akses Firebase.</p></section>
         <div class="page-heading"><div><p class="eyebrow">OPERASIONAL MATERIAL</p><h2>{{pageTitle}}</h2></div></div>
         <section v-if="warehouse.loading" class="panel"><p class="eyebrow">SINKRONISASI DATA</p><h3>Memuat data gudang…</h3><p class="subtle">Menunggu data material, perencanaan, saldo stok, transaksi, dan pengaturan.</p></section>
