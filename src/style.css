@@ -964,3 +964,81 @@ body input, body textarea, body .subtle, body .eyebrow {
 }
 .user-email { text-transform: none !important; }
 input[type="email"], input[type="url"], input[type="password"] { text-transform: none; }
+
+
+/* WMS J4 — SHARED MODAL SYSTEM */
+:root {
+  --popup-surface: #ffffff;
+  --popup-ink: #111827;
+  --popup-muted: #687386;
+  --popup-border: #e5e9ef;
+  --popup-shadow: 0 28px 80px rgba(9, 18, 32, .28);
+}
+.brand-mark {
+  width: 54px; height: 54px; flex: 0 0 54px;
+  display: grid; place-items: center;
+  background: #111; color: #fff;
+  border: 2px solid #e21b2d;
+  font-size: 1.25rem; font-weight: 950; letter-spacing: -.08em;
+}
+.login-brand-mark { width: 68px; height: 68px; margin: 0 auto 18px; font-size: 1.65rem; }
+.modal-backdrop {
+  position: fixed !important; inset: 0 !important; z-index: 2000 !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+  width: 100vw !important; height: 100vh !important; height: 100dvh !important;
+  padding: clamp(12px, 3vw, 32px) !important;
+  overflow-y: auto !important; overscroll-behavior: contain;
+  background: rgba(8, 13, 22, .76) !important;
+  backdrop-filter: blur(8px) saturate(.8) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(.8) !important;
+  animation: wms-popup-fade .16s ease-out both;
+}
+.modal-backdrop > [role="dialog"],
+.modal-backdrop > .panel {
+  box-sizing: border-box !important;
+  width: min(760px, 100%) !important;
+  min-width: 0 !important; max-width: 760px !important;
+  max-height: min(86dvh, 900px) !important;
+  margin: auto !important; padding: clamp(18px, 2.4vw, 28px) !important;
+  overflow: auto !important; overscroll-behavior: contain;
+  color: var(--popup-ink) !important; background: var(--popup-surface) !important;
+  border: 1px solid rgba(255,255,255,.8) !important;
+  border-top: 4px solid #e21b2d !important;
+  border-radius: 10px !important;
+  box-shadow: var(--popup-shadow) !important;
+  animation: wms-popup-rise .2s cubic-bezier(.2,.8,.2,1) both;
+}
+.modal-backdrop > .dashboard-info-modal,
+.modal-backdrop > .work-order-detail,
+.modal-backdrop > .item-detail-panel,
+.modal-backdrop > .intel-detail {
+  width: min(900px, 100%) !important; max-width: 900px !important;
+}
+.modal-backdrop .panel-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 16px; padding-bottom: 16px; margin-bottom: 18px;
+  border-bottom: 1px solid var(--popup-border);
+}
+.modal-backdrop .panel-head h3,
+.modal-backdrop .item-detail-topbar h3 {
+  margin: 3px 0 0; color: var(--popup-ink);
+  font-size: clamp(1.05rem, 2vw, 1.35rem); line-height: 1.25;
+  letter-spacing: -.025em;
+}
+.modal-backdrop .eyebrow { color: #7b8493; font-size: .68rem; font-weight: 800; letter-spacing: .12em; }
+.modal-backdrop .subtle { color: var(--popup-muted); }
+.modal-backdrop .btn { min-height: 40px; border-radius: 5px; font-weight: 800; }
+.modal-backdrop input, .modal-backdrop select, .modal-backdrop textarea {
+  min-height: 42px; border-radius: 5px;
+}
+@keyframes wms-popup-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes wms-popup-rise { from { opacity: 0; transform: translateY(10px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (max-width: 640px) {
+  .modal-backdrop { align-items: flex-start !important; padding: 10px !important; }
+  .modal-backdrop > [role="dialog"], .modal-backdrop > .panel {
+    width: 100% !important; max-width: none !important;
+    max-height: calc(100dvh - 20px) !important;
+    margin: auto 0 !important; padding: 16px !important; border-radius: 7px !important;
+  }
+  .modal-backdrop .panel-head { gap: 9px; padding-bottom: 12px; margin-bottom: 14px; }
+}
