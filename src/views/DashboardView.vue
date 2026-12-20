@@ -65,7 +65,7 @@ const metrics=computed(()=>[
     </table></div>
   </section>
   <div class="content-grid mt-4">
-    <section class="panel"><div class="panel-head"><div><p class="eyebrow">DESTINATION MONITORING</p><h3>Material Distribution by Destination</h3></div><span class="count-pill">{{destinationSummary.length}} destinations</span></div>
+    <section class="panel"><div class="panel-head"><div><p class="eyebrow">DESTINATION MONITORING</p><h3>Material Distribution by Destination</h3></div><span class="count-pill">{{$fmtNumber(destinationSummary.length)}} destinations</span></div>
       <div v-if="!destinationSummary.length" class="empty-state">No destination data available.</div>
       <div v-for="d in destinationSummary" :key="d.name" class="list-row dashboard-click-row" role="button" tabindex="0" @click="openInfo('Destination Detail',d.name,plans.filter(p=>destinationOf(p)===d.name).map(p=>({label:(p.work_no||'Unassigned')+' · '+(store.items[p.item_uid]?.nama_id||'Unnamed item'),value:$fmtNumber(actualOf(p))+' / '+$fmtNumber(p.qty_plan??0)+' dispatched',itemUid:p.item_uid})))"><div><b>{{d.name}}</b><small>{{d.lines}} item lines · {{$fmtNumber(d.actual)}} / {{$fmtNumber(d.planned)}} dispatched</small></div><strong>{{d.planned?Math.round(d.actual/d.planned*100):0}}%</strong></div>
     </section>
