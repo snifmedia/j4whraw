@@ -10,7 +10,27 @@ function openInfo(title,subtitle,rows, image=''){selectedInfo.value={title,subti
 function closeInfo(){selectedInfo.value=null}
 function openPlanInfo(p){const item=store.items[p.item_uid]||{};openInfo('Supply Plan Detail',p.work_no||'Work Note No. not assigned',[{label:'ERP Code',value:p.erp_code||'—'},{label:'Brand',value:item.brand||'NIKE'},{label:'Item Name',value:item.nama_id||'—'},{label:'Material No.',value:item.material_no||p.item_uid||'—'},{label:'Destination',value:destinationOf(p)},{label:'Paikong',value:p.plan_reference||'—'},{label:'Plan Entry Date',value:p.input_date||'—'},{label:'Due Date',value:p.due_date||'—'},{label:'Planned Quantity',value:$fmtNumber(p.qty_plan??0)+' '+(item.uom||'')},{label:'Actual Quantity',value:$fmtNumber(actualOf(p))+' '+(item.uom||'')},{label:'Remaining Quantity',value:$fmtNumber(remainingOf(p))+' '+(item.uom||'')},{label:'Status',value:statusOf(p)},{label:'Planning Notes',value:p.note||'—'}],item.foto_url||'')}
 
-const dashboardRows=computed(()=>[...plans.value].sort((a,b)=>String(a.work_no||'').localeCompare(String(b.work_no||''))||String(a.due_date||'9999').localeCompare(String(b.due_date||'9999'))))
+const dashboardRows=computed(()=>{
+ const groups=new Map()
+ for(const p of plans.value){
+  const workNo=String(p.work_no||'').trim()
+  const key=workNo ? 'work:'+workNo.toUpperCase() : 'unassigned:'+p.id
+  if(!groups.has(key))groups.set(key,{id:key,work_no:workNo||'—',rows:[],source:p,erpCodes:new Set(),brands:new Set(),materials:new Set(),itemNames:new Set(),destinations:new Set(),paikongs:new Set(),uoms:new Set(),qty_plan:0,qty_actual:0,qty_remaining:0})
+  const g=groups.get(key),item=store.items[p.item_uid]||{}
+  g.rows.push(p)
+  if(p.erp_code)g.erpCodes.add(String(p.erp_code).trim())
+  if(item.brand)g.brands.add(String(item.brand).trim())
+  if(item.material_no)g.materials.add(String(item.material_no).trim())
+  if(item.nama_id)g.itemNames.add(String(item.nama_id).trim())
+  if(p.destination)g.destinations.add(destinationOf(p))
+  if(p.plan_reference)g.paikongs.add(String(p.plan_reference).trim())
+  if(item.uom)g.uoms.add(String(item.uom).trim())
+  g.qty_plan+=Number(p.qty_plan||0)
+  g.qty_actual+=actualOf(p)
+  g.qty_remaining+=remainingOf(p)
+ }
+ return [...groups.values()].map(g=>({...g,erp_codes:[...g.erpCodes].join(', ')||'—',brands:[...g.brands].join(', ')||'—',materials:[...g.materials].join(', ')||'—',item_names:[...g.itemNames].join(' / ')||'—',destinations:[...g.destinations].join(', ')||'—',paikongs:[...g.paikongs].join(', ')||'—',uom:[...g.uoms].join(', ')}))
+})
 const destinationSummary=computed(()=>{const map=new Map();for(const p of plans.value){const name=String(p.destination||'UNASSIGNED').toUpperCase()==='FG'?'FINISH GOODS':String(p.destination||'UNASSIGNED').toUpperCase();if(!map.has(name))map.set(name,{name,lines:0,planned:0,actual:0});const d=map.get(name);d.lines++;d.planned+=Number(p.qty_plan||0);d.actual+=actualOf(p)}return [...map.values()].sort((a,b)=>b.lines-a.lines)})
 const completedLines=computed(()=>plans.value.filter(p=>remainingOf(p)<=0||['DONE','SELESAI','COMPLETED'].includes(String(p.status||'').toUpperCase())).length)
 const inProgressLines=computed(()=>plans.value.filter(p=>remainingOf(p)>0&&actualOf(p)>0).length)
@@ -55,13 +75,13 @@ const metrics=computed(()=>[
   <section class="hero-panel"><div><p class="eyebrow">FOOTWEAR MATERIAL OPERATIONS / J4</p><h3>BUILT FOR PRECISION.<br>READY FOR PRODUCTION.</h3><p>One operational view for material planning, stock readiness, and production fulfillment across every Work Note No.</p></div><div class="hero-stat dashboard-click-row" role="button" tabindex="0" @click="openInfo('Work Note Summary','All registered work notes',[{label:'Total Work Notes',value:String(workGroups.length)},{label:'Total Item Lines',value:String(plans.length)},{label:'In Progress',value:String(inProgressLines)},{label:'Completed',value:String(completedLines)}])"><span>ACTIVE WORK NOTES</span><strong>{{$fmtNumber(workGroups.length)}}</strong><small>Work Note No.</small></div></section>
   <div class="metric-grid"><article class="metric-card dashboard-click-row" role="button" tabindex="0" @click="openInfo('Work Note Summary','Registered work notes',workGroups.map(g=>({label:g.workNo,value:g.rows.length+' item lines · '+workStatus(g)})))"><p>WORK NOTE NO.</p><strong>{{$fmtNumber(workGroups.length)}}</strong><small>Registered work orders</small></article><article class="metric-card dashboard-click-row" role="button" tabindex="0" @click="openInfo('Item Line Summary','All supply plan item lines',dashboardRows.map(p=>({label:(p.work_no||'Unassigned')+' · '+(store.items[p.item_uid]?.nama_id||'Unnamed item'),value:$fmtNumber(p.qty_plan??0)+' planned · '+actualOf(p)+' actual',itemUid:p.item_uid})))"><p>ITEM LINES</p><strong>{{$fmtNumber(plans.length)}}</strong><small>All planned materials</small></article><article class="metric-card dashboard-click-row" role="button" tabindex="0" @click="openInfo('In Progress Item Lines','Partially dispatched items',plans.filter(p=>remainingOf(p)>0&&actualOf(p)>0).map(p=>({label:(p.work_no||'Unassigned')+' · '+(store.items[p.item_uid]?.nama_id||'Unnamed item'),value:$fmtNumber(actualOf(p))+' / '+$fmtNumber(p.qty_plan??0)+' dispatched',itemUid:p.item_uid})))"><p>IN PROGRESS</p><strong>{{$fmtNumber(inProgressLines)}}</strong><small>Material lines partially dispatched</small></article><article class="metric-card dashboard-click-row" role="button" tabindex="0" @click="openInfo('Completed Item Lines','Fully fulfilled items',plans.filter(p=>remainingOf(p)<=0||['DONE','SELESAI','COMPLETED'].includes(String(p.status||'').toUpperCase())).map(p=>({label:(p.work_no||'Unassigned')+' · '+(store.items[p.item_uid]?.nama_id||'Unnamed item'),value:$fmtNumber(actualOf(p))+' dispatched',itemUid:p.item_uid})))"><p>COMPLETED</p><strong>{{$fmtNumber(completedLines)}}</strong><small>Fully fulfilled item lines</small></article></div>
   <section class="panel">
-    <div class="panel-head"><div><p class="eyebrow">PRIMARY PLANNING REGISTER</p><h3>Material Requirements Overview</h3><p class="subtle">Work Note No., Item Name, Destination, and Paikong are the primary planning information.</p></div><span class="count-pill">{{$fmtNumber(dashboardRows.length)}} item lines</span></div>
+    <div class="panel-head"><div><p class="eyebrow">PRIMARY PLANNING REGISTER</p><h3>Material Requirements Overview</h3><p class="subtle">Work Note No., Item Name, Destination, and Paikong are the primary planning information.</p></div><span class="count-pill">{{$fmtNumber(dashboardRows.length)}} Work Note groups</span></div>
     <div class="table-scroll mt-4"><table>
       <thead><tr><th>Work Note No.</th><th>Brand</th><th>Material No.</th><th>Item Name</th><th>Destination</th><th>Paikong</th><th>Planned Qty</th><th>Actual Qty</th><th>Remaining</th><th>Status</th></tr></thead>
-      <tbody><tr v-for="p in dashboardRows" :key="p.id">
-        <td><button type="button" class="table-link" @click="openWorkNote(p)">{{p.work_no||'—'}}</button></td>
-        <td><span class="brand-label" :class="(store.items[p.item_uid]?.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{store.items[p.item_uid]?.brand || 'NIKE'}}</span></td><td>{{store.items[p.item_uid]?.material_no||'—'}}</td><td class="item-name-cell">{{store.items[p.item_uid]?.nama_id||'—'}}</td>
-        <td>{{destinationOf(p)}}</td><td>{{p.plan_reference||'—'}}</td><td>{{$fmtNumber(p.qty_plan??0)}} {{store.items[p.item_uid]?.uom||''}}</td><td>{{$fmtNumber(actualOf(p))}} {{store.items[p.item_uid]?.uom||''}}</td><td>{{$fmtNumber(remainingOf(p))}} {{store.items[p.item_uid]?.uom||''}}</td><td><span class="work-order-status" :class="statusOf(p).toLowerCase().replaceAll(' ','-')">{{statusOf(p)}}</span></td>
+      <tbody><tr v-for="g in dashboardRows" :key="g.id">
+        <td><button type="button" class="table-link" @click="openWorkNote(g.source)">{{g.work_no}}</button></td>
+        <td>{{g.brands}}</td><td>{{g.materials}}</td><td class="item-name-cell">{{g.item_names}}</td>
+        <td>{{g.destinations}}</td><td>{{g.paikongs}}</td><td>{{$fmtNumber(g.qty_plan)}} {{g.uom}}</td><td>{{$fmtNumber(g.qty_actual)}} {{g.uom}}</td><td>{{$fmtNumber(g.qty_remaining)}} {{g.uom}}</td><td><span class="work-order-status" :class="(g.qty_remaining<=0?'completed':g.qty_actual>0?'in-progress':'not-started')">{{g.qty_remaining<=0?'COMPLETED':g.qty_actual>0?'IN PROGRESS':'NOT STARTED'}}</span></td>
       </tr><tr v-if="!dashboardRows.length"><td colspan="10" class="empty-state">No supply plan records found. Create a Supply Plan to populate this dashboard.</td></tr></tbody>
     </table></div>
   </section>
