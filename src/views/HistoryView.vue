@@ -109,6 +109,6 @@ const dateLabel = value => {
         </tbody>
       </table>
     </div>
-    <p class="migration-note">Pengiriman Picking catatan are protected to preserve stock and audit consistency. Team Leaders can reverse a stock count only when no later stock movement has changed its resulting balance.</p>
+    <p class="migration-note">Catatan pengiriman Picking dilindungi untuk menjaga kesesuaian stok dan audit. Pengendali Stok hanya dapat membatalkan pemeriksaan stok jika belum ada perubahan stok setelahnya.</p>
   </section>
 </template>
