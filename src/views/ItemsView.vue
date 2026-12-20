@@ -35,7 +35,7 @@ function resolveMasterItem(itemKey) {
   return store.itemList.find(item => String(item.material_no || '').trim().toUpperCase() === String(itemKey || '').trim().toUpperCase()) || null
 }
 function normalizeBuilding(value) {
-  const key=String(value||'K1').trim().toUpperCase().replace(/\\s+/g,'')
+  const key=String(value||'K1').trim().toUpperCase().replace(/\s+/g,'')
   return key==='H2'||key==='H'?'H2':key==='K1'?'K1':key
 }
 function allocationEntries() {
