@@ -940,3 +940,17 @@ input,select,textarea,.form-control{border:1px solid #cfcfcb;border-radius:3px;b
 @media(max-width:380px){.warehouse-block-grid{grid-template-columns:1fr}.warehouse-building-switch button{padding:11px}.warehouse-kpis article{padding:10px}}
 \n
 .warehouse-order-actions{display:inline-flex;gap:3px;margin-left:auto}.warehouse-order-actions button{width:23px;height:22px;padding:0;border:1px solid #d5d5d1;background:#fff;color:#222;font-weight:950;line-height:1;cursor:pointer}.warehouse-order-actions button:disabled{opacity:.25;cursor:not-allowed}.warehouse-block-card-head{align-items:center}
+
+
+/* Compact grouped navigation */
+.nav-shell{position:sticky;top:0;z-index:5;background:#171717;border-bottom:1px solid #343434;box-shadow:0 5px 18px #0002}
+.nav-groups{display:flex;gap:4px;align-items:stretch;padding:7px clamp(12px,4vw,50px);overflow-x:auto;scrollbar-width:thin}
+.nav-group{display:flex;align-items:center;gap:12px;justify-content:space-between;border:1px solid transparent;border-radius:3px;padding:10px 13px;background:transparent;color:#c8c8c8;font-size:.7rem;font-weight:850;white-space:nowrap;cursor:pointer}
+.nav-group:hover,.nav-group.expanded{background:#292929;color:#fff}
+.nav-group.active{border-bottom-color:#e53935;color:#fff}
+.nav-chevron{color:#e53935;font-size:1rem;line-height:1}
+.nav-submenu{display:flex;gap:6px;align-items:center;padding:0 clamp(12px,4vw,50px) 9px;overflow-x:auto}
+.nav-submenu button{border:1px solid #444;border-radius:3px;padding:8px 12px;background:#242424;color:#bdbdbd;font-size:.67rem;font-weight:750;white-space:nowrap;cursor:pointer}
+.nav-submenu button:hover{border-color:#777;color:#fff}
+.nav-submenu button.active{background:#e53935;border-color:#e53935;color:#fff}
+@media(max-width:760px){.nav-groups{padding:6px 8px}.nav-group{padding:10px;font-size:.65rem}.nav-submenu{padding:0 8px 8px}.nav-submenu button{padding:8px 10px}}
