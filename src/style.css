@@ -1042,3 +1042,12 @@ input[type="email"], input[type="url"], input[type="password"] { text-transform:
   }
   .modal-backdrop .panel-head { gap: 9px; padding-bottom: 12px; margin-bottom: 14px; }
 }
+
+
+/* GOLDEN VICTORY RAW MATERIAL CONTROL BRAND */
+.brand-lockup{gap:15px}
+.company-logo{display:block;width:64px;height:64px;flex:0 0 64px;object-fit:contain;padding:5px;border-radius:8px;background:#fff;border:1px solid #d9d9d9}
+.login-company-logo{width:104px;height:104px;margin:0 auto 18px;padding:7px;border-radius:12px}
+.topbar h1{font-size:clamp(1rem,2vw,1.35rem);letter-spacing:.015em}
+.hero-panel:after{content:"RAW";right:clamp(150px,22vw,330px);font-size:clamp(5rem,15vw,12rem);letter-spacing:-.08em}
+@media(max-width:760px){.company-logo{width:52px;height:52px;flex-basis:52px}.brand-lockup>div{max-width:calc(100vw - 100px)}}
