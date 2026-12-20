@@ -30,19 +30,40 @@ function resolveMasterItem(itemKey) {
   if (direct) return { id: itemKey, ...direct }
   return store.itemList.find(item => String(item.material_no || '').trim().toUpperCase() === String(itemKey || '').trim().toUpperCase()) || null
 }
+function normalizeBuilding(value) {
+  const key=String(value||'K1').trim().toUpperCase().replace(/\\s+/g,'')
+  return key==='H2'||key==='H'?'H':key==='K1'?'K1':key
+}
+function allocationEntries() {
+  const result=[], blocks=store.warehouse_blocks||{}
+  const qtyOf=value=>value&&typeof value==='object'?Number(value.qty??value.quantity??value.allocated_qty??value.stock??0)||0:Number(value)||0
+  for(const [outerKey,records] of Object.entries(store.block_stock||{})){
+    if(!records||typeof records!=='object')continue
+    const nested=records.items||records.allocations||records.stock||records
+    if(blocks[outerKey]){
+      for(const [itemKey,value] of Object.entries(nested)){
+        if(['items','allocations','stock','updated_at'].includes(itemKey))continue
+        const qty=qtyOf(value);if(qty>0)result.push({blockId:outerKey,itemKey,qty})
+      }
+    }else{
+      for(const [blockId,value] of Object.entries(nested)){
+        if(blocks[blockId]){const qty=qtyOf(value);if(qty>0)result.push({blockId,itemKey:outerKey,qty})}
+      }
+    }
+  }
+  return result
+}
 const blockLocationMap = computed(() => {
   const result = {}
-  const blocks = store.warehouse_blocks || {}
-  for (const [blockId, records] of Object.entries(store.block_stock || {})) {
-    const block = blocks[blockId]
-    if (!block) continue
-    for (const [itemKey, quantity] of Object.entries(records || {})) {
-      const item = resolveMasterItem(itemKey)
-      const qty = Number(quantity) || 0
-      if (!item || qty <= 0) continue
-      if (!result[item.id]) result[item.id] = []
-      result[item.id].push({ code: block.code || blockId, building: block.building || 'K1', qty })
-    }
+  for (const entry of allocationEntries()) {
+    const block = store.warehouse_blocks?.[entry.blockId]
+    const direct = store.items?.[entry.itemKey]
+    const item = direct ? {id:entry.itemKey,...direct} : store.itemList.find(candidate =>
+      [candidate.id,candidate.material_no,candidate.item_uid,candidate.uid].some(value=>String(value||'').trim().toUpperCase()===String(entry.itemKey).trim().toUpperCase())
+    )
+    if (!block || !item) continue
+    if (!result[item.id]) result[item.id] = []
+    result[item.id].push({ code: block.code || entry.blockId, building: normalizeBuilding(block.building), qty: entry.qty })
   }
   for (const locations of Object.values(result)) locations.sort((a,b) => String(a.code).localeCompare(String(b.code), undefined, {numeric:true}))
   return result
