@@ -31,7 +31,7 @@ const dashboardRows=computed(()=>{
  }
  return [...groups.values()].map(g=>({...g,erp_codes:[...g.erpCodes].join(', ')||'—',brands:[...g.brands].join(', ')||'—',materials:[...g.materials].join(', ')||'—',item_names:[...g.itemNames].join(' / ')||'—',destinations:[...g.destinations].join(', ')||'—',paikongs:[...g.paikongs].join(', ')||'—',uom:[...g.uoms].join(', ')}))
 })
-const destinationSummary=computed(()=>{const map=new Map();for(const p of plans.value){const name=String(p.destination||'UNASSIGNED').toUpperCase()==='FG'?'FINISH GOODS':String(p.destination||'UNASSIGNED').toUpperCase();if(!map.has(name))map.set(name,{name,lines:0,planned:0,actual:0});const d=map.get(name);d.lines++;d.planned+=Number(p.qty_plan||0);d.actual+=actualOf(p)}return [...map.values()].sort((a,b)=>b.lines-a.lines)})
+const destinationSummary=computed(()=>{const map=new Map();for(const p of plans.value){const name=String(p.destination||'UNASSIGNED').toUpperCase()==='FG'?'FINISH GOODS':String(p.destination||'UNASSIGNED').toUpperCase();if(!map.has(name))map.set(name,{name,lines:0,planned:0,actual:0});const d=map.get(name);d.lines++;d.planned+=Number(p.qty_plan||0);d.actual+=actualOf(p)}return [...map.values()].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}))})
 const completedLines=computed(()=>plans.value.filter(p=>remainingOf(p)<=0||['DONE','SELESAI','COMPLETED'].includes(String(p.status||'').toUpperCase())).length)
 const inProgressLines=computed(()=>plans.value.filter(p=>remainingOf(p)>0&&actualOf(p)>0).length)
 const destinationOf=p=>String(p.destination||'').toUpperCase()==='FG'?'FINISH GOODS':(p.destination||'—')
@@ -61,7 +61,7 @@ const openPlans=computed(()=>plans.value.filter(p=>!['DONE','SELESAI','COMPLETED
 const planned=computed(()=>plans.value.reduce((s,p)=>s+Number(p.qty_plan||0),0))
 const actual=computed(()=>plans.value.reduce((s,p)=>s+Number(p.qty_actual||p.qty_aktual||0),0))
 const rate=computed(()=>planned.value?Math.min(100,Math.round(actual.value/planned.value*100)):0)
-const activeBalances=computed(()=>Object.entries(store.balances||{}).filter(([,b])=>Math.abs(Number(b.net_balance ?? b.qty ?? 0))>0).map(([key,b])=>{const [destination,itemId]=key.split('__');return {key,destination:destination==='FG'?'FINISH GOODS':destination,item:store.items[itemId],balance:Number(b.net_balance ?? b.qty ?? 0),reference:b.ref_nota_terakhir||'—'}}))
+const activeBalances=computed(()=>Object.entries(store.balances||{}).filter(([,b])=>Math.abs(Number(b.net_balance ?? b.qty ?? 0))>0).map(([key,b])=>{const [destination,itemId]=key.split('__');return {key,destination:destination==='FG'?'FINISH GOODS':destination,item:store.items[itemId],balance:Number(b.net_balance ?? b.qty ?? 0),reference:b.ref_nota_terakhir||'—'}}).sort((a,b)=>String(a.item?.material_no||'').localeCompare(String(b.item?.material_no||''),undefined,{numeric:true,sensitivity:'base'})||String(a.destination||'').localeCompare(String(b.destination||''),undefined,{numeric:true,sensitivity:'base'})))
 const today=computed(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')})
 const urgentPlans=computed(()=>openPlans.value.filter(p=>p.due_date&& (p.due_date<=(()=>{const d=new Date();d.setDate(d.getDate()+Number(p.reminder_hari||0));return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')})())).sort((a,b)=>String(a.due_date).localeCompare(String(b.due_date))).slice(0,8))
 const metrics=computed(()=>[
