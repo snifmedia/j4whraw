@@ -23,7 +23,7 @@ const importInput = ref(null)
 const photoBusy = ref(false)
 const legacyAreaMigrationDone = ref(false)
 // One-time migration for legacy catatan created before the K1/H2 naming standard.
-// Only the Stock Controller account runs this; new writes already use H2.
+// Only the Stok Controller account runs this; new writes already use H2.
 watch(() => store.loading, async loading => {
   if (loading || legacyAreaMigrationDone.value || !auth.isTeamLeader) return
   legacyAreaMigrationDone.value = true
@@ -136,12 +136,12 @@ async function save() {
     if (reservedKey && reservationCreated) {
       await runTransaction(dbRef(db, 'material_no_index/' + reservedKey), current => current === itemUid ? null : current, { applyLocally: false }).catch(() => {})
     }
-    alert('Unable to save item: ' + error.message)
+    alert('Gagal menyimpan item: ' + error.message)
   }
   finally { saving.value = false }
 }
 async function deleteItem(item) {
-  if (!auth.isStockController || saving.value) return
+  if (!auth.isStokController || saving.value) return
   const linkedPlans = store.planList.filter(p => p.item_uid === item.id)
   const planIds = new Set(linkedPlans.map(p => p.id))
   const linkedTransactions = store.transactionList.filter(t => t.item_uid === item.id || (t.plan_id && planIds.has(t.plan_id)))
@@ -189,7 +189,7 @@ function editItem(item) {
   showForm.value = true
 }
 
-async function uploadItemPhoto(event) {
+async function uploadItemFoto(event) {
   const file=event.target.files?.[0]
   if(!file)return
   if(!file.type.startsWith('image/')||file.size>25*1024*1024){alert('Choose an image up to 25 MB.');return}
@@ -201,7 +201,7 @@ async function uploadItemPhoto(event) {
     const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale))
     const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Image processing is unavailable in this browser.');ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.()
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.72))
-    if(!blob)throw new Error('Photo compression failed.')
+    if(!blob)throw new Error('Foto compression failed.')
     const body=new FormData();body.append('file',blob,'item.jpg');body.append('upload_preset',CLOUDINARY_CONFIG.uploadPreset)
     const res=await fetch('https://api.cloudinary.com/v1_1/'+CLOUDINARY_CONFIG.cloudName+'/image/upload',{method:'POST',body})
     const data=await res.json();if(!res.ok||!data.secure_url)throw new Error(data.error?.message||'Upload failed.')
@@ -219,7 +219,7 @@ function downloadTemplate(){
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'ITEM_TEMPLATE');XLSX.writeFile(wb,'WMS_ITEM_MASTER_TEMPLATE.xlsx')
 }
 async function rebuildMaterialIndex() {
- if (!auth.isStockController || importing.value) return
+ if (!auth.isStokController || importing.value) return
  const materials = new Map()
  const duplicates = []
  for (const item of store.itemList) {
@@ -284,8 +284,8 @@ async function importItems(event){
      return key===undefined?'':row[key]
     }
     const material=String(get('MATERIAL_NO','MATERIAL NO','MATERIAL NUMBER','NO MATERIAL')).trim().toUpperCase()
-    if(!material)throw new Error('MATERIAL_NO is empty')
-    if(seen.has(material))throw new Error('Duplicate MATERIAL_NO in this file')
+    if(!material)throw new Error('Nomor Material kosong')
+    if(seen.has(material))throw new Error('Nomor Material ganda dalam berkas')
     seen.add(material)
 
     const matched=existingByMaterial.get(material)
@@ -299,7 +299,7 @@ async function importItems(event){
     }
     const prior=existingItems[uid]||matched||{}
     const itemName=String(get('ITEM_NAME','NAMA_ID','NAMA')||prior.nama_id||'').trim().toUpperCase()
-    if(!itemName)throw new Error('ITEM_NAME is empty')
+    if(!itemName)throw new Error('Nama Material kosong')
 
     const stockRaw=get('STOCK','STOK','STOK SAAT INI','JUMLAH STOK','JUMLAH STOCK','QTY STOCK','STOCK QTY','ON HAND')
     const minRaw=get('MIN_STOCK','MINIMUM_STOCK','MIN STOCK','STOK MINIMUM','STOK MINIMUM')
@@ -346,10 +346,10 @@ async function importItems(event){
    }
   })
 
-  if(errors.length)throw new Error('Import cancelled. Fix these rows first:\n'+errors.slice(0,12).join('\n')+(errors.length>12?'\n…and '+(errors.length-12)+' more errors.':''))
+  if(errors.length)throw new Error('Impor cancelled. Fix these rows first:\n'+errors.slice(0,12).join('\n')+(errors.length>12?'\n…and '+(errors.length-12)+' more errors.':''))
   const count=Object.keys(updates).length
-  if(!count)throw new Error('No valid item rows found. Check the worksheet headers.')
-  if(!confirm('Import '+count+' item catatan? Existing materials will be updated by MATERIAL_NO. No catatan will be deleted.'))return
+  if(!count)throw new Error('Tidak ada baris material yang valid. Periksa judul kolom lembar kerja.')
+  if(!confirm('Impor '+count+' material? Data material yang sudah ada akan diperbarui berdasarkan Nomor Material. Tidak ada data yang dihapus.'))return
 
   // Keep the multi-location update at the database root so Firebase evaluates
   // the per-item write and validation rules for each items/<uid> record.
@@ -369,13 +369,13 @@ async function importItems(event){
    }
    throw writeError
   }
-  alert(count+' item catatan imported successfully.\nExisting catatan were matched by MATERIAL_NO; H2 was saved as H2.')
+  alert(count+' material berhasil diimpor.\nData yang sudah ada dicocokkan berdasarkan Nomor Material; area H2 disimpan sebagai H2.')
  }catch(error){
   const message=String(error?.message||error)
   const permissionHint=message.includes('PERMISSION_DENIED')
    ? '\n\nFirebase Rules rejected this import. Verify that you are signed in as manoramasnif@gmail.com, that items/$itemId allows writes for this account, and that its area validation accepts both K1 and H2 (not only K1 and H). Do not remove validation rules blindly; check whether an items/.validate rule conflicts with the imported item structure.'
    : ''
-  alert('Import failed: '+message+permissionHint)
+  alert('Impor failed: '+message+permissionHint)
  }finally{
   importing.value=false
   event.target.value=''
@@ -386,7 +386,7 @@ async function importItems(event){
 
 <template>
   <section class="panel">
-    <div class="panel-head"><div><p class="eyebrow">DATA PERSEDIAAN</p><h3>Data Material</h3></div><div v-if="auth.isTeamLeader" class="flex items-center gap-2 flex-wrap"><button v-if="auth.isStockController" class="btn btn-light" :disabled="importing" @click="rebuildMaterialIndex">Buat / Periksa Indeks</button><button class="btn btn-light" @click="downloadTemplate">Templat Excel</button><button class="btn btn-light" @click="importInput?.click()">{{importing ? "Mengimpor…" : "Impor Excel"}}</button><input ref="importInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" @change="importItems"><button class="btn btn-light" @click="exportItems">Ekspor Excel</button><button class="btn btn-primary" @click="resetForm(); showForm=!showForm">＋ Tambah Material</button></div></div>
+    <div class="panel-head"><div><p class="eyebrow">DATA PERSEDIAAN</p><h3>Data Material</h3></div><div v-if="auth.isTeamLeader" class="flex items-center gap-2 flex-wrap"><button v-if="auth.isStokController" class="btn btn-light" :disabled="importing" @click="rebuildMaterialIndex">Buat / Periksa Indeks</button><button class="btn btn-light" @click="downloadTemplate">Templat Excel</button><button class="btn btn-light" @click="importInput?.click()">{{importing ? "Mengimpor…" : "Impor Excel"}}</button><input ref="importInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" @change="importItems"><button class="btn btn-light" @click="exportItems">Ekspor Excel</button><button class="btn btn-primary" @click="resetForm(); showForm=!showForm">＋ Tambah Material</button></div></div>
     <div class="toolbar wrap"><input v-model="query" class="field search-field" placeholder="Search material number, name, category, block…"><select v-model="area" class="field"><option value="ALL">Semua Area</option><option value="K1">Gedung K1</option><option value="H2">Gedung H2</option></select></div>
     <form v-if="showForm && auth.isTeamLeader" class="form-grid mt-4" @submit.prevent="save">
       <label>Merek<select v-model="form.brand" class="field"><option value="NIKE">NIKE</option><option value="JORDAN">JORDAN</option></select></label>
@@ -400,16 +400,16 @@ async function importItems(event){
       <label>Satuan<input v-model="form.uom" class="field" list="itemUoms" required><datalist id="itemUoms"><option v-for="v in uomOptions" :key="v" :value="v"></option></datalist></label>
       <label>Stok Saat Ini<input  :value="$fmtNumber(form.stok)" @input="form.stok=$parseNumber($event.target.value)" @blur="$event.target.value=$fmtNumber(form.stok)" type="text" inputmode="decimal" class="field"></label>
       <label>Batas Minimum Stok<input  :value="$fmtNumber(form.min_stock)" @input="form.min_stock=$parseNumber($event.target.value)" @blur="$event.target.value=$fmtNumber(form.min_stock)" type="text" inputmode="decimal" class="field"></label>
-      <label>Tautan Foto<input v-model="form.foto_url" type="url" class="field" placeholder="Cloudinary URL"></label><label>Unggah Foto Material<input type="file" accept="image/*" class="field" :disabled="photoBusy" @change="uploadItemPhoto"><small class="subtle">{{photoBusy ? "Compressing and uploading…" : "Photo is compressed before Cloudinary upload."}}</small></label>
+      <label>Tautan Foto<input v-model="form.foto_url" type="url" class="field" placeholder="Cloudinary URL"></label><label>Unggah Foto Material<input type="file" accept="image/*" class="field" :disabled="photoBusy" @change="uploadItemFoto"><small class="subtle">{{photoBusy ? "Compressing and uploading…" : "Foto is compressed before Cloudinary upload."}}</small></label>
       <div class="span-all"><button class="btn btn-primary" :disabled="saving">{{saving ? 'Menyimpan…' : (form.id ? 'Perbarui Material' : 'Simpan Material')}}</button><button type="button" class="btn btn-light ml-2" @click="showForm=false; resetForm()">Batal</button></div>
     </form>
-    <div class="table-scroll mt-4"><table><thead><tr><th>Photo</th><th>Merek</th><th>Nomor Material</th><th>Nama Material</th><th>Kategori</th><th>Area</th><th>Lokasi / Blok</th><th>Stock</th><th>Stok Minimum</th><th>Satuan</th><th>Tindakan</th></tr></thead>
+    <div class="table-scroll mt-4"><table><thead><tr><th>Foto</th><th>Merek</th><th>Nomor Material</th><th>Nama Material</th><th>Kategori</th><th>Area</th><th>Lokasi / Blok</th><th>Stok</th><th>Stok Minimum</th><th>Satuan</th><th>Tindakan</th></tr></thead>
       <tbody><tr v-for="i in filtered" :key="i.id" class="cursor-pointer" @click="openItem(i)"><td><img v-if="i.foto_url" :src="i.foto_url" class="item-photo" alt="Material"><span v-else>—</span></td><td><span class="brand-label" :class="(i.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{i.brand || 'NIKE'}}</span></td><td>{{i.material_no}}</td><td class="item-name-cell">{{i.nama_id || '—'}}</td><td>{{i.category || '—'}}</td><td>{{normalizeArea(i.area) === 'H2' ? 'Gedung H2' : 'Gedung K1'}}</td><td class="item-location-cell">{{itemLocationText(i)}}</td><td>{{$fmtNumber(i.stok ?? 0)}}</td><td>{{$fmtNumber(i.min_stock || 0)}}</td><td>{{i.uom}}</td><td><button v-if="auth.isTeamLeader" class="btn btn-light" @click.stop="editItem(i)">Ubah</button><button v-if="auth.isTeamLeader" class="btn btn-light ml-1" @click.stop="deleteItem(i)">Hapus</button><button class="btn btn-light ml-1" @click.stop="openItem(i)">Rincian</button></td></tr><tr v-if="!filtered.length"><td colspan="11" class="empty-state">Material tidak ditemukan.</td></tr></tbody>
     </table></div>
   </section>
   <div v-if="selectedItem" class="modal-backdrop item-modal-backdrop" @click.self="selected=null">
     <section class="panel item-detail-panel item-detail-redesign unified-detail-modal" role="dialog" aria-modal="true" aria-label="Data Material Detail">
-      <div class="item-detail-topbar"><div><p class="eyebrow">DATA MATERIAL / PROFIL PERSEDIAAN</p><h3>Data Material Detail</h3><span class="item-detail-code">{{selectedItem.material_no}}</span></div><div class="item-detail-actions"><button v-if="auth.isTeamLeader" class="btn btn-danger" type="button" @click="deleteItem(selectedItem)">Hapus Item</button><button v-if="auth.isTeamLeader" class="btn btn-primary" type="button" @click="editItem(selected)">Ubah Item</button><button class="btn btn-light" type="button" @click="selected=null">Tutup</button></div></div>
+      <div class="item-detail-topbar"><div><p class="eyebrow">DATA MATERIAL / PROFIL PERSEDIAAN</p><h3>Data Material Detail</h3><span class="item-detail-code">{{selectedItem.material_no}}</span></div><div class="item-detail-actions"><button v-if="auth.isTeamLeader" class="btn btn-danger" type="button" @click="deleteItem(selectedItem)">Hapus Material</button><button v-if="auth.isTeamLeader" class="btn btn-primary" type="button" @click="editItem(selected)">Ubah Item</button><button class="btn btn-light" type="button" @click="selected=null">Tutup</button></div></div>
       <div class="item-profile-hero">
         <div class="item-profile-visual"><img v-if="selectedItem.foto_url" :src="selectedItem.foto_url" :alt="selectedItem.nama_id || 'Item photo'"><div v-else class="item-profile-no-photo"><span>TIDAK ADA FOTO</span></div></div>
         <div class="item-profile-summary"><span class="item-profile-kicker">{{selectedItem.category || 'MATERIAL ITEM'}}</span><span class="brand-label item-brand-label" :class="(selectedItem.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{selectedItem.brand || 'NIKE'}}</span><h4>{{selectedItem.nama_id || 'Material Tanpa Nama'}}</h4><p v-if="selectedItem.nama_cn" class="item-profile-cn">{{selectedItem.nama_cn}}</p><div class="item-profile-tags"><span>{{normalizeArea(selectedItem.area) === 'H2' ? 'GEDUNG H2' : 'GEDUNG K1'}}</span><span>{{selectedItem.uom || 'UNIT'}}</span></div><div class="item-stock-highlight"><div><small>STOK SAAT INI</small><strong>{{$fmtNumber(selectedItem.stok ?? 0)}} <em>{{selectedItem.uom || ''}}</em></strong></div><div><small>STOK MINIMUM</small><strong>{{$fmtNumber(selectedItem.min_stock ?? 0)}} <em>{{selectedItem.uom || ''}}</em></strong></div><span class="item-stock-state" :class="Number(selectedItem.stok||0)<=Number(selectedItem.min_stock||0)?'is-low':'is-safe'">{{Number(selectedItem.stok||0)<=Number(selectedItem.min_stock||0)?'LOW STOCK':'STOCK HEALTHY'}}</span></div></div>
@@ -422,7 +422,7 @@ async function importItems(event){
         <article class="item-spec-card"><span>Area Gudang</span><strong>{{normalizeArea(selectedItem.area) === 'H2' ? 'Gedung H2' : 'Gedung K1'}}</strong></article>
         <article class="item-spec-card item-storage-spec-card"><span>Lokasi Penyimpanan</span><div v-if="selectedItemLocations.length" class="item-storage-location-list"><div v-for="location in selectedItemLocations" :key="location.id" class="item-storage-location-row"><strong>{{location.code}}</strong><span v-if="location.registered" class="item-location-building">{{location.building}}</span><span v-else class="item-location-warning">BLOK BELUM TERDAFTAR</span><small>QTY: {{$fmtNumber(location.qty)}} {{selectedItem.uom || ''}}</small><span v-if="location.registered && !location.areaMatch" class="item-location-warning">GEDUNG TIDAK SESUAI AREA MATERIAL</span></div></div><strong v-else class="item-location-empty">LOKASI BELUM DITETAPKAN — PERIKSA PETA GUDANG</strong></article>
       </div>
-      <section class="item-history-section"><div class="item-detail-section-heading"><div><p class="eyebrow">RIWAYAT AKTIVITAS</p><h4>Transaksi Terbaru</h4></div><span class="count-pill">{{$fmtNumber(itemHistory.length)}} catatan</span></div><div class="table-scroll"><table><thead><tr><th>Tanggal &amp; Waktu</th><th>Work Note No.</th><th>Pergerakan</th><th>Jumlah</th><th>Petugas</th></tr></thead><tbody><tr v-for="t in itemHistory" :key="t.id"><td>{{transactionDate(t.timestamp ?? t.at)}}</td><td>{{t.work_no || t.reference || '—'}}</td><td>{{t.type || '—'}}</td><td>{{$fmtNumber(t.qty ?? '—')}} {{t.uom || selectedItem.uom}}</td><td>{{String(t.operator || '—').toUpperCase()}}</td></tr><tr v-if="!itemHistory.length"><td colspan="5" class="empty-state">No item transactions recorded.</td></tr></tbody></table></div></section>
+      <section class="item-history-section"><div class="item-detail-section-heading"><div><p class="eyebrow">RIWAYAT AKTIVITAS</p><h4>Transaksi Terbaru</h4></div><span class="count-pill">{{$fmtNumber(itemHistory.length)}} catatan</span></div><div class="table-scroll"><table><thead><tr><th>Tanggal &amp; Waktu</th><th>Work Note No.</th><th>Pergerakan</th><th>Jumlah</th><th>Petugas</th></tr></thead><tbody><tr v-for="t in itemHistory" :key="t.id"><td>{{transactionDate(t.timestamp ?? t.at)}}</td><td>{{t.work_no || t.reference || '—'}}</td><td>{{t.type || '—'}}</td><td>{{$fmtNumber(t.qty ?? '—')}} {{t.uom || selectedItem.uom}}</td><td>{{String(t.operator || '—').toUpperCase()}}</td></tr><tr v-if="!itemHistory.length"><td colspan="5" class="empty-state">Belum ada transaksi untuk material ini.</td></tr></tbody></table></div></section>
     </section>
   </div>
 </template>
