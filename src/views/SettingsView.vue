@@ -1,10 +1,10 @@
 <script setup>
-import { computed, ref } from 'vue'
-import { remove, ref as dbRef, set } from 'firebase/database'
-import { db } from '../services/firebase'
-import { ROLE_EMAILS } from '../../firebase-config.js'
-import { useAuthStore } from '../stores/auth'
-import { useWarehouseStore } from '../stores/warehouse'
+import { computed, ref } dari 'vue'
+import { remove, ref as dbRef, set } dari 'firebase/database'
+import { db } dari '../services/firebase'
+import { ROLE_EMAILS } dari '../../firebase-config.js'
+import { useAuthStore } dari '../stores/auth'
+import { useWarehouseStore } dari '../stores/warehouse'
 const auth=useAuthStore(),store=useWarehouseStore()
 const types=['categories','locations','uoms']
 const defaults={categories:['CARTON','INNER BOX','LABEL','STICKER','TAPE','HANGTAG'],locations:['RACK','ROW','SLOT'],uoms:['PCS','ROLL','SHEET','BOX','SET','KG','METER']}
@@ -22,17 +22,17 @@ async function addOption(){
  const v=value.value.trim().toUpperCase()
  if(!v)return
  busy.value=true;message.value=''
- try{await set(dbRef(db,'master_options/'+type.value+'/'+v.replace(/[.#$\[\]\/]/g,',')),true);value.value='';message.value='Master option saved.'}
- catch(e){message.value='Unable to save: '+e.message}finally{busy.value=false}
+ try{await set(dbRef(db,'master_options/'+type.value+'/'+v.replace(/[.#$\[\]\/]/g,',')),true);value.value='';message.value='Pilihan data berhasil disimpan.'}
+ catch(e){message.value='Gagal menyimpan: '+e.message}finally{busy.value=false}
 }
 async function deleteOption(t,v){
- if(!auth.isTeamLeader||defaults[t].includes(v)||!confirm('Hapus '+v+' from '+t+'? Existing item data will not change.'))return
- try{await remove(dbRef(db,'master_options/'+t+'/'+v.replace(/[.#$\[\]\/]/g,',')))}catch(e){message.value='Unable to remove: '+e.message}
+ if(!auth.isTeamLeader||defaults[t].includes(v)||!confirm('Hapus '+v+' dari '+t+'? Data material yang sudah ada tidak akan berubah.'))return
+ try{await remove(dbRef(db,'master_options/'+t+'/'+v.replace(/[.#$\[\]\/]/g,',')))}catch(e){message.value='Gagal menghapus: '+e.message}
 }
 async function addMember(){
  if(!auth.isTeamLeader||busy.value)return
  const e=email.value.trim().toLowerCase()
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))return message.value='Enter a valid email address.'
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))return message.value='Masukkan alamat email yang valid.'
  if((ROLE_EMAILS['TEAM LEADER']||[]).some(x=>x.toLowerCase()===e))return message.value='Akses administrator utama tidak dapat diubah.'
  busy.value=true;message.value=''
  try{await set(dbRef(db,'member_roles/'+key(e)),{email:e,role:role.value,updated_at:Date.now(),updated_by:auth.user?.email||''});email.value='';message.value='Akses pengguna berhasil disimpan.'}
@@ -51,7 +51,7 @@ async function deleteMember(k,m){
    <h3>Pilihan Data Utama</h3>
    <form class="form-grid mt-3" @submit.prevent="addOption">
     <label>Jenis Data<select v-model="type" class="field"><option value="categories">Kategori Material</option><option value="locations">Lokasi Material</option><option value="uoms">Satuan Ukur</option></select></label>
-    <label>Nilai Baru<input v-model="value" class="field" required placeholder="Enter option"></label>
+    <label>Nilai Baru<input v-model="value" class="field" required placeholder="Masukkan pilihan"></label>
     <div class="span-all"><button class="btn btn-primary" :disabled="busy">Tambah Pilihan</button></div>
    </form>
    <div v-for="t in types" :key="t" class="mt-4"><strong>{{t==='uoms'?'Satuan Ukur':t==='categories'?'Kategori Material':'Lokasi Material'}}</strong><div class="settings-chips mt-2"><span v-for="v in options[t]" :key="v" class="settings-chip">{{v}} <button v-if="!defaults[t].includes(v)" type="button" @click="deleteOption(t,v)">×</button></span></div></div>
@@ -59,7 +59,7 @@ async function deleteMember(k,m){
   <div class="panel mt-4">
    <h3>Pengaturan Akses Pengguna</h3>
    <form class="form-grid mt-3" @submit.prevent="addMember">
-    <label>Email Akun Google<input v-model="email" type="email" class="field" required placeholder="name@gmail.com"></label>
+    <label>Email Akun Google<input v-model="email" type="email" class="field" required placeholder="nama@gmail.com"></label>
     <label>Tingkat Akses<select v-model="role" class="field"><option value="LIHAT">LIHAT</option><option value="PETUGAS PENGAMBILAN">PETUGAS PENGAMBILAN</option><option value="PENGENDALI STOK">PENGENDALI STOK</option></select></label>
     <div class="span-all"><button class="btn btn-primary" :disabled="busy">Simpan Akses Pengguna</button></div>
    </form>
