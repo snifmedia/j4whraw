@@ -103,11 +103,13 @@ async function save() {
   const data = { brand: String(form.value.brand || 'NIKE').trim().toUpperCase() === 'JORDAN' ? 'JORDAN' : 'NIKE', material_no: material, nama_id: name, nama_cn: form.value.nama_cn.trim().toUpperCase(), aliases: String(form.value.aliases || '').split(/[;,]/).map(x => x.trim().toUpperCase()).filter(Boolean), category: String(form.value.category || 'CARTON').trim().toUpperCase(), area: normalizeArea(form.value.area), uom: String(form.value.uom || 'PCS').trim().toUpperCase(), stok: stock, min_stock: minimum, foto_url: form.value.foto_url.trim(), updated_at: Date.now() }
   saving.value = true
   let reservedKey = ''
+  let reservationCreated = false
   const itemUid = form.value.id || push(dbRef(db, 'items')).key
   const oldMaterial = form.value.id ? String(store.items[form.value.id]?.material_no || '').trim().toUpperCase() : ''
   try {
     const reservation = await reserveMaterialNo(material, itemUid)
     reservedKey = reservation.key
+    reservationCreated = reservation.created
     const changes = { ['items/' + itemUid]: { ...data, ...(form.value.id ? {} : { created_at: Date.now() }) }, ['material_no_index/' + reservedKey]: itemUid }
     if (oldMaterial && oldMaterial !== material) changes['material_no_index/' + materialIndexKey(oldMaterial)] = null
     await update(dbRef(db), changes)
@@ -196,6 +198,31 @@ function downloadTemplate(){
  if(!auth.isTeamLeader)return
  const rows=[{ITEM_UID:'',BRAND:'NIKE',MATERIAL_NO:'NKG0600236',NAMA_LAIN:'',CATEGORY:'CARTON',ITEM_NAME:'SAMPLE MATERIAL',NAMA_CN:'',AREA:'K1',LOCATION:'RACK A',UOM:'PCS',STOCK:0,MIN_STOCK:0,FOTO_URL:''}]
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'ITEM_TEMPLATE');XLSX.writeFile(wb,'WMS_ITEM_MASTER_TEMPLATE.xlsx')
+}
+async function rebuildMaterialIndex() {
+ if (!auth.isStockController || importing.value) return
+ const materials = new Map()
+ const duplicates = []
+ for (const item of store.itemList) {
+  const material = String(item.material_no || '').trim().toUpperCase()
+  if (!material) { duplicates.push('Item '+item.id+' has no MATERIAL_NO'); continue }
+  if (materials.has(material) && materials.get(material) !== item.id) duplicates.push(material+' is used by '+materials.get(material)+' and '+item.id)
+  else materials.set(material, item.id)
+ }
+ if (duplicates.length) return alert('Index migration stopped. Resolve duplicate or empty Material No values first:\n'+duplicates.slice(0,15).join('\n'))
+ if (!confirm('Build / verify the unique Material No index for all '+materials.size+' existing materials? No item records will be changed or deleted.')) return
+ importing.value = true
+ const created = []
+ try {
+  for (const [material, uid] of materials) {
+   const reservation = await reserveMaterialNo(material, uid)
+   if (reservation.created) created.push({ key: reservation.key, uid })
+  }
+  alert('Material No index verified for '+materials.size+' existing materials.')
+ } catch (error) {
+  for (const entry of created) await runTransaction(dbRef(db,'material_no_index/'+entry.key), value => value === entry.uid ? null : value, { applyLocally:false }).catch(() => {})
+  alert('Material No index migration stopped: '+error.message)
+ } finally { importing.value = false }
 }
 async function importItems(event){
  const file=event.target.files?.[0]
@@ -340,7 +367,7 @@ async function importItems(event){
 
 <template>
   <section class="panel">
-    <div class="panel-head"><div><p class="eyebrow">INVENTORY FOUNDATION</p><h3>Item Master</h3></div><div v-if="auth.isTeamLeader" class="flex items-center gap-2 flex-wrap"><button class="btn btn-light" @click="downloadTemplate">Excel Template</button><button class="btn btn-light" @click="importInput?.click()">{{importing ? "Importing…" : "Import Excel"}}</button><input ref="importInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" @change="importItems"><button class="btn btn-light" @click="exportItems">Export Excel</button><button class="btn btn-primary" @click="resetForm(); showForm=!showForm">＋ Add Item</button></div></div>
+    <div class="panel-head"><div><p class="eyebrow">INVENTORY FOUNDATION</p><h3>Item Master</h3></div><div v-if="auth.isTeamLeader" class="flex items-center gap-2 flex-wrap"><button v-if="auth.isStockController" class="btn btn-light" :disabled="importing" @click="rebuildMaterialIndex">Build / Verify Index</button><button class="btn btn-light" @click="downloadTemplate">Excel Template</button><button class="btn btn-light" @click="importInput?.click()">{{importing ? "Importing…" : "Import Excel"}}</button><input ref="importInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" @change="importItems"><button class="btn btn-light" @click="exportItems">Export Excel</button><button class="btn btn-primary" @click="resetForm(); showForm=!showForm">＋ Add Item</button></div></div>
     <div class="toolbar wrap"><input v-model="query" class="field search-field" placeholder="Search material number, name, category, block…"><select v-model="area" class="field"><option value="ALL">All Areas</option><option value="K1">Building K1</option><option value="H2">Building H2</option></select></div>
     <form v-if="showForm && auth.isTeamLeader" class="form-grid mt-4" @submit.prevent="save">
       <label>Brand<select v-model="form.brand" class="field"><option value="NIKE">NIKE</option><option value="JORDAN">JORDAN</option></select></label>
