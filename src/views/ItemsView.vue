@@ -102,7 +102,7 @@ function itemStorageLocations(item) {
 }
 function itemLocationText(item) {
   const locations = itemStorageLocations(item)
-  return locations.length ? locations.map(x => x.code + ' (' + Number(x.qty).toLocaleString('id-ID') + ')').join(', ') : 'NO LOCATION ASSIGNED'
+  return locations.length ? locations.map(x => x.code + ' (' + Number(x.qty).toLocaleString('id-ID') + ')').join(', ') : 'BELUM ADA LOKASI'
 }
 const selectedItem = computed(() => selected.value ? (store.items[selected.value.id] ? { id:selected.value.id, ...store.items[selected.value.id] } : selected.value) : null)
 const selectedItemLocations = computed(() => itemStorageLocations(selectedItem.value))
@@ -115,8 +115,8 @@ async function save() {
   const material = form.value.material_no.trim().toUpperCase()
   const name = form.value.nama_id.trim().toUpperCase()
   const stock = Number(form.value.stok), minimum = Number(form.value.min_stock)
-  if (!material || !name || !Number.isFinite(stock) || stock < 0 || !Number.isFinite(minimum) || minimum < 0) return alert('Check material number, item name, and stock values.')
-  if (store.itemList.some(i => String(i.material_no || '').trim().toUpperCase() === material && i.id !== form.value.id)) return alert('This Nomor Material already exists.')
+  if (!material || !name || !Number.isFinite(stock) || stock < 0 || !Number.isFinite(minimum) || minimum < 0) return alert('Periksa Nomor Material, Nama Material, dan jumlah stok.')
+  if (store.itemList.some(i => String(i.material_no || '').trim().toUpperCase() === material && i.id !== form.value.id)) return alert('Nomor Material ini sudah terdaftar.')
   const data = { brand: String(form.value.brand || 'NIKE').trim().toUpperCase() === 'JORDAN' ? 'JORDAN' : 'NIKE', material_no: material, nama_id: name, nama_cn: form.value.nama_cn.trim().toUpperCase(), aliases: String(form.value.aliases || '').split(/[;,]/).map(x => x.trim().toUpperCase()).filter(Boolean), category: String(form.value.category || 'CARTON').trim().toUpperCase(), area: normalizeArea(form.value.area), uom: String(form.value.uom || 'PCS').trim().toUpperCase(), stok: stock, min_stock: minimum, foto_url: form.value.foto_url.trim(), updated_at: Date.now() }
   saving.value = true
   let reservedKey = ''
@@ -179,8 +179,8 @@ async function deleteItem(item) {
     await update(dbRef(db), changes)
     selected.value = null
     showForm.value = false
-    alert('Item deleted. Linked plans and active balances were removed; transaction history was preserved as archived audit catatan.')
-  } catch (error) { alert('Unable to delete item and archive its history: ' + error.message) }
+    alert('Material berhasil dihapus. Perencanaan dan saldo aktif terkait telah dihapus; riwayat transaksi tetap disimpan sebagai arsip audit.')
+  } catch (error) { alert('Gagal menghapus material dan mengarsipkan riwayatnya: ' + error.message) }
   finally { saving.value = false }
 }
 function editItem(item) {
@@ -192,8 +192,8 @@ function editItem(item) {
 async function uploadItemFoto(event) {
   const file=event.target.files?.[0]
   if(!file)return
-  if(!file.type.startsWith('image/')||file.size>25*1024*1024){alert('Choose an image up to 25 MB.');return}
-  if(!CLOUDINARY_CONFIG?.cloudName||!CLOUDINARY_CONFIG?.uploadPreset){alert('Cloudinary configuration is incomplete.');return}
+  if(!file.type.startsWith('image/')||file.size>25*1024*1024){alert('Pilih gambar dengan ukuran maksimal 25 MB.');return}
+  if(!CLOUDINARY_CONFIG?.cloudName||!CLOUDINARY_CONFIG?.uploadPreset){alert('Pengaturan Cloudinary belum lengkap.');return}
   photoBusy.value=true
   try{
     const bitmap=await createImageBitmap(file)
@@ -206,7 +206,7 @@ async function uploadItemFoto(event) {
     const res=await fetch('https://api.cloudinary.com/v1_1/'+CLOUDINARY_CONFIG.cloudName+'/image/upload',{method:'POST',body})
     const data=await res.json();if(!res.ok||!data.secure_url)throw new Error(data.error?.message||'Upload failed.')
     form.value.foto_url=data.secure_url
-  }catch(e){alert('Item photo upload failed: '+e.message)}finally{photoBusy.value=false;event.target.value=''}
+  }catch(e){alert('Gagal mengunggah foto material: '+e.message)}finally{photoBusy.value=false;event.target.value=''}
 }
 function exportItems(){
  if(!auth.isTeamLeader)return
@@ -228,8 +228,8 @@ async function rebuildMaterialIndex() {
   if (materials.has(material) && materials.get(material) !== item.id) duplicates.push(material+' is used by '+materials.get(material)+' and '+item.id)
   else materials.set(material, item.id)
  }
- if (duplicates.length) return alert('Index migration stopped. Resolve duplicate or empty Nomor Material values first:\n'+duplicates.slice(0,15).join('\n'))
- if (!confirm('Build / verify the unique Nomor Material index for all '+materials.size+' existing materials? No item catatan will be changed or deleted.')) return
+ if (duplicates.length) return alert('Migrasi indeks dihentikan. Perbaiki Nomor Material yang kosong atau duplikat terlebih dahulu:\n'+duplicates.slice(0,15).join('\n'))
+ if (!confirm('Buat/periksa indeks unik Nomor Material untuk seluruh '+materials.size+' material yang sudah terdaftar? Tidak ada catatan material yang akan diubah atau dihapus.')) return
  importing.value = true
  const created = []
  try {
@@ -237,10 +237,10 @@ async function rebuildMaterialIndex() {
    const reservation = await reserveMaterialNo(material, uid)
    if (reservation.created) created.push({ key: reservation.key, uid })
   }
-  alert('Nomor Material index verified for '+materials.size+' existing materials.')
+  alert('Indeks Nomor Material berhasil diverifikasi untuk '+materials.size+' existing materials.')
  } catch (error) {
   for (const entry of created) await runTransaction(dbRef(db,'material_no_index/'+entry.key), value => value === entry.uid ? null : value, { applyLocally:false }).catch(() => {})
-  alert('Nomor Material index migration stopped: '+error.message)
+  alert('Migrasi indeks Nomor Material dihentikan: '+error.message)
  } finally { importing.value = false }
 }
 async function importItems(event){
@@ -346,7 +346,7 @@ async function importItems(event){
    }
   })
 
-  if(errors.length)throw new Error('Impor cancelled. Fix these rows first:\n'+errors.slice(0,12).join('\n')+(errors.length>12?'\n…and '+(errors.length-12)+' more errors.':''))
+  if(errors.length)throw new Error('Impor dibatalkan. Perbaiki baris berikut terlebih dahulu:\n'+errors.slice(0,12).join('\n')+(errors.length>12?'\n…and '+(errors.length-12)+' kesalahan lainnya.':''))
   const count=Object.keys(updates).length
   if(!count)throw new Error('Tidak ada baris material yang valid. Periksa judul kolom lembar kerja.')
   if(!confirm('Impor '+count+' material? Data material yang sudah ada akan diperbarui berdasarkan Nomor Material. Tidak ada data yang dihapus.'))return
@@ -375,7 +375,7 @@ async function importItems(event){
   const permissionHint=message.includes('PERMISSION_DENIED')
    ? '\n\nFirebase Rules rejected this import. Verify that you are signed in as manoramasnif@gmail.com, that items/$itemId allows writes for this account, and that its area validation accepts both K1 and H2 (not only K1 and H). Do not remove validation rules blindly; check whether an items/.validate rule conflicts with the imported item structure.'
    : ''
-  alert('Impor failed: '+message+permissionHint)
+  alert('Impor gagal: '+message+permissionHint)
  }finally{
   importing.value=false
   event.target.value=''
@@ -387,7 +387,7 @@ async function importItems(event){
 <template>
   <section class="panel">
     <div class="panel-head"><div><p class="eyebrow">DATA PERSEDIAAN</p><h3>Data Material</h3></div><div v-if="auth.isTeamLeader" class="flex items-center gap-2 flex-wrap"><button v-if="auth.isStokController" class="btn btn-light" :disabled="importing" @click="rebuildMaterialIndex">Buat / Periksa Indeks</button><button class="btn btn-light" @click="downloadTemplate">Templat Excel</button><button class="btn btn-light" @click="importInput?.click()">{{importing ? "Mengimpor…" : "Impor Excel"}}</button><input ref="importInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" @change="importItems"><button class="btn btn-light" @click="exportItems">Ekspor Excel</button><button class="btn btn-primary" @click="resetForm(); showForm=!showForm">＋ Tambah Material</button></div></div>
-    <div class="toolbar wrap"><input v-model="query" class="field search-field" placeholder="Search material number, name, category, block…"><select v-model="area" class="field"><option value="ALL">Semua Area</option><option value="K1">Gedung K1</option><option value="H2">Gedung H2</option></select></div>
+    <div class="toolbar wrap"><input v-model="query" class="field search-field" placeholder="Cari Nomor Material, nama, kategori, atau blok…"><select v-model="area" class="field"><option value="ALL">Semua Area</option><option value="K1">Gedung K1</option><option value="H2">Gedung H2</option></select></div>
     <form v-if="showForm && auth.isTeamLeader" class="form-grid mt-4" @submit.prevent="save">
       <label>Merek<select v-model="form.brand" class="field"><option value="NIKE">NIKE</option><option value="JORDAN">JORDAN</option></select></label>
       <label>Nomor Material<input v-model="form.material_no" class="field" required></label>
@@ -400,7 +400,7 @@ async function importItems(event){
       <label>Satuan<input v-model="form.uom" class="field" list="itemUoms" required><datalist id="itemUoms"><option v-for="v in uomOptions" :key="v" :value="v"></option></datalist></label>
       <label>Stok Saat Ini<input  :value="$fmtNumber(form.stok)" @input="form.stok=$parseNumber($event.target.value)" @blur="$event.target.value=$fmtNumber(form.stok)" type="text" inputmode="decimal" class="field"></label>
       <label>Batas Minimum Stok<input  :value="$fmtNumber(form.min_stock)" @input="form.min_stock=$parseNumber($event.target.value)" @blur="$event.target.value=$fmtNumber(form.min_stock)" type="text" inputmode="decimal" class="field"></label>
-      <label>Tautan Foto<input v-model="form.foto_url" type="url" class="field" placeholder="Cloudinary URL"></label><label>Unggah Foto Material<input type="file" accept="image/*" class="field" :disabled="photoBusy" @change="uploadItemFoto"><small class="subtle">{{photoBusy ? "Compressing and uploading…" : "Foto is compressed before Cloudinary upload."}}</small></label>
+      <label>Tautan Foto<input v-model="form.foto_url" type="url" class="field" placeholder="Tautan Cloudinary"></label><label>Unggah Foto Material<input type="file" accept="image/*" class="field" :disabled="photoBusy" @change="uploadItemFoto"><small class="subtle">{{photoBusy ? "Compressing and uploading…" : "Foto is compressed before Cloudinary upload."}}</small></label>
       <div class="span-all"><button class="btn btn-primary" :disabled="saving">{{saving ? 'Menyimpan…' : (form.id ? 'Perbarui Material' : 'Simpan Material')}}</button><button type="button" class="btn btn-light ml-2" @click="showForm=false; resetForm()">Batal</button></div>
     </form>
     <div class="table-scroll mt-4"><table><thead><tr><th>Foto</th><th>Merek</th><th>Nomor Material</th><th>Nama Material</th><th>Kategori</th><th>Area</th><th>Lokasi / Blok</th><th>Stok</th><th>Stok Minimum</th><th>Satuan</th><th>Tindakan</th></tr></thead>
@@ -408,10 +408,10 @@ async function importItems(event){
     </table></div>
   </section>
   <div v-if="selectedItem" class="modal-backdrop item-modal-backdrop" @click.self="selected=null">
-    <section class="panel item-detail-panel item-detail-redesign unified-detail-modal" role="dialog" aria-modal="true" aria-label="Data Material Detail">
-      <div class="item-detail-topbar"><div><p class="eyebrow">DATA MATERIAL / PROFIL PERSEDIAAN</p><h3>Data Material Detail</h3><span class="item-detail-code">{{selectedItem.material_no}}</span></div><div class="item-detail-actions"><button v-if="auth.isTeamLeader" class="btn btn-danger" type="button" @click="deleteItem(selectedItem)">Hapus Material</button><button v-if="auth.isTeamLeader" class="btn btn-primary" type="button" @click="editItem(selected)">Ubah Item</button><button class="btn btn-light" type="button" @click="selected=null">Tutup</button></div></div>
+    <section class="panel item-detail-panel item-detail-redesign unified-detail-modal" role="dialog" aria-modal="true" aria-label="Rincian Data Material">
+      <div class="item-detail-topbar"><div><p class="eyebrow">DATA MATERIAL / PROFIL PERSEDIAAN</p><h3>Rincian Data Material</h3><span class="item-detail-code">{{selectedItem.material_no}}</span></div><div class="item-detail-actions"><button v-if="auth.isTeamLeader" class="btn btn-danger" type="button" @click="deleteItem(selectedItem)">Hapus Material</button><button v-if="auth.isTeamLeader" class="btn btn-primary" type="button" @click="editItem(selected)">Ubah Item</button><button class="btn btn-light" type="button" @click="selected=null">Tutup</button></div></div>
       <div class="item-profile-hero">
-        <div class="item-profile-visual"><img v-if="selectedItem.foto_url" :src="selectedItem.foto_url" :alt="selectedItem.nama_id || 'Item photo'"><div v-else class="item-profile-no-photo"><span>TIDAK ADA FOTO</span></div></div>
+        <div class="item-profile-visual"><img v-if="selectedItem.foto_url" :src="selectedItem.foto_url" :alt="selectedItem.nama_id || 'Foto material'"><div v-else class="item-profile-no-photo"><span>TIDAK ADA FOTO</span></div></div>
         <div class="item-profile-summary"><span class="item-profile-kicker">{{selectedItem.category || 'MATERIAL ITEM'}}</span><span class="brand-label item-brand-label" :class="(selectedItem.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{selectedItem.brand || 'NIKE'}}</span><h4>{{selectedItem.nama_id || 'Material Tanpa Nama'}}</h4><p v-if="selectedItem.nama_cn" class="item-profile-cn">{{selectedItem.nama_cn}}</p><div class="item-profile-tags"><span>{{normalizeArea(selectedItem.area) === 'H2' ? 'GEDUNG H2' : 'GEDUNG K1'}}</span><span>{{selectedItem.uom || 'UNIT'}}</span></div><div class="item-stock-highlight"><div><small>STOK SAAT INI</small><strong>{{$fmtNumber(selectedItem.stok ?? 0)}} <em>{{selectedItem.uom || ''}}</em></strong></div><div><small>STOK MINIMUM</small><strong>{{$fmtNumber(selectedItem.min_stock ?? 0)}} <em>{{selectedItem.uom || ''}}</em></strong></div><span class="item-stock-state" :class="Number(selectedItem.stok||0)<=Number(selectedItem.min_stock||0)?'is-low':'is-safe'">{{Number(selectedItem.stok||0)<=Number(selectedItem.min_stock||0)?'LOW STOCK':'STOCK HEALTHY'}}</span></div></div>
       </div>
       <div class="item-detail-section-heading"><div><p class="eyebrow">SPESIFIKASI MATERIAL</p><h4>Informasi Dasar</h4></div></div>
