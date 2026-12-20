@@ -34,7 +34,7 @@ const planFor = transaction => store.planList.find(p => p.id === transaction.pla
 const destinationFor = transaction => {
   const plan = planFor(transaction)
   const destination = transaction.destination || plan.destination || ''
-  return String(destination).toUpperCase() === 'FG' ? 'FINISH GOODS' : (destination || '—')
+  return String(destination).toUpperCase() === 'FG' ? 'BARANG JADI' : (destination || '—')
 }
 const rows = computed(() => store.transactionList.filter(t => {
   const type = String(t.type || 'PICKING_ACTUAL').toUpperCase()
@@ -53,7 +53,11 @@ const rows = computed(() => store.transactionList.filter(t => {
 }).slice(0, 250))
 const statusTypeLabel = value => {
   const label = String(value || '—').trim()
-  if (label.toLowerCase() === 'selesai') return 'Selesai'
+  if (label.toLowerCase() === 'selesai' || label.toUpperCase() === 'COMPLETED') return 'SELESAI'
+  if (label.toUpperCase() === 'PICKING_ACTUAL') return 'PENGIRIMAN AKTUAL'
+  if (label.toUpperCase() === 'STOCK_OPNAME') return 'PEMERIKSAAN STOK'
+  if (label.toUpperCase() === 'PARTIAL') return 'SEBAGIAN'
+  if (label.toUpperCase() === 'OPEN') return 'TERBUKA'
   return label
 }
 const dateLabel = value => {
