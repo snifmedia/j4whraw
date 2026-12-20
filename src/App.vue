@@ -50,7 +50,7 @@ onUnmounted(()=>warehouse.stop())
     <header class="topbar">
       <div class="brand-lockup">
         <img class="company-logo" src="https://www.disnakerja.com/wp-content/uploads/2020/12/PT-Golden-Victory-Manufacturies.jpg" alt="GOLDEN VICTORY LOGO">
-        <div><p class="eyebrow">GOLDEN VICTORY · MATERIAL OPERATIONS</p><h1>RAW MATERIAL CONTROL</h1><p class="subtle">INVENTORY · STORAGE · SUPPLY · DISPATCH</p></div>
+        <div><p class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM</p><h1>RAW MATERIAL CONTROL - J4</h1><p class="subtle">INVENTORY · STORAGE · SUPPLY · DISPATCH</p></div>
       </div>
       <div class="flex items-center gap-3 flex-wrap">
         <span class="status-pill"><i :class="auth.user && warehouse.connected?'online':''"></i>{{!auth.ready?'CHECKING':!auth.user?'READY TO SIGN IN':warehouse.connected?'ONLINE':'OFFLINE'}}</span>
