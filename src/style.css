@@ -825,3 +825,45 @@ input,select,textarea,.form-control{border:1px solid #cfcfcb;border-radius:3px;b
   border-color:#16834a !important;
   color:#116238 !important;
 }
+
+
+/* NIKE INDUSTRIAL — final visual refinement across the workspace */
+:root{--j4-red:#e53935;--j4-black:#101010;--j4-paper:#f4f4f2}
+.topbar{isolation:isolate}
+.topbar:after{content:"";position:absolute;right:clamp(14px,3vw,38px);bottom:0;width:clamp(90px,14vw,190px);height:3px;background:linear-gradient(90deg,transparent,var(--j4-red));pointer-events:none}
+.brand-lockup>div{min-width:0}
+.topbar h1{line-height:1.15;overflow-wrap:anywhere}
+.status-pill{border:1px solid #454545;background:#222;color:#eee;border-radius:3px;font-size:.64rem;letter-spacing:.06em}
+.status-pill i{box-shadow:0 0 0 3px #ffffff12}
+.nav-tabs{scrollbar-width:thin;scrollbar-color:#555 #1b1b1b}
+.nav-tabs button{transition:background .16s ease,color .16s ease,border-color .16s ease}
+.nav-tabs button.active{box-shadow:inset 0 -1px 0 var(--j4-red)}
+.page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px}
+.hero-panel{isolation:isolate;min-height:220px}
+.hero-panel:after{content:"J4";position:absolute;z-index:-1;right:clamp(150px,22vw,330px);top:50%;transform:translateY(-58%);font-size:clamp(7rem,18vw,16rem);font-weight:950;line-height:.8;letter-spacing:-.12em;color:#ffffff08;pointer-events:none}
+.hero-panel>div:first-child{position:relative;z-index:1;max-width:760px}
+.hero-panel h3{max-width:760px}
+.hero-stat{position:relative;z-index:1;min-width:190px;border-left:3px solid var(--j4-red)}
+.metric-card{transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.metric-card:hover{transform:translateY(-2px);border-top-color:var(--j4-red);box-shadow:0 10px 24px #00000012}
+.panel{min-width:0}
+.panel-head h3{line-height:1.2}
+.table-scroll{max-width:100%;overscroll-behavior-x:contain}
+.table-scroll tbody tr:hover td{background:#fff1f0}
+.btn{transition:transform .16s ease,background .16s ease,box-shadow .16s ease}
+.btn:focus-visible,.nav-tabs button:focus-visible,.table-link:focus-visible{outline:3px solid #e5393580;outline-offset:2px}
+.btn-primary{box-shadow:0 4px 12px #e5393526}
+.brand-label{white-space:nowrap}
+.work-order-card{transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.work-order-card:hover{box-shadow:0 10px 22px #00000012}
+.progress-track,.mini-progress{overflow:hidden}
+@media(max-width:760px){
+ .topbar:after{right:14px;width:90px}
+ .brand-lockup{align-items:flex-start}
+ .brand-lockup>div{max-width:calc(100vw - 90px)}
+ .hero-panel{min-height:0;gap:18px}
+ .hero-panel:after{right:12px;top:30%;font-size:8rem}
+ .hero-stat{width:100%;min-width:0}
+ .page-heading{align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){.btn,.metric-card,.work-order-card,.nav-tabs button{transition:none!important}}
