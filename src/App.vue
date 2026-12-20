@@ -53,7 +53,7 @@ onUnmounted(()=>warehouse.stop())
         <div><p class="eyebrow">SISTEM PENGELOLAAN MATERIAL</p><h1>KENDALI MATERIAL</h1><p class="subtle">STOK · LOKASI · PERENCANAAN · PENGIRIMAN</p></div>
       </div>
       <div class="flex items-center gap-3 flex-wrap">
-        <span class="status-pill"><i :class="auth.user && warehouse.connected?'online':''"></i>{{!auth.ready?'CHECKING':!auth.user?'SIAP MASUK':warehouse.connected?'ONLINE':'OFFLINE'}}</span>
+        <span class="status-pill"><i :class="auth.user && warehouse.connected?'online':''"></i>{{!auth.ready?'MEMERIKSA':!auth.user?'SIAP MASUK':warehouse.connected?'TERHUBUNG':'TIDAK TERHUBUNG'}}</span>
         <template v-if="auth.user"><span class="user-email">{{auth.user.displayName || auth.user.email?.split("@")[0]}}</span><button class="btn btn-light" @click="auth.logout()">Keluar</button></template>
       </div>
     </header>
@@ -62,7 +62,7 @@ onUnmounted(()=>warehouse.stop())
       <main class="login-wrap"><section class="login-card"><img class="company-logo login-company-logo" src="https://www.disnakerja.com/wp-content/uploads/2020/12/PT-Golden-Victory-Manufacturies.jpg" alt="GOLDEN VICTORY LOGO"><p class="eyebrow">OPERASIONAL MATERIAL</p><h2>KENDALI MATERIAL</h2><p class="subtle">STOK · LOKASI · PERENCANAAN · PENGIRIMAN</p><button class="btn btn-primary w-full mt-6" @click="auth.login()">Masuk dengan Google</button><p v-if="auth.error" class="error-text">{{auth.error}}</p></section></main>
     </template>
     <template v-else>
-      <nav class="nav-shell" aria-label="Main navigation">
+      <nav class="nav-shell" aria-label="Navigasi utama">
         <div class="nav-groups">
           <button v-for="group in visibleGroups" :key="group.id" class="nav-group" :class="{active:group.items.includes(active),expanded:expandedGroup===group.id}" @click="openGroup(group.id)">
             <span>{{group.label}}</span><span class="nav-chevron">{{expandedGroup===group.id?'−':'+'}}</span>
