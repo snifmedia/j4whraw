@@ -47,12 +47,14 @@ function materialIndexKey(materialNo) {
 }
 async function reserveMaterialNo(materialNo, itemUid) {
   const key = materialIndexKey(materialNo)
+  let created = false
   const result = await runTransaction(dbRef(db, 'material_no_index/' + key), current => {
-    if (current === null || current === itemUid) return itemUid
+    if (current === null) { created = true; return itemUid }
+    if (current === itemUid) return itemUid
     return
   }, { applyLocally: false })
   if (!result.committed) throw new Error('Material No ' + materialNo + ' is already registered to another item.')
-  return key
+  return { key, created }
 }
 const filtered = computed(() => store.itemList.filter(i => {
   if (area.value !== 'ALL' && normalizeArea(i.area) !== area.value) return false
@@ -104,7 +106,8 @@ async function save() {
   const itemUid = form.value.id || push(dbRef(db, 'items')).key
   const oldMaterial = form.value.id ? String(store.items[form.value.id]?.material_no || '').trim().toUpperCase() : ''
   try {
-    reservedKey = await reserveMaterialNo(material, itemUid)
+    const reservation = await reserveMaterialNo(material, itemUid)
+    reservedKey = reservation.key
     const changes = { ['items/' + itemUid]: { ...data, ...(form.value.id ? {} : { created_at: Date.now() }) }, ['material_no_index/' + reservedKey]: itemUid }
     if (oldMaterial && oldMaterial !== material) changes['material_no_index/' + materialIndexKey(oldMaterial)] = null
     await update(dbRef(db), changes)
@@ -132,7 +135,7 @@ async function deleteItem(item) {
   saving.value = true
   try {
     const now = Date.now()
-    const changes = { ['items/' + item.id]: null }
+    const changes = { ['items/' + item.id]: null, ['material_no_index/' + materialIndexKey(item.material_no)]: null }
     for (const plan of linkedPlans) changes['supply_plans/' + plan.id] = null
     for (const [key] of linkedBalances) changes['balances/' + key] = null
     for (const tx of linkedTransactions) {
@@ -309,13 +312,13 @@ async function importItems(event){
   const reservedIndexes = []
   try {
    for (const [uid, data] of Object.entries(updates)) {
-    const key = await reserveMaterialNo(data.material_no, uid)
-    reservedIndexes.push({ key, uid })
-    paths['material_no_index/' + key] = uid
+    const reservation = await reserveMaterialNo(data.material_no, uid)
+    reservedIndexes.push({ ...reservation, uid })
+    paths['material_no_index/' + reservation.key] = uid
    }
    await update(dbRef(db),paths)
   } catch (writeError) {
-   for (const entry of reservedIndexes) {
+   for (const entry of reservedIndexes.filter(entry => entry.created)) {
     await runTransaction(dbRef(db,'material_no_index/'+entry.key), value => value === entry.uid ? null : value, { applyLocally:false }).catch(() => {})
    }
    throw writeError
