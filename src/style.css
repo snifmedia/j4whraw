@@ -1051,3 +1051,15 @@ input[type="email"], input[type="url"], input[type="password"] { text-transform:
 .topbar h1{font-size:clamp(1rem,2vw,1.35rem);letter-spacing:.015em}
 .hero-panel:after{content:"RAW";right:clamp(150px,22vw,330px);font-size:clamp(5rem,15vw,12rem);letter-spacing:-.08em}
 @media(max-width:760px){.company-logo{width:52px;height:52px;flex-basis:52px}.brand-lockup>div{max-width:calc(100vw - 100px)}}
+
+
+/* Item Master: explicit, readable warehouse block assignments in the detail popup */
+.unified-detail-modal .item-storage-spec-card{align-content:start;gap:10px}
+.item-storage-location-list{display:grid;gap:8px;width:100%;margin-top:4px}
+.item-storage-location-row{display:grid;grid-template-columns:minmax(70px,1fr) auto;gap:4px 10px;align-items:center;padding:10px 11px;border:1px solid #d9e0e8;border-left:3px solid var(--j4-red);border-radius:4px;background:#f8fafc}
+.item-storage-location-row>strong{font-size:.9rem;color:#111827;overflow-wrap:anywhere}
+.item-storage-location-row small{grid-column:1/-1;color:#475569;font-size:.72rem;font-weight:800;letter-spacing:.04em}
+.item-location-building{font-size:.68rem;font-weight:900;letter-spacing:.08em;color:#166534;background:#dcfce7;padding:4px 7px;border-radius:3px}
+.item-location-warning{font-size:.64rem;font-weight:900;letter-spacing:.04em;color:#9a3412;background:#ffedd5;padding:4px 7px;border-radius:3px;text-align:center}
+.item-location-empty{display:block;padding:10px;border:1px dashed #cbd5e1;background:#f8fafc;color:#64748b;font-size:.72rem;line-height:1.5}
+@media(max-width:560px){.item-storage-location-row{grid-template-columns:1fr}.item-location-building,.item-location-warning{justify-self:start}}
