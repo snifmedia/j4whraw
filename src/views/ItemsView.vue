@@ -86,7 +86,7 @@ const blockLocationMap = computed(() => {
 })
 function itemLocationText(item) {
   const locations = blockLocationMap.value[item.id] || []
-  return locations.length ? locations.map(x => x.code + ' (' + Number(x.qty).toLocaleString('id-ID') + ')').join(', ') : 'UNASSIGNED'
+  return locations.length ? locations.map(x => x.code + ' (' + Number(x.qty).toLocaleString('id-ID') + ')').join(', ') : '—'
 }
 const selectedItem = computed(() => selected.value ? (store.items[selected.value.id] || selected.value) : null)
 const itemHistory = computed(() => selectedItem.value ? store.transactionList.filter(t => t.item_uid === selectedItem.value.id).slice(0, 30) : [])
