@@ -131,14 +131,26 @@ async function importItems(event){
  if(!auth.isTeamLeader||importing.value)return
  importing.value=true
  try{
-  const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),sheet=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(sheet,{defval:''})
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:false}),sheet=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(sheet,{defval:'',raw:true})
   if(!rows.length)throw new Error('The selected worksheet is empty.')
+  const normalizeHeader=value=>String(value??'').trim().toUpperCase().replace(/[\\s_.\\-/()]+/g,'').replace(/[^A-Z0-9]/g,'')
+  const parseImportNumber=value=>{
+   if(value===null||value===undefined||value==='')return null
+   if(typeof value==='number')return Number.isFinite(value)?value:null
+   let raw=String(value).trim().replace(/\\s/g,'')
+   if(!raw)return null
+   if(raw.includes(',')&&raw.includes('.'))raw=raw.lastIndexOf(',')>raw.lastIndexOf('.')?raw.replace(/\\./g,'').replace(',','.'):raw.replace(/,/g,'')
+   else if(raw.includes(','))raw=raw.replace(',','.')
+   else if(/^[-+]?\\d{1,3}(\\.\\d{3})+$/.test(raw))raw=raw.replace(/\\./g,'')
+   const number=Number(raw)
+   return Number.isFinite(number)?number:null
+  }
   const updates={}
   const existingByMaterial=new Map(store.itemList.map(i=>[String(i.material_no||'').toUpperCase(),i]))
   const seen=new Set()
   for(const row of rows){
-   const get=(...names)=>{const k=Object.keys(row).find(x=>names.includes(x.trim().toUpperCase()));return k?row[k]:''}
-   const material=String(get('MATERIAL_NO','MATERIAL NO')).trim().toUpperCase()
+   const get=(...names)=>{const wanted=new Set(names.map(normalizeHeader));const k=Object.keys(row).find(x=>wanted.has(normalizeHeader(x)));return k?row[k]:''}
+   const material=String(get('MATERIAL_NO','MATERIAL NO','MATERIAL NUMBER','NO MATERIAL')).trim().toUpperCase()
    if(!material)throw new Error('A row is missing MATERIAL_NO. Correct the file before importing.')
    if(seen.has(material))throw new Error('Duplicate Material No in file: '+material)
    seen.add(material)
@@ -151,9 +163,11 @@ async function importItems(event){
    const prior=existing||matched||{}
    const aliasesRaw=String(get('NAMA_LAIN','ALIASES','OTHER_NAMES')||'').trim()
    const aliases=aliasesRaw?aliasesRaw.split(/[;,]/).map(x=>x.trim().toUpperCase()).filter(Boolean):(prior.aliases||[])
-   const stockRaw=get('STOCK','STOK'),minimumRaw=get('MIN_STOCK','MINIMUM_STOCK')
-   const stock=stockRaw===''?Number(prior.stok||0):Number(stockRaw)
-   const minimum=minimumRaw===''?Number(prior.min_stock||0):Number(minimumRaw)
+   const stockRaw=get('STOCK','STOK','CURRENT STOCK','CURRENT_STOCK','JUMLAH STOK','JUMLAH_STOK','JUMLAH STOCK','QTY STOCK','STOCK QTY','ON HAND')
+   const minimumRaw=get('MIN_STOCK','MINIMUM_STOCK','MIN STOCK','MINIMUM STOCK','STOK MINIMUM')
+   const parsedStock=parseImportNumber(stockRaw),parsedMinimum=parseImportNumber(minimumRaw)
+   const stock=stockRaw===''?Number(prior.stok||0):parsedStock
+   const minimum=minimumRaw===''?Number(prior.min_stock||0):parsedMinimum
    const itemName=String(get('ITEM_NAME','NAMA_ID','NAMA')||prior.nama_id||'').trim().toUpperCase()
    if(!itemName)throw new Error('Missing ITEM_NAME for '+material)
    if(!Number.isFinite(stock)||stock<0||!Number.isFinite(minimum)||minimum<0)throw new Error('Invalid stock value for '+material)
