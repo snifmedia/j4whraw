@@ -10,16 +10,17 @@ import HistoryView from './views/HistoryView.vue'
 import PickingView from './components/PickingView.vue'
 import SettingsView from './views/SettingsView.vue'
 import InventoryIntelligenceView from './views/InventoryIntelligenceView.vue'
+import WarehouseMapView from './views/WarehouseMapView.vue'
 const auth = useAuthStore(), warehouse = useWarehouseStore()
 const active = ref('dashboard')
 const views = [
   ['dashboard','Dashboard'],['items','Item Master'],['plans','Supply Plan'],
-  ['picking','Picking & Dispatch'],['history','Transaction History'],['stock','Stock Control'],['intelligence','Inventory Intelligence'],['settings','Master Settings']
+  ['warehouse','Warehouse Map'],['picking','Picking & Dispatch'],['history','Transaction History'],['stock','Stock Control'],['intelligence','Inventory Intelligence'],['settings','Master Settings']
 ]
 const visibleViews = computed(() => {
   if (auth.role === 'STOCK CONTROLLER') return views
-  if (auth.role === 'PICKER') return views.filter(v => ['dashboard','items','plans','picking','history','intelligence'].includes(v[0]))
-  return views.filter(v => ['dashboard','items','plans','history','stock','intelligence'].includes(v[0]))
+  if (auth.role === 'PICKER') return views.filter(v => ['dashboard','items','plans','warehouse','picking','history','intelligence'].includes(v[0]))
+  return views.filter(v => ['dashboard','items','plans','warehouse','history','stock','intelligence'].includes(v[0]))
 })
 const pageTitle = computed(()=>views.find(v=>v[0]===active.value)?.[1] || 'Dashboard')
 watch(visibleViews, allowed => { if (!allowed.some(v => v[0] === active.value)) active.value = 'dashboard' }, { immediate: true })
@@ -56,6 +57,7 @@ onUnmounted(()=>warehouse.stop())
           <DashboardView v-if="active==='dashboard'"/>
           <ItemsView v-else-if="active==='items'"/>
           <PlansView v-else-if="active==='plans'"/>
+          <WarehouseMapView v-else-if="active==='warehouse'"/>
           <PickingView v-else-if="active==='picking'"/>
           <HistoryView v-else-if="active==='history'"/>
           <StockView v-else-if="active==='stock'"/>
