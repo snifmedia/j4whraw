@@ -1,6 +1,6 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
-import { update, remove, ref as dbRef, runTransaction } from 'firebase/database'
+import { update, remove, ref as dbRef } from 'firebase/database'
 import * as XLSX from 'xlsx'
 import { db } from '../services/firebase'
 import { useAuthStore } from '../stores/auth'
@@ -12,15 +12,14 @@ const store = useWarehouseStore()
 const search = ref('')
 const statusFilter = ref('ALL')
 const saving = ref(false)
-const generatingWorkNo = ref(false)
 const localDate = (date = new Date()) => { const y = date.getFullYear(); const m = String(date.getMonth() + 1).padStart(2, '0'); const day = String(date.getDate()).padStart(2, '0'); return `${y}-${m}-${day}` }
 const actualOf = p => Number(p.qty_aktual ?? p.qty_actual ?? 0)
 const remainingOf = p => Number(p.sisa_kurang ?? Math.max(0, Number(p.qty_plan || 0) - actualOf(p)))
 const today = localDate()
 const tomorrowDate = new Date(); tomorrowDate.setDate(tomorrowDate.getDate() + 1)
 const tomorrow = localDate(tomorrowDate)
-const form = reactive({ work_no: '', erp_code: '', plan_reference: '', input_date: today, due_date: tomorrow, reminder_hari: 2, destination: 'ASSEMBLING-B1', note: '' })
-const lines = ref([{ item_uid: '', qty: '' }])
+const form = reactive({ erp_code: '', plan_reference: '', input_date: today, due_date: tomorrow, reminder_hari: 2, destination: 'ASSEMBLING-B1', note: '' })
+const lines = ref([{ item_uid: '', work_no: '', qty: '' }])
 const parseQty = value => {
   const raw = String(value ?? '').trim().replace(/\s/g, '')
   if (!raw) return NaN
@@ -88,29 +87,12 @@ function exportPlans() {
   XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(balanceRows), 'BALANCES')
   XLSX.writeFile(workbook, 'SUPPLY_PLAN_WMS_' + localDate() + '.xlsx')
 }
-async function ensureWorkNo() {
-  if (form.work_no || generatingWorkNo.value || !lines.value.some(line => line.item_uid)) return
-  generatingWorkNo.value = true
-  try {
-    const planDate = String(form.input_date || localDate()).replace(/-/g, '')
-    const sequenceRef = dbRef(db, 'supply_plan_sequences/' + planDate)
-    const result = await runTransaction(sequenceRef, current => (Number(current) || 0) + 1)
-    if (!result.committed) throw new Error('Unable to reserve Work Note number.')
-    form.work_no = 'WN-' + planDate + '-' + String(result.snapshot.val()).padStart(3, '0')
-  } catch (error) {
-    alert('Unable to generate Work Note No.: ' + error.message)
-  } finally {
-    generatingWorkNo.value = false
-  }
-}
-function addLine() { lines.value.push({ item_uid: '', qty: '' }) }
+function addLine() { lines.value.push({ item_uid: '', work_no: '', qty: '' }) }
 function removeLine(index) { if (lines.value.length > 1) lines.value.splice(index, 1) }
 async function savePlan() {
   if (!auth.isTeamLeader || saving.value) return
-  const workNo = form.work_no.trim().toUpperCase()
-  if (!workNo) return alert('Enter Work Note No.')
-  const normalized = lines.value.map(line => ({ item_uid: line.item_uid, qty: parseQty(line.qty) }))
-  if (normalized.some(x => !x.item_uid || !Number.isFinite(x.qty) || x.qty <= 0)) return alert('Complete every material and quantity with a value greater than zero.')
+  const normalized = lines.value.map(line => ({ item_uid: line.item_uid, work_no: String(line.work_no || '').trim().toUpperCase(), qty: parseQty(line.qty) }))
+  if (normalized.some(x => !x.item_uid || !x.work_no || !Number.isFinite(x.qty) || x.qty <= 0)) return alert('Complete Work Note No., Item Name, and Planned Quantity for every material line.')
   if (new Set(normalized.map(x => x.item_uid)).size !== normalized.length) return alert('A material can only appear once in this plan entry.')
   if (!form.input_date || !form.due_date) return alert('Enter both plan and required delivery dates.')
   if (form.due_date < form.input_date) return alert('Required delivery date cannot be earlier than the plan entry date.')
@@ -133,9 +115,9 @@ async function savePlan() {
   normalized.forEach((line, index) => {
     const id = 'plan_' + now + '_' + index + '_' + Math.random().toString(36).slice(2, 7)
     updates['supply_plans/' + id] = {
-      work_no: workNo,
+      work_no: line.work_no,
       erp_code: form.erp_code.trim().toUpperCase(),
-      work_order_id: 'wo_' + workNo.replace(/[^A-Z0-9_-]/g, '_') + '_' + form.erp_code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '_'),
+      work_order_id: 'wo_' + line.work_no.replace(/[^A-Z0-9_-]/g, '_') + '_' + form.erp_code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '_'),
       plan_reference: form.plan_reference.trim().toUpperCase(),
       input_date: form.input_date,
       due_date: form.due_date,
@@ -156,8 +138,8 @@ async function savePlan() {
   saving.value = true
   try {
     await update(dbRef(db), updates)
-    Object.assign(form, { work_no: '', erp_code: '', plan_reference: '', input_date: today, due_date: tomorrow, reminder_hari: 2, destination: 'ASSEMBLING-B1', note: '' })
-    lines.value = [{ item_uid: '', qty: '' }]
+    Object.assign(form, { erp_code: '', plan_reference: '', input_date: today, due_date: tomorrow, reminder_hari: 2, destination: 'ASSEMBLING-B1', note: '' })
+    lines.value = [{ item_uid: '', work_no: '', qty: '' }]
   } catch (error) {
     alert('Unable to save supply plan: ' + error.message)
   } finally { saving.value = false }
@@ -168,7 +150,6 @@ async function savePlan() {
   <section v-if="auth.isTeamLeader" class="panel">
     <div class="panel-head"><div><p class="eyebrow">PRODUCTION SUPPLY CONTROL</p><h3>Create Supply Plan</h3></div></div>
     <form class="form-grid" @submit.prevent="savePlan">
-      <label>Work Note No.<input v-model="form.work_no" class="field" readonly required :placeholder="generatingWorkNo ? 'Generating…' : 'Auto-generated when an item is selected'"></label>
       <label>ERP Code<input v-model="form.erp_code" class="field"></label>
       <label>Paikong<input v-model="form.plan_reference" class="field"></label>
       <label>Plan Entry Date<input v-model="form.input_date" class="field" type="date" required></label>
@@ -178,7 +159,8 @@ async function savePlan() {
       <label class="span-all">Planning Notes<input v-model="form.note" class="field"></label>
       <div class="span-all"><div class="panel-head"><strong>Material Lines</strong><button type="button" class="btn btn-light" @click="addLine">＋ Add Material</button></div>
         <div v-for="(line,index) in lines" :key="index" class="form-grid mt-2">
-          <label>Item Name<ItemSearchSelect v-model="line.item_uid" :items="store.itemList" required show-stock placeholder="Search Material No. or Item Name…" @update:model-value="ensureWorkNo" /></label>
+          <label>Work Note No.<input v-model="line.work_no" class="field" required placeholder="Enter Work Note No."></label>
+          <label>Item Name<ItemSearchSelect v-model="line.item_uid" :items="store.itemList" required show-stock placeholder="Search Material No. or Item Name…" /></label>
           <label>Planned Quantity<input v-model="line.qty" class="field" inputmode="decimal" @blur="line.qty = String($fmtNumber($parseNumber(line.qty)))" placeholder="e.g. 1.000 or 1.000,5" required></label>
           <div class="flex items-end"><button type="button" class="btn btn-light" :disabled="lines.length===1" @click="removeLine(index)">Remove</button></div>
         </div>
