@@ -53,7 +53,7 @@ function resolveMasterItem(itemKey) {
  const key=String(itemKey||'').trim()
  if(!key)return null
  const direct=store.items?.[key]
- if(direct)return {id:key,...direct}
+ if(direct)return {...direct,id:key}
  const normalized=key.toUpperCase()
  return store.itemList.find(item=>[item.id,item.material_no,item.item_uid,item.uid].some(value=>String(value||'').trim().toUpperCase()===normalized))||null
 }
@@ -115,8 +115,9 @@ async function deleteBlock(block){
 }
 async function saveAllocation(){
  if(!isController.value||!selectedBlock.value||busy.value)return
- const item=store.items[allocationItem.value]||resolveMasterItem(allocationItem.value),qty=Number(allocationQty.value)
- if(!item||!Number.isFinite(qty)||qty<=0)return alert('Select an item and enter a quantity greater than zero.')
+ const item=resolveMasterItem(allocationItem.value),qty=Number(allocationQty.value)
+ if(!item||!item.id||!store.items?.[item.id])return alert('Cannot allocate stock: the selected material is not linked to a valid Item Master record. Refresh Item Master data and select the material again.')
+  if(!Number.isFinite(qty)||qty<=0)return alert('Select an item and enter a quantity greater than zero.')
  const category=String(item.category||'').toUpperCase(),packaging=['CARTON','INNER BOX'].includes(category)
  if((building.value==='K1')!==packaging)return alert(building.value==='K1'?'Building K1 is reserved for CARTON and INNER BOX items.':'Building H2 is reserved for other item categories.')
  const old=normalizedAllocations.value.filter(entry=>entry.blockId===selectedBlock.value.id&&resolveMasterItem(entry.itemKey)?.id===item.id).reduce((sum,entry)=>sum+entry.qty,0)
