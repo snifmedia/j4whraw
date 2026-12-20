@@ -954,3 +954,13 @@ input,select,textarea,.form-control{border:1px solid #cfcfcb;border-radius:3px;b
 .nav-submenu button:hover{border-color:#777;color:#fff}
 .nav-submenu button.active{background:#e53935;border-color:#e53935;color:#fff}
 @media(max-width:760px){.nav-groups{padding:6px 8px}.nav-group{padding:10px;font-size:.65rem}.nav-submenu{padding:0 8px 8px}.nav-submenu button{padding:8px 10px}}
+
+
+/* GLOBAL DISPLAY STANDARD — UPPERCASE OPERATIONAL INTERFACE */
+body, body button, body label, body th, body td, body p, body h1, body h2, body h3, body h4,
+body small, body strong, body span, body a, body summary, body option, body select,
+body input, body textarea, body .subtle, body .eyebrow {
+  text-transform: uppercase;
+}
+.user-email { text-transform: none !important; }
+input[type="email"], input[type="url"], input[type="password"] { text-transform: none; }
