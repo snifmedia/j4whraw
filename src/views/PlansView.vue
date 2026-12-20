@@ -1,6 +1,6 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
-import { update, remove, ref as dbRef } from 'firebase/database'
+import { update, remove, ref as dbRef, runTransaction } from 'firebase/database'
 import * as XLSX from 'xlsx'
 import { db } from '../services/firebase'
 import { useAuthStore } from '../stores/auth'
@@ -12,6 +12,7 @@ const store = useWarehouseStore()
 const search = ref('')
 const statusFilter = ref('ALL')
 const saving = ref(false)
+const generatingWorkNo = ref(false)
 const localDate = (date = new Date()) => { const y = date.getFullYear(); const m = String(date.getMonth() + 1).padStart(2, '0'); const day = String(date.getDate()).padStart(2, '0'); return `${y}-${m}-${day}` }
 const actualOf = p => Number(p.qty_aktual ?? p.qty_actual ?? 0)
 const remainingOf = p => Number(p.sisa_kurang ?? Math.max(0, Number(p.qty_plan || 0) - actualOf(p)))
@@ -87,6 +88,21 @@ function exportPlans() {
   XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(balanceRows), 'BALANCES')
   XLSX.writeFile(workbook, 'SUPPLY_PLAN_WMS_' + localDate() + '.xlsx')
 }
+async function ensureWorkNo() {
+  if (form.work_no || generatingWorkNo.value || !lines.value.some(line => line.item_uid)) return
+  generatingWorkNo.value = true
+  try {
+    const planDate = String(form.input_date || localDate()).replace(/-/g, '')
+    const sequenceRef = dbRef(db, 'supply_plan_sequences/' + planDate)
+    const result = await runTransaction(sequenceRef, current => (Number(current) || 0) + 1)
+    if (!result.committed) throw new Error('Unable to reserve Work Note number.')
+    form.work_no = 'WN-' + planDate + '-' + String(result.snapshot.val()).padStart(3, '0')
+  } catch (error) {
+    alert('Unable to generate Work Note No.: ' + error.message)
+  } finally {
+    generatingWorkNo.value = false
+  }
+}
 function addLine() { lines.value.push({ item_uid: '', qty: '' }) }
 function removeLine(index) { if (lines.value.length > 1) lines.value.splice(index, 1) }
 async function savePlan() {
@@ -152,7 +168,7 @@ async function savePlan() {
   <section v-if="auth.isTeamLeader" class="panel">
     <div class="panel-head"><div><p class="eyebrow">PRODUCTION SUPPLY CONTROL</p><h3>Create Supply Plan</h3></div></div>
     <form class="form-grid" @submit.prevent="savePlan">
-      <label>Work Note No.<input v-model="form.work_no" class="field" required placeholder="e.g. NK-20261218-01"></label>
+      <label>Work Note No.<input v-model="form.work_no" class="field" readonly required :placeholder="generatingWorkNo ? 'Generating…' : 'Auto-generated when an item is selected'"></label>
       <label>ERP Code<input v-model="form.erp_code" class="field"></label>
       <label>Paikong<input v-model="form.plan_reference" class="field"></label>
       <label>Plan Entry Date<input v-model="form.input_date" class="field" type="date" required></label>
@@ -162,7 +178,7 @@ async function savePlan() {
       <label class="span-all">Planning Notes<input v-model="form.note" class="field"></label>
       <div class="span-all"><div class="panel-head"><strong>Material Lines</strong><button type="button" class="btn btn-light" @click="addLine">＋ Add Material</button></div>
         <div v-for="(line,index) in lines" :key="index" class="form-grid mt-2">
-          <label>Item Name<ItemSearchSelect v-model="line.item_uid" :items="store.itemList" required show-stock placeholder="Search Material No. or Item Name…" /></label>
+          <label>Item Name<ItemSearchSelect v-model="line.item_uid" :items="store.itemList" required show-stock placeholder="Search Material No. or Item Name…" @update:model-value="ensureWorkNo" /></label>
           <label>Planned Quantity<input v-model="line.qty" class="field" inputmode="decimal" @blur="line.qty = String($fmtNumber($parseNumber(line.qty)))" placeholder="e.g. 1.000 or 1.000,5" required></label>
           <div class="flex items-end"><button type="button" class="btn btn-light" :disabled="lines.length===1" @click="removeLine(index)">Remove</button></div>
         </div>
