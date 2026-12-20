@@ -124,7 +124,7 @@ async function saveAllocation(){
  if(other+qty>Number(item.stok||0))return alert('Allocated quantity cannot exceed Item Master stock. Available to allocate: '+(Number(item.stok||0)-other).toLocaleString('id-ID')+'.')
  busy.value=true
  try{await update(dbRef(db,'items/'+item.id+'/locations'),{[selectedBlock.value.id]:qty});allocationItem.value='';allocationQty.value=null}
- catch(e){alert('Unable to update block stock: '+e.message)}finally{busy.value=false}
+ catch(e){alert('Unable to save item location in Item Master: '+e.message+'\\n\\nCheck Firebase Rules for items/$itemId/locations/$blockId and confirm you are signed in as manoramasnif@gmail.com.')}finally{busy.value=false}
 }
 async function removeAllocation(itemId){
  if(!isController.value||!selectedBlock.value||busy.value)return
