@@ -50,18 +50,18 @@ const grouped = computed(() => {
   }
   return [...map.values()]
 })
-async function deletePlan(plan) {
+async function deleteRencana(plan) {
   if (!auth.isTeamLeader || saving.value) return
   const actual = actualOf(plan)
   const related = store.transactionList.filter(t => t.plan_id === plan.id)
   if (actual > 0 || related.length) return alert('This plan has dispatch history ('+actual+' actual quantity, '+related.length+' transaction(s)). It cannot be deleted here because stock and audit records must remain consistent.')
-  if (!confirm('Permanently delete Supply Plan '+(plan.work_no || plan.id)+' for '+(store.items[plan.item_uid]?.material_no || plan.item_uid)+'?')) return
+  if (!confirm('Permanently delete Supply Rencana '+(plan.work_no || plan.id)+' for '+(store.items[plan.item_uid]?.material_no || plan.item_uid)+'?')) return
   saving.value = true
-  try { await remove(dbRef(db, 'supply_plans/' + plan.id)); alert('Supply Plan deleted.') }
-  catch (error) { alert('Unable to delete Supply Plan: ' + error.message) }
+  try { await remove(dbRef(db, 'supply_plans/' + plan.id)); alert('Supply Rencana deleted.') }
+  catch (error) { alert('Unable to delete Supply Rencana: ' + error.message) }
   finally { saving.value = false }
 }
-function exportPlans() {
+function exportRencanas() {
   if (!auth.isTeamLeader) return
   const planRows = store.planList.map(p => ({
     PLAN_ID: p.id, NO_MATERIAL: p.work_no || '', ERP_CODE: p.erp_code || '',
@@ -73,8 +73,8 @@ function exportPlans() {
     OVER_DELIVERY: p.lebih_kirim ?? 0, STATUS: p.status || 'OPEN', NOTES: p.note || ''
   }))
   const balanceRows = Object.entries(store.balances).map(([key, b]) => {
-    const [keyDestination, itemUid] = key.split('__')
-    const destination = b.destination || keyDestination
+    const [keyTujuan, itemUid] = key.split('__')
+    const destination = b.destination || keyTujuan
     return {
       BALANCE_KEY: key, DESTINATION: destination,
       MATERIAL_NO: store.items[itemUid]?.material_no || itemUid,
@@ -90,10 +90,10 @@ function exportPlans() {
 }
 function addLine() { lines.value.push({ item_uid: '', work_no: '', qty: '' }) }
 function removeLine(index) { if (lines.value.length > 1) lines.value.splice(index, 1) }
-async function savePlan() {
+async function saveRencana() {
   if (!auth.isTeamLeader || saving.value) return
   const normalized = lines.value.map(line => ({ item_uid: line.item_uid, work_no: String(line.work_no || '').trim().toUpperCase(), qty: parseQty(line.qty) }))
-  if (normalized.some(x => !x.item_uid || !x.work_no || !Number.isFinite(x.qty) || x.qty <= 0)) return alert('Complete Work Note No., Item Name, and Planned Quantity for every material line.')
+  if (normalized.some(x => !x.item_uid || !x.work_no || !Number.isFinite(x.qty) || x.qty <= 0)) return alert('Complete Work Note No., Nama Material, and Jumlah Rencana for every material line.')
   // Repeated materials are allowed: each Work Note + item source line is retained independently.
   if (!form.input_date || !form.due_date) return alert('Enter both plan and required delivery dates.')
   if (form.due_date < form.input_date) return alert('Required delivery date cannot be earlier than the plan entry date.')
@@ -151,31 +151,31 @@ async function savePlan() {
 
 <template>
   <section v-if="auth.isTeamLeader" class="panel">
-    <div class="panel-head"><div><p class="eyebrow">PRODUCTION SUPPLY CONTROL</p><h3>Create Supply Plan</h3></div></div>
-    <form class="form-grid" @submit.prevent="savePlan">
+    <div class="panel-head"><div><p class="eyebrow">PENGENDALIAN KEBUTUHAN PRODUKSI</p><h3>Buat Perencanaan Material</h3></div></div>
+    <form class="form-grid" @submit.prevent="saveRencana">
       <label>ERP Code<input v-model="form.erp_code" class="field"></label>
       <label>Paikong<input v-model="form.plan_reference" class="field"></label>
-      <label>Plan Entry Date<input v-model="form.input_date" class="field" type="date" required></label>
-      <label>Required Delivery Date<input v-model="form.due_date" class="field" type="date" required></label>
-      <label>Reminder Lead Time (Days)<input v-model.number="form.reminder_hari" class="field" type="number" min="0" max="60"></label>
-      <label>Destination<select v-model="form.destination" class="field"><option value="ASSEMBLING-B1">ASSEMBLING · LINE B1</option><option value="ASSEMBLING-B2">ASSEMBLING · LINE B2</option><option value="ASSEMBLING-B3">ASSEMBLING · LINE B3</option><option value="FINISH GOODS">FINISH GOODS</option></select></label>
-      <label class="span-all">Planning Notes<input v-model="form.note" class="field"></label>
-      <div class="span-all"><div class="panel-head"><strong>Material Lines</strong><button type="button" class="btn btn-light" @click="addLine">＋ Add Material</button></div>
+      <label>Tanggal Input Rencana<input v-model="form.input_date" class="field" type="date" required></label>
+      <label>Tanggal Dibutuhkan<input v-model="form.due_date" class="field" type="date" required></label>
+      <label>Pengingat (Hari Sebelumnya)<input v-model.number="form.reminder_hari" class="field" type="number" min="0" max="60"></label>
+      <label>Tujuan<select v-model="form.destination" class="field"><option value="ASSEMBLING-B1">ASSEMBLING · LINE B1</option><option value="ASSEMBLING-B2">ASSEMBLING · LINE B2</option><option value="ASSEMBLING-B3">ASSEMBLING · LINE B3</option><option value="FINISH GOODS">FINISH GOODS</option></select></label>
+      <label class="span-all">Catatan Perencanaan<input v-model="form.note" class="field"></label>
+      <div class="span-all"><div class="panel-head"><strong>Daftar Material</strong><button type="button" class="btn btn-light" @click="addLine">＋ Tambah Material</button></div>
         <div v-for="(line,index) in lines" :key="index" class="form-grid mt-2">
           <label>Work Note No.<input v-model="line.work_no" class="field" required placeholder="Enter Work Note No."></label>
-          <label>Item Name<ItemSearchSelect v-model="line.item_uid" :items="store.itemList" required show-stock placeholder="Search Material No. or Item Name…" /></label>
-          <label>Planned Quantity<input v-model="line.qty" class="field" inputmode="decimal" @blur="line.qty = String($fmtNumber($parseNumber(line.qty)))" placeholder="e.g. 1.000 or 1.000,5" required></label>
-          <div class="flex items-end"><button type="button" class="btn btn-light" :disabled="lines.length===1" @click="removeLine(index)">Remove</button></div>
+          <label>Nama Material<ItemSearchSelect v-model="line.item_uid" :items="store.itemList" required show-stock placeholder="Search Nomor Material or Nama Material…" /></label>
+          <label>Jumlah Rencana<input v-model="line.qty" class="field" inputmode="decimal" @blur="line.qty = String($fmtNumber($parseNumber(line.qty)))" placeholder="e.g. 1.000 or 1.000,5" required></label>
+          <div class="flex items-end"><button type="button" class="btn btn-light" :disabled="lines.length===1" @click="removeLine(index)">Hapus</button></div>
         </div>
       </div>
-      <div class="span-all"><button class="btn btn-primary" :disabled="saving">{{saving ? 'Saving…' : 'Save Supply Plan'}}</button></div>
+      <div class="span-all"><button class="btn btn-primary" :disabled="saving">{{saving ? 'Menyimpan…' : 'Simpan Perencanaan'}}</button></div>
     </form>
   </section>
   <section class="panel mt-4">
-    <div class="panel-head"><div><p class="eyebrow">PRODUCTION SUPPLY CONTROL</p><h3>Supply Plan Overview</h3></div><button v-if="auth.isTeamLeader" class="btn btn-light" @click="exportPlans">Export Plans &amp; Balances</button></div>
-    <div class="toolbar wrap"><input v-model="search" class="field search-field" placeholder="Search No Material, ERP, Paikong, material…"><select v-model="statusFilter" class="field"><option value="ALL">All Status</option><option value="OPEN">Open</option><option value="PARTIAL">Partial</option><option value="COMPLETED">Completed</option></select></div>
-    <div class="table-scroll mt-4"><table><thead><tr><th>Work Note No.</th><th>ERP Code</th><th>Paikong</th><th>Brand</th><th>Material No.</th><th>Item Name</th><th>Destination</th><th>Due Date</th><th>Plan</th><th>Actual</th><th>Remaining</th><th>Status</th><th v-if="auth.isTeamLeader">Action</th></tr></thead>
-      <tbody><tr v-for="p in filtered" :key="p.id"><td><strong class="plan-work-no">{{p.work_no || '—'}}</strong></td><td>{{p.erp_code || '—'}}</td><td>{{p.plan_reference || '—'}}</td><td><span class="brand-label" :class="(store.items[p.item_uid]?.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{store.items[p.item_uid]?.brand || 'NIKE'}}</span></td><td>{{store.items[p.item_uid]?.material_no || p.item_uid}}</td><td class="item-name-cell">{{store.items[p.item_uid]?.nama_id || '—'}}</td><td>{{String(p.destination || '').toUpperCase()==='FG' ? 'FINISH GOODS' : p.destination}}</td><td>{{p.due_date || '—'}}</td><td>{{$fmtNumber(p.qty_plan ?? 0)}}</td><td>{{$fmtNumber(actualOf(p))}}</td><td>{{$fmtNumber(remainingOf(p))}}</td><td>{{p.status === 'SELESAI' ? 'COMPLETED' : p.status || 'OPEN'}}</td><td v-if="auth.isTeamLeader"><button type="button" class="btn btn-light" @click="deletePlan(p)">Delete</button></td></tr><tr v-if="!filtered.length"><td  :colspan="auth.isTeamLeader ? 13 : 12" class="empty-state">No supply plans found.</td></tr></tbody>
+    <div class="panel-head"><div><p class="eyebrow">PENGENDALIAN KEBUTUHAN PRODUKSI</p><h3>Daftar Perencanaan Material</h3></div><button v-if="auth.isTeamLeader" class="btn btn-light" @click="exportRencanas">Ekspor Rencana &amp; Saldo</button></div>
+    <div class="toolbar wrap"><input v-model="search" class="field search-field" placeholder="Search No Material, ERP, Paikong, material…"><select v-model="statusFilter" class="field"><option value="ALL">Semua Status</option><option value="OPEN">Terbuka</option><option value="PARTIAL">Sebagian</option><option value="COMPLETED">Selesai</option></select></div>
+    <div class="table-scroll mt-4"><table><thead><tr><th>Work Note No.</th><th>ERP Code</th><th>Paikong</th><th>Merek</th><th>Nomor Material</th><th>Nama Material</th><th>Tujuan</th><th>Tanggal Kebutuhan</th><th>Rencana</th><th>Realisasi</th><th>Sisa</th><th>Status</th><th v-if="auth.isTeamLeader">Tindakan</th></tr></thead>
+      <tbody><tr v-for="p in filtered" :key="p.id"><td><strong class="plan-work-no">{{p.work_no || '—'}}</strong></td><td>{{p.erp_code || '—'}}</td><td>{{p.plan_reference || '—'}}</td><td><span class="brand-label" :class="(store.items[p.item_uid]?.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{store.items[p.item_uid]?.brand || 'NIKE'}}</span></td><td>{{store.items[p.item_uid]?.material_no || p.item_uid}}</td><td class="item-name-cell">{{store.items[p.item_uid]?.nama_id || '—'}}</td><td>{{String(p.destination || '').toUpperCase()==='FG' ? 'FINISH GOODS' : p.destination}}</td><td>{{p.due_date || '—'}}</td><td>{{$fmtNumber(p.qty_plan ?? 0)}}</td><td>{{$fmtNumber(actualOf(p))}}</td><td>{{$fmtNumber(remainingOf(p))}}</td><td>{{p.status === 'SELESAI' ? 'COMPLETED' : p.status || 'OPEN'}}</td><td v-if="auth.isTeamLeader"><button type="button" class="btn btn-light" @click="deleteRencana(p)">Hapus</button></td></tr><tr v-if="!filtered.length"><td  :colspan="auth.isTeamLeader ? 13 : 12" class="empty-state">Belum ada perencanaan material.</td></tr></tbody>
     </table></div>
     <p class="migration-note">{{$fmtNumber(grouped.length)}} Work Note + Item consolidated groups across ERP Codes · Original source input records are retained.</p>
   </section>
