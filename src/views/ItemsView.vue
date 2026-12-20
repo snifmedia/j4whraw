@@ -69,26 +69,43 @@ function normalizeBuilding(value) {
   const key=String(value||'K1').trim().toUpperCase().replace(/\s+/g,'')
   return key==='H2'||key==='H'?'H2':key==='K1'?'K1':key
 }
-// Item Master is the single source of truth: locations live inside each item record.
-const blockLocationMap = computed(() => {
-  const result = {}
-  for (const item of store.itemList) {
-    for (const [blockId, rawQty] of Object.entries(item.locations || {})) {
-      const block = store.warehouse_blocks?.[blockId]
-      const qty = Number(rawQty?.qty ?? rawQty?.quantity ?? rawQty)
-      if (!block || !Number.isFinite(qty) || qty <= 0) continue
-      if (!result[item.id]) result[item.id] = []
-      result[item.id].push({ code: block.code || blockId, building: normalizeBuilding(block.building), qty })
-    }
-  }
-  for (const locations of Object.values(result)) locations.sort((a,b) => String(a.code).localeCompare(String(b.code), undefined, {numeric:true}))
-  return result
-})
-function itemLocationText(item) {
-  const locations = blockLocationMap.value[item.id] || []
-  return locations.length ? locations.map(x => x.code + ' (' + Number(x.qty).toLocaleString('id-ID') + ')').join(', ') : '—'
+// Resolve Item Master allocations against the current Warehouse Map master.
+// Keep unmatched IDs visible instead of silently hiding stored location data.
+function resolveWarehouseBlock(blockId) {
+  const key = String(blockId || '').trim()
+  if (!key) return null
+  const direct = store.warehouse_blocks?.[key]
+  if (direct) return { id:key, ...direct }
+  const normalized = key.toUpperCase()
+  return Object.entries(store.warehouse_blocks || {}).map(([id, block]) => ({ id, ...block })).find(block =>
+    [block.code, block.block_code, block.name, block.id].some(value => String(value || '').trim().toUpperCase() === normalized)
+  ) || null
 }
-const selectedItem = computed(() => selected.value ? (store.items[selected.value.id] || selected.value) : null)
+function itemStorageLocations(item) {
+  const source = item?.locations
+  if (!source || typeof source !== 'object' || Array.isArray(source)) return []
+  return Object.entries(source).map(([blockId, raw]) => {
+    const block = resolveWarehouseBlock(blockId)
+    const qty = Number(raw?.qty ?? raw?.quantity ?? raw?.allocated_qty ?? raw?.stock ?? raw)
+    if (!Number.isFinite(qty) || qty <= 0) return null
+    const building = block ? normalizeBuilding(block.building) : ''
+    const itemBuilding = normalizeBuilding(item.area)
+    return {
+      id: blockId,
+      code: block?.code || block?.block_code || (block ? block.name : blockId),
+      building,
+      qty,
+      registered: Boolean(block),
+      areaMatch: Boolean(block) && building === itemBuilding
+    }
+  }).filter(Boolean).sort((a,b) => String(a.building).localeCompare(String(b.building)) || String(a.code).localeCompare(String(b.code), undefined, { numeric:true }))
+}
+function itemLocationText(item) {
+  const locations = itemStorageLocations(item)
+  return locations.length ? locations.map(x => x.code + ' (' + Number(x.qty).toLocaleString('id-ID') + ')').join(', ') : 'NO LOCATION ASSIGNED'
+}
+const selectedItem = computed(() => selected.value ? (store.items[selected.value.id] ? { id:selected.value.id, ...store.items[selected.value.id] } : selected.value) : null)
+const selectedItemLocations = computed(() => itemStorageLocations(selectedItem.value))
 const itemHistory = computed(() => selectedItem.value ? store.transactionList.filter(t => t.item_uid === selectedItem.value.id).slice(0, 30) : [])
 const transactionDate = value => { if (value === null || value === undefined || value === '') return '—'; const date = new Date(value); return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString() }
 function resetForm() { form.value = { brand: 'NIKE', material_no: '', nama_id: '', nama_cn: '', aliases: '', category: 'CARTON', area: 'K1', uom: 'PCS', stok: 0, min_stock: 0, kondisi: 'NORMAL', foto_url: '' } }
@@ -403,7 +420,7 @@ async function importItems(event){
         <article class="item-spec-card"><span>Category</span><strong>{{selectedItem.category || '—'}}</strong></article>
         <article class="item-spec-card"><span>Other Names</span><strong>{{(selectedItem.aliases || []).join(', ') || '—'}}</strong></article>
         <article class="item-spec-card"><span>Warehouse Area</span><strong>{{normalizeArea(selectedItem.area) === 'H2' ? 'Building H2' : 'Building K1'}}</strong></article>
-        <article class="item-spec-card"><span>Storage Location</span><strong>{{itemLocationText(selectedItem)}}</strong></article>
+        <article class="item-spec-card item-storage-spec-card"><span>Storage Location</span><div v-if="selectedItemLocations.length" class="item-storage-location-list"><div v-for="location in selectedItemLocations" :key="location.id" class="item-storage-location-row"><strong>{{location.code}}</strong><span v-if="location.registered" class="item-location-building">{{location.building}}</span><span v-else class="item-location-warning">BLOCK NOT REGISTERED</span><small>QTY: {{$fmtNumber(location.qty)}} {{selectedItem.uom || ''}}</small><span v-if="location.registered && !location.areaMatch" class="item-location-warning">BUILDING DOES NOT MATCH ITEM AREA</span></div></div><strong v-else class="item-location-empty">NO LOCATION ASSIGNED — CHECK WAREHOUSE MAP</strong></article>
       </div>
       <section class="item-history-section"><div class="item-detail-section-heading"><div><p class="eyebrow">AUDIT TRAIL</p><h4>Recent Transactions</h4></div><span class="count-pill">{{$fmtNumber(itemHistory.length)}} records</span></div><div class="table-scroll"><table><thead><tr><th>Date &amp; Time</th><th>Work Note No.</th><th>Movement</th><th>Quantity</th><th>Operator</th></tr></thead><tbody><tr v-for="t in itemHistory" :key="t.id"><td>{{transactionDate(t.timestamp ?? t.at)}}</td><td>{{t.work_no || t.reference || '—'}}</td><td>{{t.type || '—'}}</td><td>{{$fmtNumber(t.qty ?? '—')}} {{t.uom || selectedItem.uom}}</td><td>{{String(t.operator || '—').toUpperCase()}}</td></tr><tr v-if="!itemHistory.length"><td colspan="5" class="empty-state">No item transactions recorded.</td></tr></tbody></table></div></section>
     </section>
