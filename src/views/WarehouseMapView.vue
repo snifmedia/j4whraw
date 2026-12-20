@@ -10,28 +10,67 @@ const building=ref('K1'), search=ref(''), showBlockForm=ref(false), editing=ref(
 const blockCode=ref(''), blockName=ref(''), blockNotes=ref(''), busy=ref(false)
 const selectedBlock=ref(null), allocationItem=ref(''), allocationQty=ref(null)
 const isController=computed(()=>auth.isStockController)
-// Item descriptions always come from the shared Item Master node.
-function resolveMasterItem(itemKey) {
- const direct=store.items?.[itemKey]
- if(direct)return {id:itemKey,...direct}
- return store.itemList.find(item=>String(item.material_no||'').trim().toUpperCase()===String(itemKey||'').trim().toUpperCase())||null
+// Normalize legacy keys and allocation layouts while keeping Item Master as the
+// only source of material descriptions and stock totals.
+const normalizeBuilding = value => {
+ const key=String(value||'K1').trim().toUpperCase().replace(/\\s+/g,'')
+ return key==='H2'||key==='H'?'H':key==='K1'?'K1':key
 }
-const blocks=computed(()=>Object.entries(store.warehouse_blocks||{}).map(([id,b])=>({id,...b})).filter(b=>(b.building||'K1')===building.value).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)||String(a.code||'').localeCompare(String(b.code||''),undefined,{numeric:true})))
+function resolveMasterItem(itemKey) {
+ const key=String(itemKey||'').trim()
+ if(!key)return null
+ const direct=store.items?.[key]
+ if(direct)return {id:key,...direct}
+ const normalized=key.toUpperCase()
+ return store.itemList.find(item=>[item.id,item.material_no,item.item_uid,item.uid].some(value=>String(value||'').trim().toUpperCase()===normalized))||null
+}
+function quantityValue(value) {
+ if(value&&typeof value==='object')return Number(value.qty??value.quantity??value.allocated_qty??value.stock??0)||0
+ return Number(value)||0
+}
+function allocationEntries() {
+ const result=[]
+ const blocks=store.warehouse_blocks||{}
+ for(const [outerKey,records] of Object.entries(store.block_stock||{})){
+  if(!records||typeof records!=='object')continue
+  const nested=records.items||records.allocations||records.stock||records
+  if(blocks[outerKey]){
+   for(const [itemKey,value] of Object.entries(nested)){
+    if(['items','allocations','stock','updated_at'].includes(itemKey))continue
+    const qty=quantityValue(value)
+    if(qty>0)result.push({blockId:outerKey,itemKey,qty})
+   }
+  }else{
+   // Also accept legacy item-first records: block_stock/<item>/<block> = qty.
+   for(const [blockId,value] of Object.entries(nested)){
+    if(blocks[blockId]){
+     const qty=quantityValue(value)
+     if(qty>0)result.push({blockId,itemKey:outerKey,qty})
+    }
+   }
+  }
+ }
+ return result
+}
+const blocks=computed(()=>Object.entries(store.warehouse_blocks||{}).map(([id,b])=>({id,...b})).filter(b=>normalizeBuilding(b.building)===building.value).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)||String(a.code||'').localeCompare(String(b.code||''),undefined,{numeric:true})))
 const items=computed(()=>store.itemList.filter(i=>{
  const category=String(i.category||'').toUpperCase()
  const isPackaging=['CARTON','INNER BOX'].includes(category)
  return building.value==='K1'?isPackaging:!isPackaging
 }).filter(i=>[i.material_no,i.nama_id,i.brand].join(' ').toLowerCase().includes(search.value.trim().toLowerCase())).sort((a,b)=>String(a.material_no||'').localeCompare(String(b.material_no||''),undefined,{numeric:true})))
 const allocations=computed(()=>store.block_stock||{})
+const normalizedAllocations=computed(()=>allocationEntries())
 const blockRows=computed(()=>blocks.value.map(block=>{
- const records=allocations.value[block.id]||{}
- const lines=Object.entries(records).map(([itemId,qty])=>({itemId,qty:Number(qty)||0,item:resolveMasterItem(itemId)})).filter(x=>x.qty>0)
+ const lines=normalizedAllocations.value.filter(entry=>entry.blockId===block.id).map(entry=>({itemId:entry.itemKey,qty:entry.qty,item:resolveMasterItem(entry.itemKey)})).filter(x=>x.item)
  return {...block,lines,total:lines.reduce((sum,x)=>sum+x.qty,0),itemCount:lines.length}
 }))
 const selectedRows=computed(()=>selectedBlock.value?blockRows.value.find(b=>b.id===selectedBlock.value.id):null)
 const allocatedByItem=computed(()=>{
  const result={}
- for(const group of Object.values(allocations.value)) for(const [id,qty] of Object.entries(group||{})) result[id]=(result[id]||0)+(Number(qty)||0)
+ for(const entry of normalizedAllocations.value){
+  const item=resolveMasterItem(entry.itemKey)
+  if(item)result[item.id]=(result[item.id]||0)+entry.qty
+ }
  return result
 })
 const availableItems=computed(()=>items.value.map(i=>({...i,allocated:allocatedByItem.value[i.id]||0,available:Math.max(0,Number(i.stok||0)-(allocatedByItem.value[i.id]||0))})).filter(i=>i.available>0))
@@ -55,7 +94,7 @@ async function saveBlock(){
 }
 async function deleteBlock(block){
  if(!isController.value||busy.value)return
- const hasStock=Object.values(allocations.value[block.id]||{}).some(q=>Number(q)>0)
+ const hasStock=normalizedAllocations.value.some(entry=>entry.blockId===block.id&&entry.qty>0)
  if(hasStock)return alert('This block still contains allocated stock. Move or remove its item quantities before deleting the block.')
  if(!confirm('Delete block '+block.code+'? This cannot be undone.'))return
  busy.value=true
@@ -64,11 +103,11 @@ async function deleteBlock(block){
 }
 async function saveAllocation(){
  if(!isController.value||!selectedBlock.value||busy.value)return
- const item=store.items[allocationItem.value],qty=Number(allocationQty.value)
+ const item=store.items[allocationItem.value]||resolveMasterItem(allocationItem.value),qty=Number(allocationQty.value)
  if(!item||!Number.isFinite(qty)||qty<=0)return alert('Select an item and enter a quantity greater than zero.')
  const category=String(item.category||'').toUpperCase(),packaging=['CARTON','INNER BOX'].includes(category)
  if((building.value==='K1')!==packaging)return alert(building.value==='K1'?'Building K1 is reserved for CARTON and INNER BOX items.':'Building H2 is reserved for other item categories.')
- const old=Number(allocations.value[selectedBlock.value.id]?.[item.id]||0)
+ const old=normalizedAllocations.value.filter(entry=>entry.blockId===selectedBlock.value.id&&resolveMasterItem(entry.itemKey)?.id===item.id).reduce((sum,entry)=>sum+entry.qty,0)
  const other=Number(allocatedByItem.value[item.id]||0)-old
  if(other+qty>Number(item.stok||0))return alert('Allocated quantity cannot exceed Item Master stock. Available to allocate: '+(Number(item.stok||0)-other).toLocaleString('id-ID')+'.')
  busy.value=true
