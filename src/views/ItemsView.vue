@@ -291,7 +291,7 @@ async function importItems(event){
  }catch(error){
   const message=String(error?.message||error)
   const permissionHint=message.includes('PERMISSION_DENIED')
-   ? '\n\nFirebase rejected the write. Check that you are signed in as manoramasnif@gmail.com and remove the collection-level items/.validate rule from Realtime Database Rules. Keep the per-item validation under items/$itemId.'
+   ? '\n\nFirebase Rules rejected this import. Verify that you are signed in as manoramasnif@gmail.com, that items/$itemId allows writes for this account, and that its area validation accepts both K1 and H2 (not only K1 and H). Do not remove validation rules blindly; check whether an items/.validate rule conflicts with the imported item structure.'
    : ''
   alert('Import failed: '+message+permissionHint)
  }finally{
