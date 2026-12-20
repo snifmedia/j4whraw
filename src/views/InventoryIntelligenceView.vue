@@ -24,7 +24,7 @@ const rows=computed(()=>store.itemList.map(item=>{
  if(demand>stock)risk='KEKURANGAN RENCANA';else if(stock===0)risk='STOK HABIS';else if(haris!==null&&haris<=7)risk='KRITIS';else if(haris!==null&&haris<=14)risk='PERLU PEMESANAN ULANG';else if(Number(item.min_stock||0)>0&&stock<=Number(item.min_stock))risk='DI BAWAH MINIMUM'
  return {...item,stock,qty30,qty90,avg,hari,last,demand,movement,risk,depletion:hari===null?0:now+Math.ceil(hari)*hari}
 }))
-const filtered=computed(()=>rows.value.filter(i=>(filter.value==='ALL'||i.movement===filter.value)&&[i.material_no,i.nama_id,i.brand,i.area].join(' ').toLowerCase().includes(search.value.toLowerCase())))
+const filtered=computed(()=>rows.value.filter(i=>(filter.value==='ALL'||i.movement===filter.value)&&[i.material_no,i.nama_id,i.brand,i.area].join(' ').toLowerCase().includes(search.value.toLowerCase())).sort((a,b)=>String(a.material_no||'').localeCompare(String(b.material_no||''),undefined,{numeric:true,sensitivity:'base'})))
 const current=computed(()=>rows.value.find(i=>i.id===selected.value))
 const total=v=>rows.value.filter(i=>i.movement===v).length
 </script>
