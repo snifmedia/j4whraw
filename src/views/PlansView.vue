@@ -144,7 +144,7 @@ async function saveRencana() {
     Object.assign(form, { erp_code: '', plan_reference: '', input_date: today, due_date: tomorrow, reminder_hari: 2, destination: 'ASSEMBLING-B1', note: '' })
     lines.value = [{ item_uid: '', work_no: '', qty: '' }]
   } catch (error) {
-    alert('Unable to save supply plan: ' + error.message)
+    alert('Gagal menyimpan perencanaan: ' + error.message)
   } finally { saving.value = false }
 }
 </script>
