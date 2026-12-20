@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { push, ref as dbRef, update } from 'firebase/database'
 import { db } from '../services/firebase'
 import { useAuthStore } from '../stores/auth'
@@ -10,6 +10,39 @@ const building=ref('K1'), search=ref(''), showBlockForm=ref(false), editing=ref(
 const blockCode=ref(''), blockName=ref(''), blockNotes=ref(''), busy=ref(false)
 const selectedBlock=ref(null), allocationItem=ref(''), allocationQty=ref(null)
 const isController=computed(()=>auth.isStockController)
+const legacyMigrationDone=ref(false)
+// One-way, idempotent migration: copy legacy block_stock quantities into
+// items/<itemId>/locations/<blockId>. Legacy data is deliberately retained
+// until the new structure has been verified in production.
+watch(()=>store.loading,async loading=>{
+ if(loading||legacyMigrationDone.value||!isController.value)return
+ legacyMigrationDone.value=true
+ const blocks=store.warehouse_blocks||{}, legacy=store.block_stock||{}, changes={}
+ const resolveId=key=>{
+  if(store.items?.[key])return key
+  const normalized=String(key||'').trim().toUpperCase()
+  return store.itemList.find(item=>[item.id,item.material_no,item.item_uid,item.uid].some(value=>String(value||'').trim().toUpperCase()===normalized))?.id||null
+ }
+ const add=(blockId,itemKey,value)=>{
+  if(!blocks[blockId])return
+  const itemId=resolveId(itemKey),qty=Number(value?.qty??value?.quantity??value?.allocated_qty??value?.stock??value)
+  if(!itemId||!Number.isFinite(qty)||qty<=0)return
+  const current=Number(store.items?.[itemId]?.locations?.[blockId]?.qty??store.items?.[itemId]?.locations?.[blockId]??0)
+  if(current!==qty)changes['items/'+itemId+'/locations/'+blockId]=qty
+ }
+ for(const [outerKey,records] of Object.entries(legacy)){
+  if(!records||typeof records!=='object')continue
+  const nested=records.items||records.allocations||records.stock||records
+  if(blocks[outerKey]){
+   for(const [itemKey,value] of Object.entries(nested))if(!['items','allocations','stock','updated_at'].includes(itemKey))add(outerKey,itemKey,value)
+  }else{
+   for(const [blockId,value] of Object.entries(nested))add(blockId,outerKey,value)
+  }
+ }
+ if(!Object.keys(changes).length)return
+ try{await update(dbRef(db),changes);console.info('Legacy warehouse allocations migrated into Item Master locations:',Object.keys(changes).length)}
+ catch(error){legacyMigrationDone.value=false;console.warn('Legacy warehouse allocation migration failed:',error.message);alert('Warehouse allocation migration failed: '+error.message+'. Check Firebase Rules for write access to items/<itemId>/locations.')}
+},{immediate:true})
 // Normalize legacy keys and allocation layouts while keeping Item Master as the
 // only source of material descriptions and stock totals.
 const normalizeBuilding = value => {
@@ -28,38 +61,17 @@ function quantityValue(value) {
  if(value&&typeof value==='object')return Number(value.qty??value.quantity??value.allocated_qty??value.stock??0)||0
  return Number(value)||0
 }
-function allocationEntries() {
- const result=[]
- const blocks=store.warehouse_blocks||{}
- for(const [outerKey,records] of Object.entries(store.block_stock||{})){
-  if(!records||typeof records!=='object')continue
-  const nested=records.items||records.allocations||records.stock||records
-  if(blocks[outerKey]){
-   for(const [itemKey,value] of Object.entries(nested)){
-    if(['items','allocations','stock','updated_at'].includes(itemKey))continue
-    const qty=quantityValue(value)
-    if(qty>0)result.push({blockId:outerKey,itemKey,qty})
-   }
-  }else{
-   // Also accept legacy item-first records: block_stock/<item>/<block> = qty.
-   for(const [blockId,value] of Object.entries(nested)){
-    if(blocks[blockId]){
-     const qty=quantityValue(value)
-     if(qty>0)result.push({blockId,itemKey:outerKey,qty})
-    }
-   }
-  }
- }
- return result
-}
+// Read all active allocations directly from Item Master records.
+const normalizedAllocations=computed(()=>store.itemList.flatMap(item=>
+ Object.entries(item.locations||{}).map(([blockId,value])=>({blockId,itemKey:item.id,qty:quantityValue(value)}))
+  .filter(entry=>entry.qty>0)
+))
 const blocks=computed(()=>Object.entries(store.warehouse_blocks||{}).map(([id,b])=>({id,...b})).filter(b=>normalizeBuilding(b.building)===building.value).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)||String(a.code||'').localeCompare(String(b.code||''),undefined,{numeric:true})))
 const items=computed(()=>store.itemList.filter(i=>{
  const category=String(i.category||'').toUpperCase()
  const isPackaging=['CARTON','INNER BOX'].includes(category)
  return building.value==='K1'?isPackaging:!isPackaging
 }).filter(i=>[i.material_no,i.nama_id,i.brand].join(' ').toLowerCase().includes(search.value.trim().toLowerCase())).sort((a,b)=>String(a.material_no||'').localeCompare(String(b.material_no||''),undefined,{numeric:true})))
-const allocations=computed(()=>store.block_stock||{})
-const normalizedAllocations=computed(()=>allocationEntries())
 const blockRows=computed(()=>blocks.value.map(block=>{
  const lines=normalizedAllocations.value.filter(entry=>entry.blockId===block.id).map(entry=>({itemId:entry.itemKey,qty:entry.qty,item:resolveMasterItem(entry.itemKey)})).filter(x=>x.item)
  return {...block,lines,total:lines.reduce((sum,x)=>sum+x.qty,0),itemCount:lines.length}
@@ -98,7 +110,7 @@ async function deleteBlock(block){
  if(hasStock)return alert('This block still contains allocated stock. Move or remove its item quantities before deleting the block.')
  if(!confirm('Delete block '+block.code+'? This cannot be undone.'))return
  busy.value=true
- try{await update(dbRef(db),{['warehouse_blocks/'+block.id]:null,['block_stock/'+block.id]:null});if(selectedBlock.value?.id===block.id)selectedBlock.value=null}
+ try{await update(dbRef(db),{['warehouse_blocks/'+block.id]:null});if(selectedBlock.value?.id===block.id)selectedBlock.value=null}
  catch(e){alert('Unable to delete block: '+e.message)}finally{busy.value=false}
 }
 async function saveAllocation(){
@@ -111,14 +123,14 @@ async function saveAllocation(){
  const other=Number(allocatedByItem.value[item.id]||0)-old
  if(other+qty>Number(item.stok||0))return alert('Allocated quantity cannot exceed Item Master stock. Available to allocate: '+(Number(item.stok||0)-other).toLocaleString('id-ID')+'.')
  busy.value=true
- try{await update(dbRef(db,'block_stock/'+selectedBlock.value.id),{[item.id]:qty});allocationItem.value='';allocationQty.value=null}
+ try{await update(dbRef(db,'items/'+item.id+'/locations'),{[selectedBlock.value.id]:qty});allocationItem.value='';allocationQty.value=null}
  catch(e){alert('Unable to update block stock: '+e.message)}finally{busy.value=false}
 }
 async function removeAllocation(itemId){
  if(!isController.value||!selectedBlock.value||busy.value)return
  if(!confirm('Remove this item quantity from the block? Item Master total stock will remain unchanged and become unallocated.'))return
  busy.value=true
- try{await update(dbRef(db,'block_stock/'+selectedBlock.value.id),{[itemId]:null})}
+ try{await update(dbRef(db,'items/'+itemId+'/locations'),{[selectedBlock.value.id]:null})}
  catch(e){alert('Unable to remove block allocation: '+e.message)}finally{busy.value=false}
 }
 async function moveBlock(block,direction){
