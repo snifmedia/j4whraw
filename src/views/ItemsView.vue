@@ -306,7 +306,20 @@ async function importItems(event){
   // the per-item write and validation rules for each items/<uid> record.
   const paths={}
   for(const [uid,data] of Object.entries(updates))paths['items/'+uid]=data
-  await update(dbRef(db),paths)
+  const reservedIndexes = []
+  try {
+   for (const [uid, data] of Object.entries(updates)) {
+    const key = await reserveMaterialNo(data.material_no, uid)
+    reservedIndexes.push({ key, uid })
+    paths['material_no_index/' + key] = uid
+   }
+   await update(dbRef(db),paths)
+  } catch (writeError) {
+   for (const entry of reservedIndexes) {
+    await runTransaction(dbRef(db,'material_no_index/'+entry.key), value => value === entry.uid ? null : value, { applyLocally:false }).catch(() => {})
+   }
+   throw writeError
+  }
   alert(count+' item records imported successfully.\nExisting records were matched by MATERIAL_NO; H2 was saved as H2.')
  }catch(error){
   const message=String(error?.message||error)
