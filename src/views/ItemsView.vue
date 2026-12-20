@@ -116,7 +116,9 @@ async function save() {
     showForm.value = false
     resetForm()
   } catch (error) {
-    if (reservedKey && !form.value.id) await set(dbRef(db, 'material_no_index/' + reservedKey), null).catch(() => {})
+    if (reservedKey && reservationCreated) {
+      await runTransaction(dbRef(db, 'material_no_index/' + reservedKey), current => current === itemUid ? null : current, { applyLocally: false }).catch(() => {})
+    }
     alert('Unable to save item: ' + error.message)
   }
   finally { saving.value = false }
