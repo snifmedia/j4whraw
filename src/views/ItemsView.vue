@@ -11,6 +11,7 @@ const auth = useAuthStore()
 const store = useWarehouseStore()
 const query = ref('')
 const area = ref('ALL')
+const normalizeArea = value => String(value || 'K1').trim().toUpperCase().replace(/\\s+/g,'') === 'K1' ? 'K1' : ['H','H2'].includes(String(value || '').trim().toUpperCase().replace(/\\s+/g,'')) ? 'H2' : String(value || '').trim().toUpperCase()
 const showForm = ref(false)
 const saving = ref(false)
 const selected = ref(null)
@@ -22,7 +23,7 @@ const categoryOptions = computed(() => [...new Set(['CARTON','INNER BOX','LABEL'
 const uomOptions = computed(() => [...new Set(['PCS','ROLL','SHEET','BOX','SET','KG','METER', ...Object.keys(masterOptions.value.uoms || {}).filter(k => masterOptions.value.uoms[k] === true)])].sort())
 const form = ref({ brand: 'NIKE', material_no: '', nama_id: '', nama_cn: '', aliases: '', category: 'CARTON', area: 'K1', uom: 'PCS', stok: 0, min_stock: 0, kondisi: 'NORMAL', foto_url: '' })
 const filtered = computed(() => store.itemList.filter(i => {
-  if (area.value !== 'ALL' && i.area !== area.value) return false
+  if (area.value !== 'ALL' && normalizeArea(i.area) !== area.value) return false
   return [i.brand || 'NIKE', i.material_no, i.nama_id, i.nama_cn, i.category, itemLocationText(i), ...(Array.isArray(i.aliases) ? i.aliases : [])].join(' ').toLowerCase().includes(query.value.toLowerCase())
 }).sort((a,b) => String(a.material_no || '').localeCompare(String(b.material_no || ''), undefined, { numeric: true })))
 function resolveMasterItem(itemKey) {
@@ -32,7 +33,7 @@ function resolveMasterItem(itemKey) {
 }
 function normalizeBuilding(value) {
   const key=String(value||'K1').trim().toUpperCase().replace(/\\s+/g,'')
-  return key==='H2'||key==='H'?'H':key==='K1'?'K1':key
+  return key==='H2'||key==='H'?'H2':key==='K1'?'K1':key
 }
 function allocationEntries() {
   const result=[], blocks=store.warehouse_blocks||{}
@@ -138,7 +139,7 @@ async function deleteItem(item) {
   finally { saving.value = false }
 }
 function editItem(item) {
-  form.value = { ...item, brand: item.brand || 'NIKE', aliases: (item.aliases || []).join('; '), id: item.id }
+  form.value = { ...item, area: normalizeArea(item.area), brand: item.brand || 'NIKE', aliases: (item.aliases || []).join('; '), id: item.id }
   selected.value = null
   showForm.value = true
 }
@@ -240,7 +241,7 @@ async function importItems(event){
     const areaInput=String(get('AREA','WAREHOUSE AREA','BUILDING','WAREHOUSE')||prior.area||'K1').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')
     const areaMap={
      'K1':'K1','K1 BUILDING':'K1','BUILDING K1':'K1','WAREHOUSE K1':'K1',
-     'H':'H','H2':'H','H BUILDING':'H','BUILDING H':'H','BUILDING H2':'H','WAREHOUSE H2':'H'
+     'H':'H2','H2':'H2','H BUILDING':'H2','BUILDING H':'H2','BUILDING H2':'H2','WAREHOUSE H2':'H2'
     }
     const normalizedArea=areaMap[areaInput]
     if(!normalizedArea)throw new Error('AREA "'+areaInput+'" is invalid. Use K1 or H2.')
@@ -285,7 +286,7 @@ async function importItems(event){
   const paths={}
   for(const [uid,data] of Object.entries(updates))paths['items/'+uid]=data
   await update(dbRef(db),paths)
-  alert(count+' item records imported successfully.\nExisting records were matched by MATERIAL_NO; H2 was saved as H.')
+  alert(count+' item records imported successfully.\nExisting records were matched by MATERIAL_NO; H2 was saved as H2.')
  }catch(error){
   const message=String(error?.message||error)
   const permissionHint=message.includes('PERMISSION_DENIED')
@@ -303,7 +304,7 @@ async function importItems(event){
 <template>
   <section class="panel">
     <div class="panel-head"><div><p class="eyebrow">INVENTORY FOUNDATION</p><h3>Item Master</h3></div><div v-if="auth.isTeamLeader" class="flex items-center gap-2 flex-wrap"><button class="btn btn-light" @click="downloadTemplate">Excel Template</button><button class="btn btn-light" @click="importInput?.click()">{{importing ? "Importing…" : "Import Excel"}}</button><input ref="importInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" @change="importItems"><button class="btn btn-light" @click="exportItems">Export Excel</button><button class="btn btn-primary" @click="resetForm(); showForm=!showForm">＋ Add Item</button></div></div>
-    <div class="toolbar wrap"><input v-model="query" class="field search-field" placeholder="Search material number, name, category, block…"><select v-model="area" class="field"><option value="ALL">All Areas</option><option value="K1">Building K1</option><option value="H">Building H2</option></select></div>
+    <div class="toolbar wrap"><input v-model="query" class="field search-field" placeholder="Search material number, name, category, block…"><select v-model="area" class="field"><option value="ALL">All Areas</option><option value="K1">Building K1</option><option value="H2">Building H2</option></select></div>
     <form v-if="showForm && auth.isTeamLeader" class="form-grid mt-4" @submit.prevent="save">
       <label>Brand<select v-model="form.brand" class="field"><option value="NIKE">NIKE</option><option value="JORDAN">JORDAN</option></select></label>
       <label>Material No<input v-model="form.material_no" class="field" required></label>
@@ -312,7 +313,7 @@ async function importItems(event){
       <label>Category<input v-model="form.category" class="field" list="itemCategories"><datalist id="itemCategories"><option v-for="v in categoryOptions" :key="v" :value="v"></option></datalist></label>
       <label>Other Names (separate with ;)<input v-model="form.aliases" class="field"></label>
       
-      <label>Warehouse Area<select v-model="form.area" class="field"><option value="K1">Building K1</option><option value="H">Building H2</option></select></label>
+      <label>Warehouse Area<select v-model="form.area" class="field"><option value="K1">Building K1</option><option value="H2">Building H2</option></select></label>
       <label>Unit of Measure<input v-model="form.uom" class="field" list="itemUoms" required><datalist id="itemUoms"><option v-for="v in uomOptions" :key="v" :value="v"></option></datalist></label>
       <label>Current Stock<input  :value="$fmtNumber(form.stok)" @input="form.stok=$parseNumber($event.target.value)" @blur="$event.target.value=$fmtNumber(form.stok)" type="text" inputmode="decimal" class="field"></label>
       <label>Minimum Stock Alert<input  :value="$fmtNumber(form.min_stock)" @input="form.min_stock=$parseNumber($event.target.value)" @blur="$event.target.value=$fmtNumber(form.min_stock)" type="text" inputmode="decimal" class="field"></label>
@@ -320,7 +321,7 @@ async function importItems(event){
       <div class="span-all"><button class="btn btn-primary" :disabled="saving">{{saving ? 'Saving…' : (form.id ? 'Update Item' : 'Save Item')}}</button><button type="button" class="btn btn-light ml-2" @click="showForm=false; resetForm()">Cancel</button></div>
     </form>
     <div class="table-scroll mt-4"><table><thead><tr><th>Photo</th><th>Brand</th><th>Material No</th><th>Item Name</th><th>Category</th><th>Area</th><th>Item Location / Block</th><th>Stock</th><th>Min. Stock</th><th>UoM</th><th>Action</th></tr></thead>
-      <tbody><tr v-for="i in filtered" :key="i.id" class="cursor-pointer" @click="openItem(i)"><td><img v-if="i.foto_url" :src="i.foto_url" class="item-photo" alt="Material"><span v-else>—</span></td><td><span class="brand-label" :class="(i.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{i.brand || 'NIKE'}}</span></td><td>{{i.material_no}}</td><td class="item-name-cell">{{i.nama_id || '—'}}</td><td>{{i.category || '—'}}</td><td>{{i.area === 'H' ? 'Building H2' : 'Building K1'}}</td><td class="item-location-cell">{{itemLocationText(i)}}</td><td>{{$fmtNumber(i.stok ?? 0)}}</td><td>{{$fmtNumber(i.min_stock || 0)}}</td><td>{{i.uom}}</td><td><button v-if="auth.isTeamLeader" class="btn btn-light" @click.stop="editItem(i)">Edit</button><button v-if="auth.isTeamLeader" class="btn btn-light ml-1" @click.stop="deleteItem(i)">Delete</button><button class="btn btn-light ml-1" @click.stop="openItem(i)">Details</button></td></tr><tr v-if="!filtered.length"><td colspan="11" class="empty-state">No materials found.</td></tr></tbody>
+      <tbody><tr v-for="i in filtered" :key="i.id" class="cursor-pointer" @click="openItem(i)"><td><img v-if="i.foto_url" :src="i.foto_url" class="item-photo" alt="Material"><span v-else>—</span></td><td><span class="brand-label" :class="(i.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{i.brand || 'NIKE'}}</span></td><td>{{i.material_no}}</td><td class="item-name-cell">{{i.nama_id || '—'}}</td><td>{{i.category || '—'}}</td><td>{{normalizeArea(i.area) === 'H2' ? 'Building H2' : 'Building K1'}}</td><td class="item-location-cell">{{itemLocationText(i)}}</td><td>{{$fmtNumber(i.stok ?? 0)}}</td><td>{{$fmtNumber(i.min_stock || 0)}}</td><td>{{i.uom}}</td><td><button v-if="auth.isTeamLeader" class="btn btn-light" @click.stop="editItem(i)">Edit</button><button v-if="auth.isTeamLeader" class="btn btn-light ml-1" @click.stop="deleteItem(i)">Delete</button><button class="btn btn-light ml-1" @click.stop="openItem(i)">Details</button></td></tr><tr v-if="!filtered.length"><td colspan="11" class="empty-state">No materials found.</td></tr></tbody>
     </table></div>
   </section>
   <div v-if="selectedItem" class="modal-backdrop item-modal-backdrop" @click.self="selected=null">
@@ -328,14 +329,14 @@ async function importItems(event){
       <div class="item-detail-topbar"><div><p class="eyebrow">ITEM MASTER / INVENTORY PROFILE</p><h3>Item Master Detail</h3><span class="item-detail-code">{{selectedItem.material_no}}</span></div><div class="item-detail-actions"><button v-if="auth.isTeamLeader" class="btn btn-danger" type="button" @click="deleteItem(selectedItem)">Delete Item</button><button v-if="auth.isTeamLeader" class="btn btn-primary" type="button" @click="editItem(selected)">Edit Item</button><button class="btn btn-light" type="button" @click="selected=null">Close</button></div></div>
       <div class="item-profile-hero">
         <div class="item-profile-visual"><img v-if="selectedItem.foto_url" :src="selectedItem.foto_url" :alt="selectedItem.nama_id || 'Item photo'"><div v-else class="item-profile-no-photo"><span>NO PHOTO</span></div></div>
-        <div class="item-profile-summary"><span class="item-profile-kicker">{{selectedItem.category || 'MATERIAL ITEM'}}</span><span class="brand-label item-brand-label" :class="(selectedItem.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{selectedItem.brand || 'NIKE'}}</span><h4>{{selectedItem.nama_id || 'Unnamed Item'}}</h4><p v-if="selectedItem.nama_cn" class="item-profile-cn">{{selectedItem.nama_cn}}</p><div class="item-profile-tags"><span>{{selectedItem.area === 'H' ? 'BUILDING H2' : 'BUILDING K1'}}</span><span>{{selectedItem.uom || 'UNIT'}}</span></div><div class="item-stock-highlight"><div><small>CURRENT STOCK</small><strong>{{$fmtNumber(selectedItem.stok ?? 0)}} <em>{{selectedItem.uom || ''}}</em></strong></div><div><small>MINIMUM STOCK</small><strong>{{$fmtNumber(selectedItem.min_stock ?? 0)}} <em>{{selectedItem.uom || ''}}</em></strong></div><span class="item-stock-state" :class="Number(selectedItem.stok||0)<=Number(selectedItem.min_stock||0)?'is-low':'is-safe'">{{Number(selectedItem.stok||0)<=Number(selectedItem.min_stock||0)?'LOW STOCK':'STOCK HEALTHY'}}</span></div></div>
+        <div class="item-profile-summary"><span class="item-profile-kicker">{{selectedItem.category || 'MATERIAL ITEM'}}</span><span class="brand-label item-brand-label" :class="(selectedItem.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{selectedItem.brand || 'NIKE'}}</span><h4>{{selectedItem.nama_id || 'Unnamed Item'}}</h4><p v-if="selectedItem.nama_cn" class="item-profile-cn">{{selectedItem.nama_cn}}</p><div class="item-profile-tags"><span>{{normalizeArea(selectedItem.area) === 'H2' ? 'BUILDING H2' : 'BUILDING K1'}}</span><span>{{selectedItem.uom || 'UNIT'}}</span></div><div class="item-stock-highlight"><div><small>CURRENT STOCK</small><strong>{{$fmtNumber(selectedItem.stok ?? 0)}} <em>{{selectedItem.uom || ''}}</em></strong></div><div><small>MINIMUM STOCK</small><strong>{{$fmtNumber(selectedItem.min_stock ?? 0)}} <em>{{selectedItem.uom || ''}}</em></strong></div><span class="item-stock-state" :class="Number(selectedItem.stok||0)<=Number(selectedItem.min_stock||0)?'is-low':'is-safe'">{{Number(selectedItem.stok||0)<=Number(selectedItem.min_stock||0)?'LOW STOCK':'STOCK HEALTHY'}}</span></div></div>
       </div>
       <div class="item-detail-section-heading"><div><p class="eyebrow">ITEM SPECIFICATION</p><h4>Basic Information</h4></div></div>
       <div class="item-spec-grid">
         <article class="item-spec-card"><span>Chinese Name</span><strong>{{selectedItem.nama_cn || '—'}}</strong></article>
         <article class="item-spec-card"><span>Category</span><strong>{{selectedItem.category || '—'}}</strong></article>
         <article class="item-spec-card"><span>Other Names</span><strong>{{(selectedItem.aliases || []).join(', ') || '—'}}</strong></article>
-        <article class="item-spec-card"><span>Warehouse Area</span><strong>{{selectedItem.area === 'H' ? 'Building H2' : 'Building K1'}}</strong></article>
+        <article class="item-spec-card"><span>Warehouse Area</span><strong>{{normalizeArea(selectedItem.area) === 'H2' ? 'Building H2' : 'Building K1'}}</strong></article>
         <article class="item-spec-card"><span>Storage Location</span><strong>{{itemLocationText(selectedItem)}}</strong></article>
       </div>
       <section class="item-history-section"><div class="item-detail-section-heading"><div><p class="eyebrow">AUDIT TRAIL</p><h4>Recent Transactions</h4></div><span class="count-pill">{{$fmtNumber(itemHistory.length)}} records</span></div><div class="table-scroll"><table><thead><tr><th>Date &amp; Time</th><th>Work Note No.</th><th>Movement</th><th>Quantity</th><th>Operator</th></tr></thead><tbody><tr v-for="t in itemHistory" :key="t.id"><td>{{transactionDate(t.timestamp ?? t.at)}}</td><td>{{t.work_no || t.reference || '—'}}</td><td>{{t.type || '—'}}</td><td>{{$fmtNumber(t.qty ?? '—')}} {{t.uom || selectedItem.uom}}</td><td>{{String(t.operator || '—').toUpperCase()}}</td></tr><tr v-if="!itemHistory.length"><td colspan="5" class="empty-state">No item transactions recorded.</td></tr></tbody></table></div></section>
