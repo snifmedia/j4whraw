@@ -185,8 +185,8 @@ async function submit(group) {
 <template>
   <section class="panel">
     <div class="panel-head"><div><p class="eyebrow">KESIAPAN PENGAMBILAN &amp; PENGIRIMAN</p><h3>Input Pengiriman Aktual · K1 ke H2</h3></div><span class="subtle">{{fmt(plans.length)}} kelompok Work Note + Material terbuka</span></div>
-    <p class="subtle">Same Work Note No. and same item are consolidated across ERP Codes. Original Supply Plan records remain unchanged as source history; dispatch quantities are allocated back to those records.</p>
-    <div v-if="!auth.canPick" class="empty-state">Your access level is read-only. Picking is available to authorized warehouse operators.</div>
+    <p class="subtle">Work Note No. dan material yang sama digabungkan meskipun berasal dari Kode ERP berbeda. Catatan Perencanaan Material asli tetap tersimpan sebagai riwayat; jumlah pengiriman dialokasikan kembali ke catatan sumber.</p>
+    <div v-if="!auth.canPick" class="empty-state">Akses Anda hanya untuk melihat data. Proses Picking hanya tersedia bagi petugas gudang yang berwenang.</div>
     <div v-else-if="!plans.length" class="empty-state">Tidak ada material Work Note yang menunggu pengiriman.</div>
     <article v-for="g in plans" :key="g.id" class="panel mt-4">
       <div class="panel-head"><div><p class="eyebrow">{{g.destinations.join(' · ') || 'TUJUAN NOT SET'}} · DUE {{g.due_date || '—'}}</p><h3>WORK NOTE: {{g.work_no}}</h3><p class="subtle">ERP SOURCE: {{g.erp_codes.join(', ') || 'NO ERP'}}</p></div><span class="status-pill">{{g.remaining < g.qty_plan ? 'PARTIAL' : 'OPEN'}}</span></div>
