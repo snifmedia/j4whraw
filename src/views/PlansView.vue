@@ -39,10 +39,11 @@ const filtered = computed(() => store.planList.filter(p => {
 const grouped = computed(() => {
   const map = new Map()
   for (const p of filtered.value) {
-    const key = [p.work_no || '-', p.erp_code || '-'].join('::')
-    if (!map.has(key)) map.set(key, { key, work_no: p.work_no, erp_code: p.erp_code, rows: [], plan: 0, actual: 0, remaining: 0 })
+    const key = [String(p.work_no || '').trim().toUpperCase(), p.item_uid || '-'].join('::')
+    if (!map.has(key)) map.set(key, { key, work_no:p.work_no, item_uid:p.item_uid, rows:[], erp_codes:new Set(), plan:0, actual:0, remaining:0 })
     const g = map.get(key)
     g.rows.push(p)
+    if (p.erp_code) g.erp_codes.add(String(p.erp_code).trim().toUpperCase())
     g.plan += Number(p.qty_plan || 0)
     g.actual += actualOf(p)
     g.remaining += Math.max(0, remainingOf(p))
@@ -176,7 +177,7 @@ async function savePlan() {
     <div class="table-scroll mt-4"><table><thead><tr><th>Work Note No.</th><th>ERP Code</th><th>Paikong</th><th>Brand</th><th>Material No.</th><th>Item Name</th><th>Destination</th><th>Due Date</th><th>Plan</th><th>Actual</th><th>Remaining</th><th>Status</th><th v-if="auth.isTeamLeader">Action</th></tr></thead>
       <tbody><tr v-for="p in filtered" :key="p.id"><td><strong class="plan-work-no">{{p.work_no || '—'}}</strong></td><td>{{p.erp_code || '—'}}</td><td>{{p.plan_reference || '—'}}</td><td><span class="brand-label" :class="(store.items[p.item_uid]?.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{store.items[p.item_uid]?.brand || 'NIKE'}}</span></td><td>{{store.items[p.item_uid]?.material_no || p.item_uid}}</td><td class="item-name-cell">{{store.items[p.item_uid]?.nama_id || '—'}}</td><td>{{String(p.destination || '').toUpperCase()==='FG' ? 'FINISH GOODS' : p.destination}}</td><td>{{p.due_date || '—'}}</td><td>{{$fmtNumber(p.qty_plan ?? 0)}}</td><td>{{$fmtNumber(actualOf(p))}}</td><td>{{$fmtNumber(remainingOf(p))}}</td><td>{{p.status === 'SELESAI' ? 'COMPLETED' : p.status || 'OPEN'}}</td><td v-if="auth.isTeamLeader"><button type="button" class="btn btn-light" @click="deletePlan(p)">Delete</button></td></tr><tr v-if="!filtered.length"><td  :colspan="auth.isTeamLeader ? 13 : 12" class="empty-state">No supply plans found.</td></tr></tbody>
     </table></div>
-    <p class="migration-note">{{$fmtNumber(grouped.length)}} Work Note groups · Plan creation supports multiple material lines.</p>
+    <p class="migration-note">{{$fmtNumber(grouped.length)}} Work Note + Item consolidated groups across ERP Codes · Original source input records are retained.</p>
   </section>
 
 </template>
