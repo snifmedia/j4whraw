@@ -146,63 +146,129 @@ function downloadTemplate(){
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'ITEM_TEMPLATE');XLSX.writeFile(wb,'WMS_ITEM_MASTER_TEMPLATE.xlsx')
 }
 async function importItems(event){
- const file=event.target.files?.[0];if(!file)return
+ const file=event.target.files?.[0]
+ if(!file)return
  if(!auth.isTeamLeader||importing.value)return
  importing.value=true
  try{
-  const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:false}),sheet=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(sheet,{defval:'',raw:true})
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:false})
+  const sheet=wb.Sheets[wb.SheetNames[0]]
+  const rows=XLSX.utils.sheet_to_json(sheet,{defval:'',raw:true})
   if(!rows.length)throw new Error('The selected worksheet is empty.')
-  const normalizeHeader=value=>String(value??'').trim().toUpperCase().replace(/[\s_.\-\/()]+/g,'').replace(/[^A-Z0-9]/g,'')
+
+  const normalizeHeader=value=>String(value??'').trim().toUpperCase().replace(/[\\s_.\\-/()]+/g,'').replace(/[^A-Z0-9]/g,'')
+  const isBlank=value=>value===null||value===undefined||String(value).trim()===''
   const parseImportNumber=value=>{
-   if(value===null||value===undefined||value==='')return null
+   if(isBlank(value))return null
    if(typeof value==='number')return Number.isFinite(value)?value:null
-   let raw=String(value).trim().replace(/\s/g,'')
-   if(!raw)return null
-   if(raw.includes(',')&&raw.includes('.'))raw=raw.lastIndexOf(',')>raw.lastIndexOf('.')?raw.replace(/\./g,'').replace(',','.'):raw.replace(/,/g,'')
-   else if(raw.includes(','))raw=raw.replace(',','.')
-   else if(/^[-+]?\d{1,3}(\.\d{3})+$/.test(raw))raw=raw.replace(/\./g,'')
+   let raw=String(value).trim().replace(/\\s/g,'')
+   if(raw.includes(',')&&raw.includes('.')){
+    raw=raw.lastIndexOf(',')>raw.lastIndexOf('.')?raw.replace(/\\./g,'').replace(',','.'):raw.replace(/,/g,'')
+   }else if(raw.includes(',')){
+    raw=raw.replace(',','.')
+   }else if(/^[-+]?\\d{1,3}(\\.\\d{3})+$/.test(raw)){
+    raw=raw.replace(/\\./g,'')
+   }
    const number=Number(raw)
    return Number.isFinite(number)?number:null
   }
+  const existingItems=store.items||{}
+  const existingByMaterial=new Map(store.itemList.map(item=>[String(item.material_no||'').trim().toUpperCase(),item]))
   const updates={}
-  const existingByMaterial=new Map(store.itemList.map(i=>[String(i.material_no||'').toUpperCase(),i]))
   const seen=new Set()
-  for(const row of rows){
-   const get=(...names)=>{const wanted=new Set(names.map(normalizeHeader));const k=Object.keys(row).find(x=>wanted.has(normalizeHeader(x)));return k?row[k]:''}
-   const material=String(get('MATERIAL_NO','MATERIAL NO','MATERIAL NUMBER','NO MATERIAL')).trim().toUpperCase()
-   if(!material)throw new Error('A row is missing MATERIAL_NO. Correct the file before importing.')
-   if(seen.has(material))throw new Error('Duplicate Material No in file: '+material)
-   seen.add(material)
-   const suppliedUid=String(get('ITEM_UID','UID')).trim()
-   const matched=existingByMaterial.get(material)
-   const uid=suppliedUid||matched?.id||('item_'+Date.now()+'_'+Math.random().toString(36).slice(2,8))
-   const existing=store.items[uid]
-   if(suppliedUid&&existing&&String(existing.material_no||'').toUpperCase()!==material)throw new Error('ITEM_UID '+suppliedUid+' belongs to a different Material No.')
-   if(matched&&suppliedUid&&matched.id!==suppliedUid)throw new Error('ITEM_UID does not match the existing record for '+material+'.')
-   const prior=existing||matched||{}
-   const aliasesRaw=String(get('NAMA_LAIN','ALIASES','OTHER_NAMES')||'').trim()
-   const aliases=aliasesRaw?aliasesRaw.split(/[;,]/).map(x=>x.trim().toUpperCase()).filter(Boolean):(prior.aliases||[])
-   const stockRaw=get('STOCK','STOK','CURRENT STOCK','CURRENT_STOCK','JUMLAH STOK','JUMLAH_STOK','JUMLAH STOCK','QTY STOCK','STOCK QTY','ON HAND')
-   const minimumRaw=get('MIN_STOCK','MINIMUM_STOCK','MIN STOCK','MINIMUM STOCK','STOK MINIMUM')
-   const parsedStock=parseImportNumber(stockRaw),parsedMinimum=parseImportNumber(minimumRaw)
-   const stock=stockRaw===''?Number(prior.stok||0):parsedStock
-   const minimum=minimumRaw===''?Number(prior.min_stock||0):parsedMinimum
-   const itemName=String(get('ITEM_NAME','NAMA_ID','NAMA')||prior.nama_id||'').trim().toUpperCase()
-   if(!itemName)throw new Error('Missing ITEM_NAME for '+material)
-   if(!Number.isFinite(stock)||stock<0||!Number.isFinite(minimum)||minimum<0)throw new Error('Invalid stock value for '+material)
-   const areaInput=String(get('AREA','WAREHOUSE AREA','BUILDING','WAREHOUSE')||prior.area||'K1').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')
-   const areaRaw=({
-    'K1':'K1','H':'H','H2':'H',
-    'K1 BUILDING':'K1','BUILDING K1':'K1','WAREHOUSE K1':'K1',
-    'H BUILDING':'H','BUILDING H':'H','BUILDING H2':'H','WAREHOUSE H2':'H'
-   })[areaInput]
-   if(!areaRaw)throw new Error('Invalid AREA "'+areaInput+'" for '+material+'. Use K1 / Building K1 or H / H2 / Building H2.')
-   updates['items/'+uid]={...prior,brand:(String(get('BRAND')||prior.brand||'NIKE').trim().toUpperCase()==='JORDAN'?'JORDAN':'NIKE'),material_no:material,aliases,category:String(get('CATEGORY')||prior.category||'CARTON').trim().toUpperCase(),nama_id:itemName,nama_cn:String(get('NAMA_CN')||prior.nama_cn||'').trim().toUpperCase(),area:areaRaw,uom:String(get('UOM')||prior.uom||'PCS').trim().toUpperCase(),stok:stock,min_stock:minimum,foto_url:String(get('FOTO_URL')||prior.foto_url||'').trim(),updated_at:Date.now(),created_at:prior.created_at||Date.now()}
-  }
-  if(!Object.keys(updates).length)throw new Error('No valid rows found. Check the MATERIAL_NO column.')
-  if(!confirm('Import '+Object.keys(updates).length+' item records? Existing matching Material No records will be updated. No records will be deleted.'))return
-  await update(dbRef(db),updates);alert(Object.keys(updates).length+' item records imported.')
- }catch(e){alert('Import failed: '+e.message)}finally{importing.value=false;event.target.value=''}
+  const errors=[]
+
+  rows.forEach((row,index)=>{
+   try{
+    const get=(...names)=>{
+     const wanted=new Set(names.map(normalizeHeader))
+     const key=Object.keys(row).find(header=>wanted.has(normalizeHeader(header)))
+     return key===undefined?'':row[key]
+    }
+    const material=String(get('MATERIAL_NO','MATERIAL NO','MATERIAL NUMBER','NO MATERIAL')).trim().toUpperCase()
+    if(!material)throw new Error('MATERIAL_NO is empty')
+    if(seen.has(material))throw new Error('Duplicate MATERIAL_NO in this file')
+    seen.add(material)
+
+    const matched=existingByMaterial.get(material)
+    const suppliedUid=String(get('ITEM_UID','UID')).trim()
+    let uid=matched?.id||suppliedUid
+    if(!uid)uid=push(dbRef(db,'items')).key
+    const uidRecord=existingItems[uid]
+    if(uidRecord&&String(uidRecord.material_no||'').trim().toUpperCase()!==material){
+     if(matched)uid=matched.id
+     else uid=push(dbRef(db,'items')).key
+    }
+    const prior=existingItems[uid]||matched||{}
+    const itemName=String(get('ITEM_NAME','NAMA_ID','NAMA')||prior.nama_id||'').trim().toUpperCase()
+    if(!itemName)throw new Error('ITEM_NAME is empty')
+
+    const stockRaw=get('STOCK','STOK','CURRENT STOCK','JUMLAH STOK','JUMLAH STOCK','QTY STOCK','STOCK QTY','ON HAND')
+    const minRaw=get('MIN_STOCK','MINIMUM_STOCK','MIN STOCK','MINIMUM STOCK','STOK MINIMUM')
+    const stock=isBlank(stockRaw)?Number(prior.stok??0):parseImportNumber(stockRaw)
+    const minimum=isBlank(minRaw)?Number(prior.min_stock??0):parseImportNumber(minRaw)
+    if(!Number.isFinite(stock)||stock<0)throw new Error('STOCK must be a non-negative number')
+    if(!Number.isFinite(minimum)||minimum<0)throw new Error('MIN_STOCK must be a non-negative number')
+
+    const areaInput=String(get('AREA','WAREHOUSE AREA','BUILDING','WAREHOUSE')||prior.area||'K1').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' ')
+    const areaMap={
+     'K1':'K1','K1 BUILDING':'K1','BUILDING K1':'K1','WAREHOUSE K1':'K1',
+     'H':'H','H2':'H','H BUILDING':'H','BUILDING H':'H','BUILDING H2':'H','WAREHOUSE H2':'H'
+    }
+    const normalizedArea=areaMap[areaInput]
+    if(!normalizedArea)throw new Error('AREA "'+areaInput+'" is invalid. Use K1 or H2.')
+
+    const uom=String(get('UOM','UNIT','UNIT OF MEASURE')||prior.uom||'PCS').trim().toUpperCase()
+    if(!uom)throw new Error('UOM is empty')
+    const aliasesRaw=get('NAMA_LAIN','ALIASES','OTHER_NAMES')
+    const aliases=isBlank(aliasesRaw)?(prior.aliases||[]):String(aliasesRaw).split(/[;,]/).map(value=>value.trim().toUpperCase()).filter(Boolean)
+    const brand=String(get('BRAND')||prior.brand||'NIKE').trim().toUpperCase()==='JORDAN'?'JORDAN':'NIKE'
+    const category=String(get('CATEGORY')||prior.category||'CARTON').trim().toUpperCase()
+    const namaCn=String(get('NAMA_CN')||prior.nama_cn||'').trim().toUpperCase()
+    const fotoUrl=String(get('FOTO_URL')||prior.foto_url||'').trim()
+
+    updates[uid]={
+     ...prior,
+     brand,
+     material_no:material,
+     aliases,
+     category,
+     nama_id:itemName,
+     nama_cn:namaCn,
+     area:normalizedArea,
+     uom,
+     stok:stock,
+     min_stock:minimum,
+     foto_url:fotoUrl,
+     updated_at:Date.now(),
+     created_at:prior.created_at||Date.now()
+    }
+   }catch(error){
+    errors.push('Row '+(index+2)+': '+error.message)
+   }
+  })
+
+  if(errors.length)throw new Error('Import cancelled. Fix these rows first:\\n'+errors.slice(0,12).join('\\n')+(errors.length>12?'\\n…and '+(errors.length-12)+' more errors.':''))
+  const count=Object.keys(updates).length
+  if(!count)throw new Error('No valid item rows found. Check the worksheet headers.')
+  if(!confirm('Import '+count+' item records? Existing materials will be updated by MATERIAL_NO. No records will be deleted.'))return
+
+  // Keep the multi-location update at the database root so Firebase evaluates
+  // the per-item write and validation rules for each items/<uid> record.
+  const paths={}
+  for(const [uid,data] of Object.entries(updates))paths['items/'+uid]=data
+  await update(dbRef(db),paths)
+  alert(count+' item records imported successfully.\\nExisting records were matched by MATERIAL_NO; H2 was saved as H.')
+ }catch(error){
+  const message=String(error?.message||error)
+  const permissionHint=message.includes('PERMISSION_DENIED')
+   ? '\\n\\nFirebase rejected the write. Check that you are signed in as manoramasnif@gmail.com and remove the collection-level items/.validate rule from Realtime Database Rules. Keep the per-item validation under items/$itemId.'
+   : ''
+  alert('Import failed: '+message+permissionHint)
+ }finally{
+  importing.value=false
+  event.target.value=''
+ }
 }
 
 </script>
