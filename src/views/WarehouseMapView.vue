@@ -74,7 +74,7 @@ const items=computed(()=>store.itemList.filter(i=>{
  return building.value==='K1'?isPackaging:!isPackaging
 }).filter(i=>[i.material_no,i.nama_id,i.brand].join(' ').toLowerCase().includes(search.value.trim().toLowerCase())).sort((a,b)=>String(a.material_no||'').localeCompare(String(b.material_no||''),undefined,{numeric:true})))
 const blockRows=computed(()=>blocks.value.map(block=>{
- const lines=normalizedAllocations.value.filter(entry=>entry.blockId===block.id).map(entry=>({itemId:entry.itemKey,qty:entry.qty,item:resolveMasterMaterial(entry.itemKey)})).filter(x=>x.item)
+ const lines=normalizedAllocations.value.filter(entry=>entry.blockId===block.id).map(entry=>({itemId:entry.itemKey,qty:entry.qty,item:resolveMasterMaterial(entry.itemKey)})).filter(x=>x.item).sort((a,b)=>String(a.item.material_no||'').localeCompare(String(b.item.material_no||''),undefined,{numeric:true,sensitivity:'base'}))
  return {...block,lines,total:lines.reduce((sum,x)=>sum+x.qty,0),itemCount:lines.length}
 }))
 const selectedRows=computed(()=>selectedBlock.value?blockRows.value.find(b=>b.id===selectedBlock.value.id):null)
