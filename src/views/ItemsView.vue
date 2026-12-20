@@ -156,18 +156,18 @@ async function importItems(event){
   const rows=XLSX.utils.sheet_to_json(sheet,{defval:'',raw:true})
   if(!rows.length)throw new Error('The selected worksheet is empty.')
 
-  const normalizeHeader=value=>String(value??'').trim().toUpperCase().replace(/[\\s_.\\-/()]+/g,'').replace(/[^A-Z0-9]/g,'')
+  const normalizeHeader=value=>String(value??'').trim().toUpperCase().replace(/[\s_.\-/()]+/g,'').replace(/[^A-Z0-9]/g,'')
   const isBlank=value=>value===null||value===undefined||String(value).trim()===''
   const parseImportNumber=value=>{
    if(isBlank(value))return null
    if(typeof value==='number')return Number.isFinite(value)?value:null
-   let raw=String(value).trim().replace(/\\s/g,'')
+   let raw=String(value).trim().replace(/\s/g,'')
    if(raw.includes(',')&&raw.includes('.')){
-    raw=raw.lastIndexOf(',')>raw.lastIndexOf('.')?raw.replace(/\\./g,'').replace(',','.'):raw.replace(/,/g,'')
+    raw=raw.lastIndexOf(',')>raw.lastIndexOf('.')?raw.replace(/\./g,'').replace(',','.'):raw.replace(/,/g,'')
    }else if(raw.includes(',')){
     raw=raw.replace(',','.')
-   }else if(/^[-+]?\\d{1,3}(\\.\\d{3})+$/.test(raw)){
-    raw=raw.replace(/\\./g,'')
+   }else if(/^[-+]?\d{1,3}(\.\d{3})+$/.test(raw)){
+    raw=raw.replace(/\./g,'')
    }
    const number=Number(raw)
    return Number.isFinite(number)?number:null
@@ -210,7 +210,7 @@ async function importItems(event){
     if(!Number.isFinite(stock)||stock<0)throw new Error('STOCK must be a non-negative number')
     if(!Number.isFinite(minimum)||minimum<0)throw new Error('MIN_STOCK must be a non-negative number')
 
-    const areaInput=String(get('AREA','WAREHOUSE AREA','BUILDING','WAREHOUSE')||prior.area||'K1').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' ')
+    const areaInput=String(get('AREA','WAREHOUSE AREA','BUILDING','WAREHOUSE')||prior.area||'K1').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')
     const areaMap={
      'K1':'K1','K1 BUILDING':'K1','BUILDING K1':'K1','WAREHOUSE K1':'K1',
      'H':'H','H2':'H','H BUILDING':'H','BUILDING H':'H','BUILDING H2':'H','WAREHOUSE H2':'H'
@@ -248,7 +248,7 @@ async function importItems(event){
    }
   })
 
-  if(errors.length)throw new Error('Import cancelled. Fix these rows first:\\n'+errors.slice(0,12).join('\\n')+(errors.length>12?'\\n…and '+(errors.length-12)+' more errors.':''))
+  if(errors.length)throw new Error('Import cancelled. Fix these rows first:\n'+errors.slice(0,12).join('\n')+(errors.length>12?'\n…and '+(errors.length-12)+' more errors.':''))
   const count=Object.keys(updates).length
   if(!count)throw new Error('No valid item rows found. Check the worksheet headers.')
   if(!confirm('Import '+count+' item records? Existing materials will be updated by MATERIAL_NO. No records will be deleted.'))return
@@ -258,11 +258,11 @@ async function importItems(event){
   const paths={}
   for(const [uid,data] of Object.entries(updates))paths['items/'+uid]=data
   await update(dbRef(db),paths)
-  alert(count+' item records imported successfully.\\nExisting records were matched by MATERIAL_NO; H2 was saved as H.')
+  alert(count+' item records imported successfully.\nExisting records were matched by MATERIAL_NO; H2 was saved as H.')
  }catch(error){
   const message=String(error?.message||error)
   const permissionHint=message.includes('PERMISSION_DENIED')
-   ? '\\n\\nFirebase rejected the write. Check that you are signed in as manoramasnif@gmail.com and remove the collection-level items/.validate rule from Realtime Database Rules. Keep the per-item validation under items/$itemId.'
+   ? '\n\nFirebase rejected the write. Check that you are signed in as manoramasnif@gmail.com and remove the collection-level items/.validate rule from Realtime Database Rules. Keep the per-item validation under items/$itemId.'
    : ''
   alert('Import failed: '+message+permissionHint)
  }finally{
