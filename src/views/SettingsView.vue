@@ -1,10 +1,10 @@
 <script setup>
-import { computed, ref } dari 'vue'
-import { remove, ref as dbRef, set } dari 'firebase/database'
-import { db } dari '../services/firebase'
-import { ROLE_EMAILS } dari '../../firebase-config.js'
-import { useAuthStore } dari '../stores/auth'
-import { useWarehouseStore } dari '../stores/warehouse'
+import { computed, ref } from 'vue'
+import { remove, ref as dbRef, set } from 'firebase/database'
+import { db } from '../services/firebase'
+import { ROLE_EMAILS } from '../../firebase-config.js'
+import { useAuthStore } from '../stores/auth'
+import { useWarehouseStore } from '../stores/warehouse'
 const auth=useAuthStore(),store=useWarehouseStore()
 const types=['categories','locations','uoms']
 const defaults={categories:['CARTON','INNER BOX','LABEL','STICKER','TAPE','HANGTAG'],locations:['RACK','ROW','SLOT'],uoms:['PCS','ROLL','SHEET','BOX','SET','KG','METER']}
