@@ -55,7 +55,7 @@ async function deleteRencana(plan) {
   const actual = actualOf(plan)
   const related = store.transactionList.filter(t => t.plan_id === plan.id)
   if (actual > 0 || related.length) return alert('Perencanaan ini memiliki riwayat pengiriman ('+actual+' jumlah aktual, '+related.length+'). Perencanaan tidak dapat dihapus dari sini agar stok dan catatan audit tetap konsisten.')
-  if (!confirm('Hapus permanen Supply Plan '+(plan.work_no || plan.id)+' for '+(store.items[plan.item_uid]?.material_no || plan.item_uid)+'?')) return
+  if (!confirm('Hapus permanen Supply Plan '+(plan.work_no || plan.id)+' untuk '+(store.items[plan.item_uid]?.material_no || plan.item_uid)+'?')) return
   saving.value = true
   try { await remove(dbRef(db, 'supply_plans/' + plan.id)); alert('Supply Plan berhasil dihapus.') }
   catch (error) { alert('Gagal menghapus Supply Plan: ' + error.message) }
@@ -66,7 +66,7 @@ function exportRencanas() {
   const planRows = store.planList.map(p => ({
     PLAN_ID: p.id, NO_MATERIAL: p.work_no || '', ERP_CODE: p.erp_code || '',
     PAIKONG: p.plan_reference || '', INPUT_DATE: p.input_date || '',
-    DUE_DATE: p.due_date || '', DESTINATION: String(p.destination || '').toUpperCase() === 'FG' ? 'FINISH GOODS' : (p.destination || ''),
+    DUE_DATE: p.due_date || '', DESTINATION: String(p.destination || '').toUpperCase() === 'FG' ? 'BARANG JADI' : (p.destination || ''),
     MATERIAL_NO: store.items[p.item_uid]?.material_no || p.item_uid,
     ITEM_NAME: store.items[p.item_uid]?.nama_id || '', QTY_PLAN: p.qty_plan ?? 0,
     QTY_ACTUAL: actualOf(p), REMAINING: remainingOf(p),
@@ -104,7 +104,7 @@ async function saveRencana() {
   for (const line of normalized) requestedByItem.set(line.item_uid, (requestedByItem.get(line.item_uid) || 0) + line.qty)
   const warnings = [...requestedByItem.entries()].map(([itemUid, requested]) => {
     const item = store.items[itemUid] || {}
-    const reserved = store.planList.filter(p => p.item_uid === itemUid && !['SELESAI','SELESAI','DONE'].includes(String(p.status || '').toUpperCase()))
+    const reserved = store.planList.filter(p => p.item_uid === itemUid && !['SELESAI','COMPLETED','DONE'].includes(String(p.status || '').toUpperCase()))
       .reduce((sum,p) => sum + Math.max(0, remainingOf(p)), 0)
     const available = Number(item.stok || 0) - reserved
     return { material:item.material_no || itemUid, requested, available, shortage:requested - available, uom:item.uom || '' }
@@ -175,7 +175,7 @@ async function saveRencana() {
     <div class="panel-head"><div><p class="eyebrow">PENGENDALIAN KEBUTUHAN PRODUKSI</p><h3>Daftar Perencanaan Material</h3></div><button v-if="auth.isTeamLeader" class="btn btn-light" @click="exportRencanas">Ekspor Rencana &amp; Saldo</button></div>
     <div class="toolbar wrap"><input v-model="search" class="field search-field" placeholder="Cari Work Note, ERP Code, Paikong, atau material…"><select v-model="statusFilter" class="field"><option value="ALL">Semua Status</option><option value="OPEN">Terbuka</option><option value="PARTIAL">Sebagian</option><option value="COMPLETED">Selesai</option></select></div>
     <div class="table-scroll mt-4"><table><thead><tr><th>Work Note No.</th><th>ERP Code</th><th>Paikong</th><th>Merek</th><th>Nomor Material</th><th>Nama Material</th><th>Tujuan</th><th>Tanggal Kebutuhan</th><th>Rencana</th><th>Realisasi</th><th>Sisa</th><th>Status</th><th v-if="auth.isTeamLeader">Tindakan</th></tr></thead>
-      <tbody><tr v-for="p in filtered" :key="p.id"><td><strong class="plan-work-no">{{p.work_no || '—'}}</strong></td><td>{{p.erp_code || '—'}}</td><td>{{p.plan_reference || '—'}}</td><td><span class="brand-label" :class="(store.items[p.item_uid]?.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{store.items[p.item_uid]?.brand || 'NIKE'}}</span></td><td>{{store.items[p.item_uid]?.material_no || p.item_uid}}</td><td class="item-name-cell">{{store.items[p.item_uid]?.nama_id || '—'}}</td><td>{{String(p.destination || '').toUpperCase()==='FG' ? 'FINISH GOODS' : p.destination}}</td><td>{{p.due_date || '—'}}</td><td>{{$fmtNumber(p.qty_plan ?? 0)}}</td><td>{{$fmtNumber(actualOf(p))}}</td><td>{{$fmtNumber(remainingOf(p))}}</td><td>{{p.status === 'SELESAI' ? 'SELESAI' : p.status || 'OPEN'}}</td><td v-if="auth.isTeamLeader"><button type="button" class="btn btn-light" @click="deleteRencana(p)">Hapus</button></td></tr><tr v-if="!filtered.length"><td  :colspan="auth.isTeamLeader ? 13 : 12" class="empty-state">Belum ada perencanaan material.</td></tr></tbody>
+      <tbody><tr v-for="p in filtered" :key="p.id"><td><strong class="plan-work-no">{{p.work_no || '—'}}</strong></td><td>{{p.erp_code || '—'}}</td><td>{{p.plan_reference || '—'}}</td><td><span class="brand-label" :class="(store.items[p.item_uid]?.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{store.items[p.item_uid]?.brand || 'NIKE'}}</span></td><td>{{store.items[p.item_uid]?.material_no || p.item_uid}}</td><td class="item-name-cell">{{store.items[p.item_uid]?.nama_id || '—'}}</td><td>{{String(p.destination || '').toUpperCase()==='FG' ? 'FINISH GOODS' : p.destination}}</td><td>{{p.due_date || '—'}}</td><td>{{$fmtNumber(p.qty_plan ?? 0)}}</td><td>{{$fmtNumber(actualOf(p))}}</td><td>{{$fmtNumber(remainingOf(p))}}</td><td>{{p.status === 'SELESAI' || p.status === 'COMPLETED' ? 'SELESAI' : p.status === 'OPEN' ? 'TERBUKA' : p.status === 'PARTIAL' ? 'SEBAGIAN' : p.status || '—'}}</td><td v-if="auth.isTeamLeader"><button type="button" class="btn btn-light" @click="deleteRencana(p)">Hapus</button></td></tr><tr v-if="!filtered.length"><td  :colspan="auth.isTeamLeader ? 13 : 12" class="empty-state">Belum ada perencanaan material.</td></tr></tbody>
     </table></div>
     <p class="migration-note">{{$fmtNumber(grouped.length)}} kelompok gabungan Work Note + material dari berbagai ERP Code · Catatan input sumber tetap disimpan.</p>
   </section>
