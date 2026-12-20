@@ -93,18 +93,20 @@ async function savePlan() {
   if (!auth.isTeamLeader || saving.value) return
   const normalized = lines.value.map(line => ({ item_uid: line.item_uid, work_no: String(line.work_no || '').trim().toUpperCase(), qty: parseQty(line.qty) }))
   if (normalized.some(x => !x.item_uid || !x.work_no || !Number.isFinite(x.qty) || x.qty <= 0)) return alert('Complete Work Note No., Item Name, and Planned Quantity for every material line.')
-  if (new Set(normalized.map(x => x.item_uid)).size !== normalized.length) return alert('A material can only appear once in this plan entry.')
+  // Repeated materials are allowed: each Work Note + item source line is retained independently.
   if (!form.input_date || !form.due_date) return alert('Enter both plan and required delivery dates.')
   if (form.due_date < form.input_date) return alert('Required delivery date cannot be earlier than the plan entry date.')
   const erp = form.erp_code.trim().toUpperCase()
   const duplicates = normalized.filter(line => store.planList.some(p => erp && String(p.erp_code || '').toUpperCase() === erp && p.item_uid === line.item_uid))
   if (duplicates.length && !confirm('This ERP Code and material combination already exists. Save as a new supply plan anyway?')) return
-  const warnings = normalized.map(line => {
-    const item = store.items[line.item_uid] || {}
-    const reserved = store.planList.filter(p => p.item_uid === line.item_uid && !['SELESAI','COMPLETED','DONE'].includes(String(p.status || '').toUpperCase()))
+  const requestedByItem = new Map()
+  for (const line of normalized) requestedByItem.set(line.item_uid, (requestedByItem.get(line.item_uid) || 0) + line.qty)
+  const warnings = [...requestedByItem.entries()].map(([itemUid, requested]) => {
+    const item = store.items[itemUid] || {}
+    const reserved = store.planList.filter(p => p.item_uid === itemUid && !['SELESAI','COMPLETED','DONE'].includes(String(p.status || '').toUpperCase()))
       .reduce((sum,p) => sum + Math.max(0, remainingOf(p)), 0)
     const available = Number(item.stok || 0) - reserved
-    return { material: item.material_no || line.item_uid, requested: line.qty, available, shortage: line.qty - available, uom: item.uom || '' }
+    return { material:item.material_no || itemUid, requested, available, shortage:requested - available, uom:item.uom || '' }
   }).filter(x => x.shortage > 0)
   if (warnings.length) {
     const detail = warnings.map(x => x.material + ': planned ' + x.requested + ', available ' + x.available + ', short ' + x.shortage + ' ' + x.uom).join('\n')
