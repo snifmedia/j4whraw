@@ -11,7 +11,10 @@ const auth = useAuthStore()
 const store = useWarehouseStore()
 const query = ref('')
 const area = ref('ALL')
-const normalizeArea = value => String(value || 'K1').trim().toUpperCase().replace(/\\s+/g,'') === 'K1' ? 'K1' : ['H','H2'].includes(String(value || '').trim().toUpperCase().replace(/\\s+/g,'')) ? 'H2' : String(value || '').trim().toUpperCase()
+function normalizeArea(value) {
+  const key = String(value || 'K1').trim().toUpperCase().replace(/\s+/g, '')
+  return key === 'K1' ? 'K1' : ['H', 'H2'].includes(key) ? 'H2' : key
+}
 const showForm = ref(false)
 const saving = ref(false)
 const selected = ref(null)
@@ -85,7 +88,7 @@ async function save() {
   const stock = Number(form.value.stok), minimum = Number(form.value.min_stock)
   if (!material || !name || !Number.isFinite(stock) || stock < 0 || !Number.isFinite(minimum) || minimum < 0) return alert('Check material number, item name, and stock values.')
   if (store.itemList.some(i => i.material_no?.toUpperCase() === material && i.id !== form.value.id)) return alert('This Material No already exists.')
-  const data = { brand: String(form.value.brand || 'NIKE').trim().toUpperCase() === 'JORDAN' ? 'JORDAN' : 'NIKE', material_no: material, nama_id: name, nama_cn: form.value.nama_cn.trim().toUpperCase(), aliases: String(form.value.aliases || '').split(/[;,]/).map(x => x.trim().toUpperCase()).filter(Boolean), category: String(form.value.category || 'CARTON').trim().toUpperCase(), area: String(form.value.area || 'K1').trim().toUpperCase(), uom: String(form.value.uom || 'PCS').trim().toUpperCase(), stok: stock, min_stock: minimum, foto_url: form.value.foto_url.trim(), updated_at: Date.now() }
+  const data = { brand: String(form.value.brand || 'NIKE').trim().toUpperCase() === 'JORDAN' ? 'JORDAN' : 'NIKE', material_no: material, nama_id: name, nama_cn: form.value.nama_cn.trim().toUpperCase(), aliases: String(form.value.aliases || '').split(/[;,]/).map(x => x.trim().toUpperCase()).filter(Boolean), category: String(form.value.category || 'CARTON').trim().toUpperCase(), area: normalizeArea(form.value.area), uom: String(form.value.uom || 'PCS').trim().toUpperCase(), stok: stock, min_stock: minimum, foto_url: form.value.foto_url.trim(), updated_at: Date.now() }
   saving.value = true
   try {
     if (form.value.id) await update(dbRef(db, 'items/' + form.value.id), data)
