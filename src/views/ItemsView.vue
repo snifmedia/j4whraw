@@ -25,17 +25,23 @@ const filtered = computed(() => store.itemList.filter(i => {
   if (area.value !== 'ALL' && i.area !== area.value) return false
   return [i.brand || 'NIKE', i.material_no, i.nama_id, i.nama_cn, i.category, itemLocationText(i), ...(Array.isArray(i.aliases) ? i.aliases : [])].join(' ').toLowerCase().includes(query.value.toLowerCase())
 }).sort((a,b) => String(a.material_no || '').localeCompare(String(b.material_no || ''), undefined, { numeric: true })))
+function resolveMasterItem(itemKey) {
+  const direct = store.items?.[itemKey]
+  if (direct) return { id: itemKey, ...direct }
+  return store.itemList.find(item => String(item.material_no || '').trim().toUpperCase() === String(itemKey || '').trim().toUpperCase()) || null
+}
 const blockLocationMap = computed(() => {
   const result = {}
   const blocks = store.warehouse_blocks || {}
   for (const [blockId, records] of Object.entries(store.block_stock || {})) {
     const block = blocks[blockId]
     if (!block) continue
-    for (const [itemId, quantity] of Object.entries(records || {})) {
+    for (const [itemKey, quantity] of Object.entries(records || {})) {
+      const item = resolveMasterItem(itemKey)
       const qty = Number(quantity) || 0
-      if (qty <= 0) continue
-      if (!result[itemId]) result[itemId] = []
-      result[itemId].push({ code: block.code || blockId, building: block.building || 'K1', qty })
+      if (!item || qty <= 0) continue
+      if (!result[item.id]) result[item.id] = []
+      result[item.id].push({ code: block.code || blockId, building: block.building || 'K1', qty })
     }
   }
   for (const locations of Object.values(result)) locations.sort((a,b) => String(a.code).localeCompare(String(b.code), undefined, {numeric:true}))
@@ -48,7 +54,7 @@ function itemLocationText(item) {
 const selectedItem = computed(() => selected.value ? (store.items[selected.value.id] || selected.value) : null)
 const itemHistory = computed(() => selectedItem.value ? store.transactionList.filter(t => t.item_uid === selectedItem.value.id).slice(0, 30) : [])
 const transactionDate = value => { if (value === null || value === undefined || value === '') return '—'; const date = new Date(value); return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString() }
-function resetForm() { form.value = { brand: 'NIKE', material_no: '', nama_id: '', nama_cn: '', aliases: '', category: 'CARTON', area: 'K1', location: '', uom: 'PCS', stok: 0, min_stock: 0, kondisi: 'NORMAL', foto_url: '' } }
+function resetForm() { form.value = { brand: 'NIKE', material_no: '', nama_id: '', nama_cn: '', aliases: '', category: 'CARTON', area: 'K1', uom: 'PCS', stok: 0, min_stock: 0, kondisi: 'NORMAL', foto_url: '' } }
 function openItem(item) { selected.value = item }
 async function save() {
   if (!auth.isTeamLeader || saving.value) return
@@ -276,7 +282,7 @@ async function importItems(event){
 <template>
   <section class="panel">
     <div class="panel-head"><div><p class="eyebrow">INVENTORY FOUNDATION</p><h3>Item Master</h3></div><div v-if="auth.isTeamLeader" class="flex items-center gap-2 flex-wrap"><button class="btn btn-light" @click="downloadTemplate">Excel Template</button><button class="btn btn-light" @click="importInput?.click()">{{importing ? "Importing…" : "Import Excel"}}</button><input ref="importInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" @change="importItems"><button class="btn btn-light" @click="exportItems">Export Excel</button><button class="btn btn-primary" @click="resetForm(); showForm=!showForm">＋ Add Item</button></div></div>
-    <div class="toolbar wrap"><input v-model="query" class="field search-field" placeholder="Search material number, name, category, location…"><select v-model="area" class="field"><option value="ALL">All Areas</option><option value="K1">Building K1</option><option value="H">Building H2</option></select></div>
+    <div class="toolbar wrap"><input v-model="query" class="field search-field" placeholder="Search material number, name, category, block…"><select v-model="area" class="field"><option value="ALL">All Areas</option><option value="K1">Building K1</option><option value="H">Building H2</option></select></div>
     <form v-if="showForm && auth.isTeamLeader" class="form-grid mt-4" @submit.prevent="save">
       <label>Brand<select v-model="form.brand" class="field"><option value="NIKE">NIKE</option><option value="JORDAN">JORDAN</option></select></label>
       <label>Material No<input v-model="form.material_no" class="field" required></label>
@@ -284,7 +290,7 @@ async function importItems(event){
       <label>Chinese Name<input v-model="form.nama_cn" class="field"></label>
       <label>Category<input v-model="form.category" class="field" list="itemCategories"><datalist id="itemCategories"><option v-for="v in categoryOptions" :key="v" :value="v"></option></datalist></label>
       <label>Other Names (separate with ;)<input v-model="form.aliases" class="field"></label>
-      <label>Item Location<input v-model="form.location" class="field" list="itemLocations" placeholder="Rack / Row / Slot"><datalist id="itemLocations"><option v-for="v in locationOptions" :key="v" :value="v"></option></datalist></label>
+      
       <label>Warehouse Area<select v-model="form.area" class="field"><option value="K1">Building K1</option><option value="H">Building H2</option></select></label>
       <label>Unit of Measure<input v-model="form.uom" class="field" list="itemUoms" required><datalist id="itemUoms"><option v-for="v in uomOptions" :key="v" :value="v"></option></datalist></label>
       <label>Current Stock<input  :value="$fmtNumber(form.stok)" @input="form.stok=$parseNumber($event.target.value)" @blur="$event.target.value=$fmtNumber(form.stok)" type="text" inputmode="decimal" class="field"></label>
