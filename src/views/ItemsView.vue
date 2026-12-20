@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import * as XLSX from 'xlsx'
 import { CLOUDINARY_CONFIG } from '../../firebase-config.js'
 import { push, ref as dbRef, set, update } from 'firebase/database'
@@ -21,6 +21,23 @@ const selected = ref(null)
 const importing = ref(false)
 const importInput = ref(null)
 const photoBusy = ref(false)
+const legacyAreaMigrationDone = ref(false)
+// One-time migration for legacy records created before the K1/H2 naming standard.
+// Only the Stock Controller account runs this; new writes already use H2.
+watch(() => store.loading, async loading => {
+  if (loading || legacyAreaMigrationDone.value || !auth.isTeamLeader) return
+  legacyAreaMigrationDone.value = true
+  const changes = {}
+  for (const [id, item] of Object.entries(store.items || {})) {
+    if (String(item.area || '').trim().toUpperCase() === 'H') changes['items/' + id + '/area'] = 'H2'
+  }
+  for (const [id, block] of Object.entries(store.warehouse_blocks || {})) {
+    if (String(block.building || '').trim().toUpperCase() === 'H') changes['warehouse_blocks/' + id + '/building'] = 'H2'
+  }
+  if (!Object.keys(changes).length) return
+  try { await update(dbRef(db), changes) }
+  catch (error) { console.warn('Legacy H to H2 migration was not completed:', error.message) }
+}, { immediate: true })
 const masterOptions = computed(() => store.master_options || {})
 const categoryOptions = computed(() => [...new Set(['CARTON','INNER BOX','LABEL','STICKER','TAPE','HANGTAG', ...Object.keys(masterOptions.value.categories || {}).filter(k => masterOptions.value.categories[k] === true)])].sort())
 const uomOptions = computed(() => [...new Set(['PCS','ROLL','SHEET','BOX','SET','KG','METER', ...Object.keys(masterOptions.value.uoms || {}).filter(k => masterOptions.value.uoms[k] === true)])].sort())
