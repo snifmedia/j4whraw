@@ -190,8 +190,13 @@ async function importItems(event){
    const itemName=String(get('ITEM_NAME','NAMA_ID','NAMA')||prior.nama_id||'').trim().toUpperCase()
    if(!itemName)throw new Error('Missing ITEM_NAME for '+material)
    if(!Number.isFinite(stock)||stock<0||!Number.isFinite(minimum)||minimum<0)throw new Error('Invalid stock value for '+material)
-   const areaRaw=String(get('AREA')||prior.area||'K1').trim().toUpperCase()
-   if(!['K1','H'].includes(areaRaw))throw new Error('AREA must be K1 or H for '+material)
+   const areaInput=String(get('AREA','WAREHOUSE AREA','BUILDING','WAREHOUSE')||prior.area||'K1').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')
+   const areaRaw=({
+    'K1':'K1','H':'H','H2':'H',
+    'K1 BUILDING':'K1','BUILDING K1':'K1','WAREHOUSE K1':'K1',
+    'H BUILDING':'H','BUILDING H':'H','BUILDING H2':'H','WAREHOUSE H2':'H'
+   })[areaInput]
+   if(!areaRaw)throw new Error('Invalid AREA "'+areaInput+'" for '+material+'. Use K1 / Building K1 or H / H2 / Building H2.')
    updates['items/'+uid]={...prior,brand:(String(get('BRAND')||prior.brand||'NIKE').trim().toUpperCase()==='JORDAN'?'JORDAN':'NIKE'),material_no:material,aliases,category:String(get('CATEGORY')||prior.category||'CARTON').trim().toUpperCase(),nama_id:itemName,nama_cn:String(get('NAMA_CN')||prior.nama_cn||'').trim().toUpperCase(),area:areaRaw,uom:String(get('UOM')||prior.uom||'PCS').trim().toUpperCase(),stok:stock,min_stock:minimum,foto_url:String(get('FOTO_URL')||prior.foto_url||'').trim(),updated_at:Date.now(),created_at:prior.created_at||Date.now()}
   }
   if(!Object.keys(updates).length)throw new Error('No valid rows found. Check the MATERIAL_NO column.')
