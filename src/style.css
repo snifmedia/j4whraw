@@ -938,3 +938,5 @@ input,select,textarea,.form-control{border:1px solid #cfcfcb;border-radius:3px;b
 @media(max-width:900px){.warehouse-block-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.warehouse-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.warehouse-map-hero{align-items:flex-start;flex-direction:column}.warehouse-map-total{width:100%;min-width:0}.warehouse-block-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.warehouse-allocation-form{grid-template-columns:1fr}.warehouse-detail-actions{width:100%}.warehouse-detail-actions .btn{flex:1}.warehouse-detail-total small{margin-left:0}}
 @media(max-width:380px){.warehouse-block-grid{grid-template-columns:1fr}.warehouse-building-switch button{padding:11px}.warehouse-kpis article{padding:10px}}
+\n
+.warehouse-order-actions{display:inline-flex;gap:3px;margin-left:auto}.warehouse-order-actions button{width:23px;height:22px;padding:0;border:1px solid #d5d5d1;background:#fff;color:#222;font-weight:950;line-height:1;cursor:pointer}.warehouse-order-actions button:disabled{opacity:.25;cursor:not-allowed}.warehouse-block-card-head{align-items:center}
