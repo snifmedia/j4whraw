@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import * as XLSX from 'xlsx'
 import { CLOUDINARY_CONFIG } from '../../firebase-config.js'
-import { push, ref as dbRef, runTransaction, set, update } from 'firebase/database'
+import { push, ref as dbRef, runTransaction, update } from 'firebase/database'
 import { db } from '../services/firebase'
 import { useAuthStore } from '../stores/auth'
 import { useWarehouseStore } from '../stores/warehouse'
@@ -43,7 +43,7 @@ const categoryOptions = computed(() => [...new Set(['CARTON','INNER BOX','LABEL'
 const uomOptions = computed(() => [...new Set(['PCS','ROLL','SHEET','BOX','SET','KG','METER', ...Object.keys(masterOptions.value.uoms || {}).filter(k => masterOptions.value.uoms[k] === true)])].sort())
 const form = ref({ brand: 'NIKE', material_no: '', nama_id: '', nama_cn: '', aliases: '', category: 'CARTON', area: 'K1', uom: 'PCS', stok: 0, min_stock: 0, kondisi: 'NORMAL', foto_url: '' })
 function materialIndexKey(materialNo) {
-  return encodeURIComponent(String(materialNo || '').trim().toUpperCase()).replace(/[.#$\\[\\]]/g, char => '%' + char.charCodeAt(0).toString(16).toUpperCase())
+  return encodeURIComponent(String(materialNo || '').trim().toUpperCase()).replace(/[.#$[\]]/g, char => '%' + char.charCodeAt(0).toString(16).toUpperCase())
 }
 async function reserveMaterialNo(materialNo, itemUid) {
   const key = materialIndexKey(materialNo)
