@@ -128,7 +128,7 @@ async function submit(group) {
       const newActual = round2(row.actual + applied + extra)
       const remaining = Math.max(0, round2(row.planned - newActual))
       const overDelivery = Math.max(0, round2(newActual - row.planned))
-      const status = newActual >= row.planned ? 'SELESAI' : (newActual > 0 ? 'SEBAGIAN' : (row.live.status || 'TERBUKA'))
+      const status = newActual >= row.planned ? 'SELESAI' : (newActual > 0 ? 'PARTIAL' : (row.live.status || 'OPEN'))
       const destination = row.destination
       simulated[row.id] = { ...row.live, qty_aktual:newActual, qty_actual:newActual, sisa_kurang:remaining, lebih_kirim:overDelivery, status }
       allocations.push({ plan_id:row.id, erp_code:row.live.erp_code || '', destination, qty:round2(applied + extra), qty_plan:row.planned, qty_actual_after:newActual, remaining_after:remaining, over_delivery:overDelivery })
