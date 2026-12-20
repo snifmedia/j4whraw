@@ -14,16 +14,16 @@ import WarehouseMapView from './views/WarehouseMapView.vue'
 const auth = useAuthStore(), warehouse = useWarehouseStore()
 const active = ref('dashboard')
 const views = [
-  ['dashboard','Dashboard'],['items','Item Master'],['plans','Supply Plan'],
-  ['warehouse','Warehouse Map'],['picking','Picking & Dispatch'],['history','Transaction History'],['stock','Stock Control'],['intelligence','Inventory Intelligence'],['settings','Master Settings']
+  ['dashboard','Dashboard'],['items','Data Material'],['plans','Perencanaan'],
+  ['warehouse','Peta Gudang'],['picking','Picking & Pengiriman'],['history','Riwayat Transaksi'],['stock','Kontrol Stok'],['intelligence','Analisis Persediaan'],['settings','Pengaturan']
 ]
 const menuGroups = [
-  { id:'overview', label:'Overview', items:['dashboard'] },
-  { id:'materials', label:'Materials', items:['items'] },
-  { id:'planning', label:'Planning', items:['plans'] },
-  { id:'warehouse', label:'Warehouse Operations', items:['warehouse','picking','stock'] },
-  { id:'analytics', label:'Analytics', items:['intelligence','history'] },
-  { id:'settings', label:'Master Settings', items:['settings'] }
+  { id:'overview', label:'Ringkasan', items:['dashboard'] },
+  { id:'materials', label:'Material', items:['items'] },
+  { id:'planning', label:'Perencanaan', items:['plans'] },
+  { id:'warehouse', label:'Operasional Gudang', items:['warehouse','picking','stock'] },
+  { id:'analytics', label:'Laporan & Analisis', items:['intelligence','history'] },
+  { id:'settings', label:'Pengaturan', items:['settings'] }
 ]
 const allowedIds = computed(() => {
   if (auth.role === 'STOCK CONTROLLER') return views.map(v=>v[0])
@@ -50,16 +50,16 @@ onUnmounted(()=>warehouse.stop())
     <header class="topbar">
       <div class="brand-lockup">
         <img class="company-logo" src="https://www.disnakerja.com/wp-content/uploads/2020/12/PT-Golden-Victory-Manufacturies.jpg" alt="GOLDEN VICTORY LOGO">
-        <div><p class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM</p><h1>RAW MATERIAL CONTROL - J4</h1><p class="subtle">INVENTORY · STORAGE · SUPPLY · DISPATCH</p></div>
+        <div><p class="eyebrow">SISTEM PENGELOLAAN MATERIAL</p><h1>KENDALI MATERIAL</h1><p class="subtle">STOK · LOKASI · PERENCANAAN · PENGIRIMAN</p></div>
       </div>
       <div class="flex items-center gap-3 flex-wrap">
-        <span class="status-pill"><i :class="auth.user && warehouse.connected?'online':''"></i>{{!auth.ready?'CHECKING':!auth.user?'READY TO SIGN IN':warehouse.connected?'ONLINE':'OFFLINE'}}</span>
-        <template v-if="auth.user"><span class="user-email">{{auth.user.displayName || auth.user.email?.split("@")[0]}}</span><button class="btn btn-light" @click="auth.logout()">Sign Out</button></template>
+        <span class="status-pill"><i :class="auth.user && warehouse.connected?'online':''"></i>{{!auth.ready?'CHECKING':!auth.user?'SIAP MASUK':warehouse.connected?'ONLINE':'OFFLINE'}}</span>
+        <template v-if="auth.user"><span class="user-email">{{auth.user.displayName || auth.user.email?.split("@")[0]}}</span><button class="btn btn-light" @click="auth.logout()">Keluar</button></template>
       </div>
     </header>
-    <template v-if="!auth.ready"><main class="page-wrap"><div class="panel">Checking authentication…</div></main></template>
+    <template v-if="!auth.ready"><main class="page-wrap"><div class="panel">Memeriksa akses…</div></main></template>
     <template v-else-if="!auth.user">
-      <main class="login-wrap"><section class="login-card"><img class="company-logo login-company-logo" src="https://www.disnakerja.com/wp-content/uploads/2020/12/PT-Golden-Victory-Manufacturies.jpg" alt="GOLDEN VICTORY LOGO"><p class="eyebrow">MATERIAL OPERATIONS</p><h2>RAW MATERIAL CONTROL</h2><p class="subtle">INVENTORY · STORAGE · SUPPLY · DISPATCH</p><button class="btn btn-primary w-full mt-6" @click="auth.login()">Continue with Google</button><p v-if="auth.error" class="error-text">{{auth.error}}</p></section></main>
+      <main class="login-wrap"><section class="login-card"><img class="company-logo login-company-logo" src="https://www.disnakerja.com/wp-content/uploads/2020/12/PT-Golden-Victory-Manufacturies.jpg" alt="GOLDEN VICTORY LOGO"><p class="eyebrow">OPERASIONAL MATERIAL</p><h2>RAW MATERIAL CONTROL</h2><p class="subtle">INVENTORY · STORAGE · SUPPLY · DISPATCH</p><button class="btn btn-primary w-full mt-6" @click="auth.login()">Masuk dengan Google</button><p v-if="auth.error" class="error-text">{{auth.error}}</p></section></main>
     </template>
     <template v-else>
       <nav class="nav-shell" aria-label="Main navigation">
@@ -74,10 +74,10 @@ onUnmounted(()=>warehouse.stop())
       </nav>
       <main class="page-wrap">
         <section v-if="auth.error && auth.user" class="panel mb-3"><p class="error-text">{{auth.error}}</p><p class="subtle">Built-in authorized accounts can continue. Custom member roles remain unavailable until Firebase read access is configured.</p></section>
-        <section v-if="warehouse.warnings.length" class="panel mb-3"><p class="eyebrow">OPTIONAL SETTINGS UNAVAILABLE</p><p class="subtle">{{warehouse.warnings.join(' · ')}}. Core inventory remains available; optional Master Settings and Warehouse Map data cannot sync until Firebase Rules permit access.</p></section>
-        <div class="page-heading"><div><p class="eyebrow">RAW MATERIAL OPERATIONS</p><h2>{{pageTitle}}</h2></div></div>
-        <section v-if="warehouse.loading" class="panel"><p class="eyebrow">DATA SYNCHRONIZATION</p><h3>Loading warehouse records…</h3><p class="subtle">Waiting for Item Master, Supply Plans, Stock Balances, Transactions, and Master Settings.</p></section>
-        <section v-else-if="warehouse.errors.length" class="panel"><p class="eyebrow">DATABASE CONNECTION</p><h3>Some warehouse data could not be loaded</h3><p class="error-text">{{warehouse.errors.join(' · ')}}</p><p class="subtle">Check Firebase Realtime Database access rules and your connection. Do not create stock movements while data is incomplete.</p></section>
+        <section v-if="warehouse.warnings.length" class="panel mb-3"><p class="eyebrow">PENGATURAN TAMBAHAN TIDAK TERSEDIA</p><p class="subtle">{{warehouse.warnings.join(' · ')}}. Data persediaan utama tetap tersedia. Pengaturan tambahan dan Peta Gudang belum dapat disinkronkan karena aturan akses Firebase.</p></section>
+        <div class="page-heading"><div><p class="eyebrow">OPERASIONAL MATERIAL</p><h2>{{pageTitle}}</h2></div></div>
+        <section v-if="warehouse.loading" class="panel"><p class="eyebrow">SINKRONISASI DATA</p><h3>Memuat data gudang…</h3><p class="subtle">Menunggu data material, perencanaan, saldo stok, transaksi, dan pengaturan.</p></section>
+        <section v-else-if="warehouse.errors.length" class="panel"><p class="eyebrow">KONEKSI BASIS DATA</p><h3>Sebagian data gudang gagal dimuat</h3><p class="error-text">{{warehouse.errors.join(' · ')}}</p><p class="subtle">Periksa koneksi dan aturan akses basis data. Jangan lakukan transaksi stok saat data belum lengkap.</p></section>
         <template v-else>
           <DashboardView v-if="active==='dashboard'"/>
           <ItemsView v-else-if="active==='items'"/>
