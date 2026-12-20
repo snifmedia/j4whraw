@@ -7,10 +7,10 @@ const optionalPaths = new Set(['master_options','warehouse_blocks','block_stock'
 export const useWarehouseStore = defineStore('warehouse', {
   state: () => ({ items:{}, supply_plans:{}, balances:{}, transactions:{}, master_options:{}, warehouse_blocks:{}, block_stock:{}, connected:false, loading:true, loadedPaths:[], errors:[], warnings:[], stops:[] }),
   getters: {
-    itemList: s => Object.entries(s.items).map(([id,item]) => ({ id, ...item })),
+    itemList: s => Object.entries(s.items).map(([id,item]) => ({ id, ...item })).sort((a,b)=>String(a.material_no||'').localeCompare(String(b.material_no||''),undefined,{numeric:true,sensitivity:'base'})),
     planList: s => Object.entries(s.supply_plans).map(([id,plan]) => ({ id, ...plan })),
     transactionList: s => Object.entries(s.transactions).map(([id,tx]) => ({ id, ...tx })).sort((a,b)=>(b.timestamp||0)-(a.timestamp||0)),
-    lowStockItems: s => Object.entries(s.items).map(([id,item])=>({id,...item})).filter(i=>Number(i.min_stock||0)>0 && Number(i.stok||0)<=Number(i.min_stock||0)),
+    lowStockItems: s => Object.entries(s.items).map(([id,item])=>({id,...item})).filter(i=>Number(i.min_stock||0)>0 && Number(i.stok||0)<=Number(i.min_stock||0)).sort((a,b)=>String(a.material_no||'').localeCompare(String(b.material_no||''),undefined,{numeric:true,sensitivity:'base'})),
     criticalStockItems() { return this.lowStockItems.filter(i=>Number(i.stok||0)<=Number(i.min_stock||0)*0.5) }
   },
   actions: {
