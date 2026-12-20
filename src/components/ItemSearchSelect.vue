@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 const props = defineProps({
   modelValue: { type: String, default: '' },
   items: { type: Array, default: () => [] },
-  placeholder: { type: String, default: 'Search Material No. or Item Name…' },
+  placeholder: { type: String, default: 'Cari Material No. atau nama material…' },
   required: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
   showStock: { type: Boolean, default: false }
@@ -55,7 +55,7 @@ function onBlur(event) {
         @keydown.esc="open = false"
         @keydown.enter.prevent="filtered.length === 1 && choose(filtered[0])"
       >
-      <button v-if="modelValue && !disabled" type="button" class="item-search-clear" aria-label="Clear selected item" @mousedown.prevent="clear">×</button>
+      <button v-if="modelValue && !disabled" type="button" class="item-search-clear" aria-label="Hapus pilihan material" @mousedown.prevent="clear">×</button>
     </div>
     <div v-if="open && !disabled" class="item-search-options">
       <button
@@ -66,16 +66,16 @@ function onBlur(event) {
         @mousedown.prevent="choose(item)"
       >
         <span class="item-search-main">
-          <strong>{{ item.material_no || 'NO MATERIAL NO.' }}</strong>
-          <small>{{ item.nama_id || 'Unnamed item' }}</small>
+          <strong>{{ item.material_no || 'TANPA MATERIAL NO.' }}</strong>
+          <small>{{ item.nama_id || 'Material tanpa nama' }}</small>
         </span>
         <span class="item-search-meta">
           <span class="brand-label" :class="(item.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{ item.brand || 'NIKE' }}</span>
           <small v-if="showStock">{{ Number(item.stok || 0).toLocaleString('id-ID') }} {{ item.uom || '' }}</small>
         </span>
       </button>
-      <p v-if="!filtered.length" class="item-search-empty">No matching materials found.</p>
-      <p v-else-if="filtered.length === 80" class="item-search-hint">Showing first 80 matches. Refine your search.</p>
+      <p v-if="!filtered.length" class="item-search-empty">Material tidak ditemukan.</p>
+      <p v-else-if="filtered.length === 80" class="item-search-hint">Menampilkan 80 hasil pertama. Perjelas pencarian Anda.</p>
     </div>
   </div>
 </template>
