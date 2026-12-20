@@ -133,15 +133,15 @@ async function importItems(event){
  try{
   const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:false}),sheet=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(sheet,{defval:'',raw:true})
   if(!rows.length)throw new Error('The selected worksheet is empty.')
-  const normalizeHeader=value=>String(value??'').trim().toUpperCase().replace(/[\\s_.\\-/()]+/g,'').replace(/[^A-Z0-9]/g,'')
+  const normalizeHeader=value=>String(value??'').trim().toUpperCase().replace(/[\s_.\-\/()]+/g,'').replace(/[^A-Z0-9]/g,'')
   const parseImportNumber=value=>{
    if(value===null||value===undefined||value==='')return null
    if(typeof value==='number')return Number.isFinite(value)?value:null
-   let raw=String(value).trim().replace(/\\s/g,'')
+   let raw=String(value).trim().replace(/\s/g,'')
    if(!raw)return null
-   if(raw.includes(',')&&raw.includes('.'))raw=raw.lastIndexOf(',')>raw.lastIndexOf('.')?raw.replace(/\\./g,'').replace(',','.'):raw.replace(/,/g,'')
+   if(raw.includes(',')&&raw.includes('.'))raw=raw.lastIndexOf(',')>raw.lastIndexOf('.')?raw.replace(/\./g,'').replace(',','.'):raw.replace(/,/g,'')
    else if(raw.includes(','))raw=raw.replace(',','.')
-   else if(/^[-+]?\\d{1,3}(\\.\\d{3})+$/.test(raw))raw=raw.replace(/\\./g,'')
+   else if(/^[-+]?\d{1,3}(\.\d{3})+$/.test(raw))raw=raw.replace(/\./g,'')
    const number=Number(raw)
    return Number.isFinite(number)?number:null
   }
