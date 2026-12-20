@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import * as XLSX from 'xlsx'
 import { CLOUDINARY_CONFIG } from '../../firebase-config.js'
-import { push, ref as dbRef, set, update } from 'firebase/database'
+import { push, ref as dbRef, runTransaction, set, update } from 'firebase/database'
 import { db } from '../services/firebase'
 import { useAuthStore } from '../stores/auth'
 import { useWarehouseStore } from '../stores/warehouse'
@@ -42,6 +42,18 @@ const masterOptions = computed(() => store.master_options || {})
 const categoryOptions = computed(() => [...new Set(['CARTON','INNER BOX','LABEL','STICKER','TAPE','HANGTAG', ...Object.keys(masterOptions.value.categories || {}).filter(k => masterOptions.value.categories[k] === true)])].sort())
 const uomOptions = computed(() => [...new Set(['PCS','ROLL','SHEET','BOX','SET','KG','METER', ...Object.keys(masterOptions.value.uoms || {}).filter(k => masterOptions.value.uoms[k] === true)])].sort())
 const form = ref({ brand: 'NIKE', material_no: '', nama_id: '', nama_cn: '', aliases: '', category: 'CARTON', area: 'K1', uom: 'PCS', stok: 0, min_stock: 0, kondisi: 'NORMAL', foto_url: '' })
+function materialIndexKey(materialNo) {
+  return encodeURIComponent(String(materialNo || '').trim().toUpperCase()).replace(/[.#$\\[\\]]/g, char => '%' + char.charCodeAt(0).toString(16).toUpperCase())
+}
+async function reserveMaterialNo(materialNo, itemUid) {
+  const key = materialIndexKey(materialNo)
+  const result = await runTransaction(dbRef(db, 'material_no_index/' + key), current => {
+    if (current === null || current === itemUid) return itemUid
+    return
+  }, { applyLocally: false })
+  if (!result.committed) throw new Error('Material No ' + materialNo + ' is already registered to another item.')
+  return key
+}
 const filtered = computed(() => store.itemList.filter(i => {
   if (area.value !== 'ALL' && normalizeArea(i.area) !== area.value) return false
   return [i.brand || 'NIKE', i.material_no, i.nama_id, i.nama_cn, i.category, itemLocationText(i), ...(Array.isArray(i.aliases) ? i.aliases : [])].join(' ').toLowerCase().includes(query.value.toLowerCase())
@@ -85,15 +97,23 @@ async function save() {
   const name = form.value.nama_id.trim().toUpperCase()
   const stock = Number(form.value.stok), minimum = Number(form.value.min_stock)
   if (!material || !name || !Number.isFinite(stock) || stock < 0 || !Number.isFinite(minimum) || minimum < 0) return alert('Check material number, item name, and stock values.')
-  if (store.itemList.some(i => i.material_no?.toUpperCase() === material && i.id !== form.value.id)) return alert('This Material No already exists.')
+  if (store.itemList.some(i => String(i.material_no || '').trim().toUpperCase() === material && i.id !== form.value.id)) return alert('This Material No already exists.')
   const data = { brand: String(form.value.brand || 'NIKE').trim().toUpperCase() === 'JORDAN' ? 'JORDAN' : 'NIKE', material_no: material, nama_id: name, nama_cn: form.value.nama_cn.trim().toUpperCase(), aliases: String(form.value.aliases || '').split(/[;,]/).map(x => x.trim().toUpperCase()).filter(Boolean), category: String(form.value.category || 'CARTON').trim().toUpperCase(), area: normalizeArea(form.value.area), uom: String(form.value.uom || 'PCS').trim().toUpperCase(), stok: stock, min_stock: minimum, foto_url: form.value.foto_url.trim(), updated_at: Date.now() }
   saving.value = true
+  let reservedKey = ''
+  const itemUid = form.value.id || push(dbRef(db, 'items')).key
+  const oldMaterial = form.value.id ? String(store.items[form.value.id]?.material_no || '').trim().toUpperCase() : ''
   try {
-    if (form.value.id) await update(dbRef(db, 'items/' + form.value.id), data)
-    else await set(push(dbRef(db, 'items')), { ...data, created_at: Date.now() })
+    reservedKey = await reserveMaterialNo(material, itemUid)
+    const changes = { ['items/' + itemUid]: { ...data, ...(form.value.id ? {} : { created_at: Date.now() }) }, ['material_no_index/' + reservedKey]: itemUid }
+    if (oldMaterial && oldMaterial !== material) changes['material_no_index/' + materialIndexKey(oldMaterial)] = null
+    await update(dbRef(db), changes)
     showForm.value = false
     resetForm()
-  } catch (error) { alert('Unable to save item: ' + error.message) }
+  } catch (error) {
+    if (reservedKey && !form.value.id) await set(dbRef(db, 'material_no_index/' + reservedKey), null).catch(() => {})
+    alert('Unable to save item: ' + error.message)
+  }
   finally { saving.value = false }
 }
 async function deleteItem(item) {
