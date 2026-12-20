@@ -14,7 +14,7 @@ const isController=computed(()=>auth.isStockController)
 // only source of material descriptions and stock totals.
 const normalizeBuilding = value => {
  const key=String(value||'K1').trim().toUpperCase().replace(/\\s+/g,'')
- return key==='H2'||key==='H'?'H':key==='K1'?'K1':key
+ return key==='H2'||key==='H'?'H2':key==='K1'?'K1':key
 }
 function resolveMasterItem(itemKey) {
  const key=String(itemKey||'').trim()
@@ -87,8 +87,8 @@ async function saveBlock(){
  busy.value=true
  try{
   const now=Date.now()
-  if(editing.value) await update(dbRef(db,'warehouse_blocks/'+editing.value.id),{code,name:blockName.value.trim().toUpperCase(),notes:blockNotes.value.trim(),building:building.value,updated_at:now})
-  else {const next=push(dbRef(db,'warehouse_blocks'));await update(dbRef(db),{['warehouse_blocks/'+next.key]:{code,name:blockName.value.trim().toUpperCase(),notes:blockNotes.value.trim(),building:building.value,sort_order:blocks.value.length,created_at:now,updated_at:now}})}
+  if(editing.value) await update(dbRef(db,'warehouse_blocks/'+editing.value.id),{code,name:blockName.value.trim().toUpperCase(),notes:blockNotes.value.trim(),building:normalizeBuilding(building.value),updated_at:now})
+  else {const next=push(dbRef(db,'warehouse_blocks'));await update(dbRef(db),{['warehouse_blocks/'+next.key]:{code,name:blockName.value.trim().toUpperCase(),notes:blockNotes.value.trim(),building:normalizeBuilding(building.value),sort_order:blocks.value.length,created_at:now,updated_at:now}})}
   showBlockForm.value=false;resetBlock()
  }catch(e){alert('Unable to save block: '+e.message)}finally{busy.value=false}
 }
@@ -134,7 +134,7 @@ async function moveBlock(block,direction){
 <template>
  <section class="warehouse-map">
   <div class="warehouse-map-hero"><div><p class="eyebrow">WAREHOUSE OPERATIONS / STORAGE DIRECTORY</p><h3>WAREHOUSE<br>MAP<span>.</span></h3><p>Manage storage blocks and track material quantities by building. Block capacity can be added later when the physical limits are confirmed.</p></div><div class="warehouse-map-total"><small>{{building==='K1'?'CARTON & INNER BOX':'ACCESSORIES & SMALL PARTS'}}</small><strong>{{blocks.length}}</strong><span>REGISTERED BLOCKS</span></div></div>
-  <div class="warehouse-building-switch"><button :class="{active:building==='K1'}" @click="building='K1';selectedBlock=null;search=''">BUILDING K1 <small>CARTON / INNER BOX</small></button><button :class="{active:building==='H'}" @click="building='H';selectedBlock=null;search=''">BUILDING H2 <small>OTHER MATERIAL ITEMS</small></button></div>
+  <div class="warehouse-building-switch"><button :class="{active:building==='K1'}" @click="building='K1';selectedBlock=null;search=''">BUILDING K1 <small>CARTON / INNER BOX</small></button><button :class="{active:building==='H2'}" @click="building='H2';selectedBlock=null;search=''">BUILDING H2 <small>OTHER MATERIAL ITEMS</small></button></div>
   <div class="warehouse-kpis"><article><small>REGISTERED BLOCKS</small><strong>{{blocks.length}}</strong></article><article><small>ITEM TYPES IN BLOCKS</small><strong>{{blockRows.reduce((n,b)=>n+b.itemCount,0)}}</strong></article><article><small>ALLOCATED STOCK</small><strong>{{$fmtNumber(totalAllocated)}}</strong></article><article><small>UNALLOCATED STOCK</small><strong>{{$fmtNumber(totalUnallocated)}}</strong></article></div>
   <section class="panel warehouse-block-panel">
    <div class="panel-head"><div><p class="eyebrow">DIGITAL STORAGE LAYOUT</p><h3>{{building==='K1'?'Building K1':'Building H2'}} / Block Register</h3><p class="subtle">Select a block to inspect its contents and stock quantity.</p></div><button v-if="isController" class="btn btn-primary" @click="openCreate">＋ ADD BLOCK</button></div>
