@@ -50,6 +50,7 @@ The Vue application subscribes to warehouse collections before enabling warehous
 - `balances`
 - `transactions`
 - `master_options`
+- `cycle_counts` (optional; Stock Controller read/write)
 
 The authentication store separately reads `member_roles` to resolve assigned roles. If the current Firebase Rules do not grant authenticated read access to `master_options` and `member_roles`, the app will show a database access error or custom users will remain read-only. The Rules last shared for this project did not include those paths. Cycle Count also needs an authenticated read/write rule for `cycle_counts` restricted to the Stock Controller account. Confirm Adjustment additionally writes to `items`, `transactions`, and `cycle_counts` in one multi-location update; existing rules must allow those writes for that account.
 
