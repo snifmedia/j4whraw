@@ -28,7 +28,7 @@ const menuGroups = [
 ]
 const allowedIds = computed(() => {
   if (auth.role === 'STOCK CONTROLLER') return views.map(v=>v[0])
-  if (auth.role === 'PICKER') return ['dashboard','items','plans','warehouse','picking','cycle-count','history','intelligence']
+  if (auth.role === 'PICKER') return ['dashboard','items','plans','warehouse','picking','history','intelligence']
   return ['dashboard','items','plans','warehouse','history','stock','intelligence']
 })
 const visibleGroups = computed(() => menuGroups.map(group => ({
