@@ -27,7 +27,7 @@ Vite outputs the production site to `dist/`. Cloudflare Pages uses `npm run buil
 
 ## Firebase project and data compatibility
 The migration uses the existing Firebase project and preserves these Realtime Database paths:
-`items`, `supply_plans`, `balances`, `transactions`, `master_options`, and `member_roles`.
+`items`, `supply_plans`, `balances`, `transactions`, `master_options`, `warehouse_blocks`, `block_stock`, `cycle_counts`, and `member_roles`.
 
 No database migration or deletion is performed. Existing data is read in its legacy shape where supported; no automatic destructive conversion is included.
 
@@ -44,14 +44,14 @@ firebase deploy --only functions
 Cloud Functions deployment requires the Firebase project to use the Blaze billing plan and the deploying account to have the required Firebase/IAM permissions. Confirm the billing plan and project access before deployment. The function runs in `asia-southeast1`. The frontend calls this function; direct client writes for Picking are no longer used.
 
 ### Required access paths
-The Vue application subscribes to all five warehouse collections before enabling warehouse operations:
+The Vue application subscribes to warehouse collections before enabling warehouse operations:
 - `items`
 - `supply_plans`
 - `balances`
 - `transactions`
 - `master_options`
 
-The authentication store separately reads `member_roles` to resolve assigned roles. If the current Firebase Rules do not grant authenticated read access to `master_options` and `member_roles`, the app will show a database access error or custom users will remain read-only. The Rules last shared for this project did not include those two paths.
+The authentication store separately reads `member_roles` to resolve assigned roles. If the current Firebase Rules do not grant authenticated read access to `master_options` and `member_roles`, the app will show a database access error or custom users will remain read-only. The Rules last shared for this project did not include those paths. Cycle Count also needs an authenticated read/write rule for `cycle_counts` restricted to the Stock Controller account. Confirm Adjustment additionally writes to `items`, `transactions`, and `cycle_counts` in one multi-location update; existing rules must allow those writes for that account.
 
 **Do not deploy a replacement Ruleset without reviewing it against the live database and the existing user-approved permissions.** In particular, Picker stock deductions, plan actuals, balances, and transaction creation need narrowly scoped write permissions. Frontend role checks are not a security boundary.
 
@@ -60,7 +60,9 @@ The authentication store separately reads `member_roles` to resolve assigned rol
 - Item Master create/edit, item detail popup, item transaction history, item photos, and Excel template/import/export.
 - Supply Plan multi-material entry, No Material detail popup, date validation, reservation warnings, register search/filter, and Excel export.
 - Picking & Dispatch with required compressed handover photo, actual quantity entry, stock check, plan progress, balance update, and transaction creation.
-- Stock Control with Stock Opname and searchable Stock Movement Ledger.
+- Stock Control with legacy Stock Opname and searchable Stock Movement Ledger.
+- Cycle Count sessions with saved physical counts, pending review, recount/edit, and explicit Confirm Adjustment. Pending results do not change live stock.
+- Material Traceability in Item Master detail and Transaction History, including confirmed Cycle Count records.
 - Transaction History with item photos and handover proof links.
 - Master Settings for item categories, locations, units of measure, and member access assignments.
 - Google-only authentication and role-based interface.
