@@ -11,23 +11,24 @@ import PickingView from './components/PickingView.vue'
 import SettingsView from './views/SettingsView.vue'
 import InventoryIntelligenceView from './views/InventoryIntelligenceView.vue'
 import WarehouseMapView from './views/WarehouseMapView.vue'
+import CycleCountView from './views/CycleCountView.vue'
 const auth = useAuthStore(), warehouse = useWarehouseStore()
 const active = ref('dashboard')
 const views = [
   ['dashboard','Dashboard'],['items','Item Master'],['plans','Supply Plan'],
-  ['warehouse','Warehouse Map'],['picking','Picking & Dispatch'],['history','Transaction History'],['stock','Stock Control'],['intelligence','Inventory Intelligence'],['settings','Master Settings']
+  ['warehouse','Warehouse Map'],['picking','Picking & Dispatch'],['cycle-count','Cycle Count'],['history','Transaction History'],['stock','Stock Control'],['intelligence','Inventory Intelligence'],['settings','Master Settings']
 ]
 const menuGroups = [
   { id:'overview', label:'Overview', items:['dashboard'] },
   { id:'materials', label:'Materials', items:['items'] },
   { id:'planning', label:'Planning', items:['plans'] },
-  { id:'warehouse', label:'Warehouse Operations', items:['warehouse','picking','stock'] },
+  { id:'warehouse', label:'Warehouse Operations', items:['warehouse','picking','cycle-count','stock'] },
   { id:'analytics', label:'Analytics', items:['intelligence','history'] },
   { id:'settings', label:'Master Settings', items:['settings'] }
 ]
 const allowedIds = computed(() => {
   if (auth.role === 'STOCK CONTROLLER') return views.map(v=>v[0])
-  if (auth.role === 'PICKER') return ['dashboard','items','plans','warehouse','picking','history','intelligence']
+  if (auth.role === 'PICKER') return ['dashboard','items','plans','warehouse','picking','cycle-count','history','intelligence']
   return ['dashboard','items','plans','warehouse','history','stock','intelligence']
 })
 const visibleGroups = computed(() => menuGroups.map(group => ({
@@ -84,6 +85,7 @@ onUnmounted(()=>warehouse.stop())
           <PlansView v-else-if="active==='plans'"/>
           <WarehouseMapView v-else-if="active==='warehouse'"/>
           <PickingView v-else-if="active==='picking'"/>
+          <CycleCountView v-else-if="active==='cycle-count'"/>
           <HistoryView v-else-if="active==='history'"/>
           <StockView v-else-if="active==='stock'"/>
           <InventoryIntelligenceView v-else-if="active==='intelligence'"/>
