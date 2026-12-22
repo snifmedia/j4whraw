@@ -61,7 +61,7 @@ async function createSession() {
   finally { busy.value = false }
 }
 async function saveCount(row, value) {
-  if (!activeSession.value || activeSession.value.status === 'COMPLETED' || activeSession.value.status === 'NO_ADJUSTMENT' || busy.value) return
+  if (!auth.isStockController || !activeSession.value || activeSession.value.status === 'COMPLETED' || activeSession.value.status === 'NO_ADJUSTMENT' || busy.value) return
   const raw = String(value ?? '').trim()
   if (raw === '') return
   const physical = Number(raw)
@@ -81,12 +81,12 @@ async function saveCount(row, value) {
   finally { busy.value = false }
 }
 async function saveNote(row, value) {
-  if (!activeSession.value || ['COMPLETED','NO_ADJUSTMENT'].includes(activeSession.value.status)) return
+  if (!auth.isStockController || !activeSession.value || ['COMPLETED','NO_ADJUSTMENT'].includes(activeSession.value.status)) return
   try { await update(dbRef(db, 'cycle_counts/'+activeSessionId.value+'/items/'+row.id), { count_note:value, updated_at:Date.now() }) }
   catch (error) { alert('Unable to save note: '+error.message) }
 }
 async function markPending() {
-  if (!activeSession.value || busy.value) return
+  if (!auth.isStockController || !activeSession.value || busy.value) return
   if (counted.value !== countRows.value.length) return alert('Count all materials before keeping this result. Uncounted: '+(countRows.value.length-counted.value)+'.')
   busy.value = true
   try { await update(dbRef(db, 'cycle_counts/'+activeSessionId.value), { status:'PENDING_REVIEW', updated_at:Date.now() }) }
@@ -95,7 +95,7 @@ async function markPending() {
 }
 async function confirmAdjustment() {
   const session = activeSession.value
-  if (!session || !['IN_PROGRESS','PENDING_REVIEW'].includes(session.status) || busy.value) return
+  if (!auth.isStockController || !session || !['IN_PROGRESS','PENDING_REVIEW'].includes(session.status) || busy.value) return
   if (counted.value !== countRows.value.length) return alert('All materials must be counted before adjustment.')
   const variances = countRows.value.filter(row => Number(row.variance || 0) !== 0)
   if (!confirm('CONFIRM '+variances.length+' STOCK ADJUSTMENT(S)? This will update Item Master stock and the counted block allocation.')) return
