@@ -74,7 +74,9 @@ const dateLabel = value => {
       <select v-model="movement" class="field">
         <option value="ALL">All movements</option>
         <option value="PICKING_ACTUAL">Picking dispatch</option>
-        <option value="STOCK_OPNAME">Stock count</option>
+        <option value="STOCK_OPNAME">Legacy stock count</option>
+        <option value="CYCLE_COUNT">Cycle Count</option>
+        <option value="CYCLE_COUNT_ADJUSTMENT">Cycle Count Adjustment</option>
       </select>
     </div>
     <div class="table-scroll mt-4">
@@ -85,7 +87,7 @@ const dateLabel = value => {
             <td><strong>{{ t.work_no || t.reference || '—' }}</strong></td>
             <td>{{ t.erp_code || planFor(t).erp_code || '—' }}</td>
             <td>{{ t.plan_reference || planFor(t).plan_reference || '—' }}</td>
-            <td>{{ t.type === 'STOCK_OPNAME' ? 'STOCK ADJUSTMENT' : destinationFor(t) }}</td>
+            <td>{{ ['STOCK_OPNAME','CYCLE_COUNT','CYCLE_COUNT_ADJUSTMENT'].includes(t.type) ? (t.block_code ? 'CYCLE COUNT / '+t.block_code : 'CYCLE COUNT') : destinationFor(t) }}</td>
             <td>{{ dateLabel(t.timestamp ?? t.at) }}</td>
             <td><span class="brand-label" :class="brandFor(t) === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{brandFor(t)}}</span></td><td>{{ t.material_no || store.items[t.item_uid]?.material_no || '—' }}</td>
             <td class="item-name-cell">
@@ -95,7 +97,7 @@ const dateLabel = value => {
               </div>
             </td>
             <td>{{ $fmtNumber(t.qty ?? '—') }} {{ t.uom || '' }}</td>
-            <td>{{ t.type === 'STOCK_OPNAME' ? 'STOCK COUNT' : statusTypeLabel(t.status_after || t.type || '—') }}</td>
+            <td>{{ t.type === 'STOCK_OPNAME' ? 'LEGACY STOCK COUNT' : t.type === 'CYCLE_COUNT' ? 'COUNT VERIFIED' : t.type === 'CYCLE_COUNT_ADJUSTMENT' ? 'CYCLE COUNT ADJUSTMENT' : statusTypeLabel(t.status_after || t.type || '—') }}</td>
             <td>{{ String(t.operator || '—').toUpperCase() }}</td>
             <td>
               <a v-if="t.proof_url" :href="t.proof_url" target="_blank" rel="noopener noreferrer">
@@ -109,6 +111,6 @@ const dateLabel = value => {
         </tbody>
       </table>
     </div>
-    <p class="migration-note">Picking dispatch records are protected to preserve stock and audit consistency. Team Leaders can reverse a stock count only when no later stock movement has changed its resulting balance.</p>
+    <p class="migration-note">Cycle Count results remain separate from live stock until Confirm Adjustment. Confirmed count records are retained in the audit trail and cannot be silently overwritten.</p>
   </section>
 </template>
