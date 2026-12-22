@@ -3,7 +3,7 @@ import { onValue, ref } from 'firebase/database'
 import { db } from '../services/firebase'
 
 const paths = ['items','supply_plans','balances','transactions','master_options','warehouse_blocks','block_stock','cycle_counts']
-const optionalPaths = new Set(['master_options','warehouse_blocks','block_stock'])
+const optionalPaths = new Set(['master_options','warehouse_blocks','block_stock','cycle_counts'])
 export const useWarehouseStore = defineStore('warehouse', {
   state: () => ({ items:{}, supply_plans:{}, balances:{}, transactions:{}, master_options:{}, warehouse_blocks:{}, block_stock:{}, cycle_counts:{}, connected:false, loading:true, loadedPaths:[], errors:[], warnings:[], stops:[] }),
   getters: {
