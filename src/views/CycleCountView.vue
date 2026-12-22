@@ -102,7 +102,9 @@ async function confirmAdjustment() {
   // Refuse the whole confirmation if any source stock changed after this count was opened.
   for (const row of countRows.value) {
     const current = Number(store.items?.[row.id]?.stok || 0)
-    if (current !== Number(row.item_total_stock || 0)) return alert('Stock changed after this count started for '+row.material_no+'. Recount this session before confirming. No stock was changed.')
+    const locationValue = store.items?.[row.id]?.locations?.[row.block_id]
+    const currentLocation = row.block_id ? Number((typeof locationValue === 'object' ? (locationValue?.qty ?? locationValue?.quantity ?? locationValue?.allocated_qty ?? locationValue?.stock ?? 0) : locationValue) || 0) : current
+    if (current !== Number(row.item_total_stock || 0) || (row.block_id && currentLocation !== Number(row.system_stock || 0))) return alert('Stock changed after this count started for '+row.material_no+'. Recount this session before confirming. No stock was changed.')
   }
   busy.value = true
   try {
@@ -146,7 +148,7 @@ async function confirmAdjustment() {
     <section class="panel">
       <div class="panel-head"><div><p class="eyebrow">NEW COUNT SESSION</p><h3>Start Physical Count</h3><p class="subtle">Choose a building and optionally limit the count to one storage block.</p></div></div>
       <div class="cycle-count-create">
-        <label>Warehouse Area<select v-model="area" class="field"><option value="K1">BUILDING K1</option><option value="H2">BUILDING H2</option></select></label>
+        <label>Warehouse Area<select v-model="area" class="field" @change="blockId='ALL'"><option value="K1">BUILDING K1</option><option value="H2">BUILDING H2</option></select></label>
         <label>Storage Block<select v-model="blockId" class="field"><option value="ALL">ALL BLOCKS / TOTAL STOCK</option><option v-for="block in blocks" :key="block.id" :value="block.id">{{block.code}} — {{block.name || block.building}}</option></select></label>
         <button class="btn btn-primary" :disabled="busy" @click="createSession">{{busy?'CREATING…':'＋ START COUNT'}}</button>
       </div>
