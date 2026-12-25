@@ -1739,3 +1739,69 @@ body{color:var(--j4-ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system
  .page-canvas .toolbar{align-items:stretch}
  .page-canvas .toolbar .field{width:100%;min-width:0}
 }
+
+
+/* ERP admin refresh — clean light workspace */
+:root{font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#20252d;background:#f5f6f8;font-synthesis:none;text-rendering:optimizeLegibility}
+body{background:#f5f6f8;color:#20252d}
+.app-frame{min-height:100vh;background:#f5f6f8}
+.workspace{background:#f5f6f8}
+.sidebar{background:#fff!important;color:#252a31!important;border-right:1px solid #e7e9ed!important;box-shadow:none!important}
+.sidebar-brand{border-bottom:1px solid #eceef1!important}
+.sidebar-brand strong,.sidebar-brand small{color:#20252d!important}
+.sidebar-context{background:#f6f7f8!important;color:#777f89!important;border:1px solid #eceef1!important}
+.side-group-label{color:#969da6!important;letter-spacing:.09em!important}
+.side-link{color:#59616b!important;border-radius:7px!important;font-weight:600!important}
+.side-link:hover{background:#f4f5f6!important;color:#20252d!important}
+.side-link.selected{background:#f0f1f3!important;color:#171b20!important;box-shadow:inset 3px 0 #e3343e!important}
+.selected-marker{background:#e3343e!important}
+.sidebar-status,.sidebar-user{border-color:#eceef1!important}
+.main-workspace{background:#f5f6f8!important}
+.workspace-topbar{background:#fff!important;border-bottom:1px solid #e7e9ed!important;box-shadow:none!important}
+.breadcrumb span,.page-overline{color:#9299a2!important}
+.breadcrumb strong{color:#252a31!important}
+.live-state{color:#747c86!important}
+.page-canvas{max-width:1600px!important}
+.page-intro{border-bottom:1px solid #e7e9ed!important;margin-bottom:24px!important;padding-bottom:20px!important}
+.page-intro h1{font-size:1.65rem!important;letter-spacing:-.045em!important;color:#1f242b!important}
+.page-intro p{color:#818892!important}
+.page-overline{letter-spacing:.11em!important}
+.page-date-stamp{background:#fff!important;border:1px solid #e7e9ed!important;border-radius:8px!important}
+.page-date-stamp span{color:#8a929c!important}
+.page-date-stamp strong{color:#30363e!important}
+.panel,.metric-card,.warehouse-block-panel,.warehouse-detail,.warehouse-stock-register{border:1px solid #e7e9ed!important;border-radius:9px!important;box-shadow:0 1px 2px #20252d08!important;background:#fff!important}
+.panel{padding:20px!important}
+.panel h3,.panel-head h3{color:#252a31!important;font-weight:650!important}
+.metric-card{border-radius:9px!important}
+.metric-card strong{color:#20252d!important}
+.eyebrow{color:#8a929c!important;letter-spacing:.09em!important}
+.btn{border-radius:7px!important;box-shadow:none!important;font-weight:650!important}
+.btn-primary{background:#252a31!important;color:#fff!important}
+.btn-primary:hover{background:#414850!important}
+.btn-light{background:#f2f3f5!important;color:#343a42!important;border:1px solid #e6e8eb!important}
+.field{border:1px solid #dfe2e6!important;border-radius:7px!important;background:#fff!important;box-shadow:none!important}
+.field:focus{outline:2px solid #252a3120!important;border-color:#7c848e!important}
+.table-scroll{border:1px solid #e8eaed!important;border-radius:8px!important}
+th{background:#f7f8f9!important;color:#7a828c!important;font-weight:650!important}
+td{color:#3e454e!important}
+tr:hover td{background:#fafbfc!important}
+.modal-backdrop{background:#171b20a6!important;backdrop-filter:blur(3px)}
+.detail-modal,.item-detail-panel{border-radius:10px!important;box-shadow:0 18px 55px #11182724!important}
+.hero-panel{background:#252a31!important;border-radius:10px!important;box-shadow:none!important}
+.status-pill{border-radius:6px!important;background:#f1f3f5!important;color:#555d67!important}
+.status-pill i.online{background:#27865b!important}
+.workspace-footer{border-top:1px solid #e7e9ed!important;color:#9aa1aa!important}
+.auth-screen{background:#f5f6f8!important}
+.auth-card{border:1px solid #e7e9ed!important;border-radius:12px!important;box-shadow:0 8px 32px #20252d0b!important}
+.auth-google-button{background:#252a31!important;border-radius:7px!important}
+@media(max-width:900px){.sidebar{box-shadow:12px 0 32px #171b2012!important}}
+/* Three.js warehouse spatial view */
+.three-warehouse-panel{margin:0 0 18px;padding:18px 20px;background:#fff;border:1px solid #e7e9ed;border-radius:9px}
+.three-warehouse-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.three-warehouse-heading h3{margin:5px 0;color:#252a31;font-size:1rem;font-weight:650}
+.three-warehouse-heading p{margin:0;color:#858c95;font-size:.75rem}
+.three-warehouse-badge{padding:6px 9px;border:1px solid #e7e9ed;border-radius:6px;color:#747c86;font-size:.62rem;font-weight:700;letter-spacing:.08em;white-space:nowrap}
+.three-warehouse-canvas{height:320px;max-width:100%;overflow:hidden;border-radius:7px;margin-top:14px;touch-action:pan-y}
+.three-warehouse-canvas canvas{display:block;width:100%;height:100%}
+.three-warehouse-empty{margin-top:8px;color:#89919b;font-size:.72rem}
+@media(max-width:640px){.three-warehouse-canvas{height:250px}.three-warehouse-panel{padding:14px}.three-warehouse-badge{font-size:.55rem}}
