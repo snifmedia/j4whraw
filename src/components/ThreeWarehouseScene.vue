@@ -88,8 +88,7 @@ function drawRacks() {
   const floorSizeZ = Math.max(12, rows * 3.2 + 5)
   floor.geometry.dispose()
   floor.geometry = new THREE.PlaneGeometry(floorSizeX, floorSizeZ)
-  grid.geometry.dispose()
-  grid.geometry = new THREE.PlaneGeometry(floorSizeX, floorSizeZ)
+  grid.scale.set(floorSizeX / 26, 1, floorSizeZ / 26)
 }
 let floor, grid
 function buildScene() {
