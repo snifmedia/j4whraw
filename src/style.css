@@ -1938,3 +1938,25 @@ details[open]{padding-top:10px;border-top:1px solid #eff0f2}
  .warehouse-block-grid{grid-template-columns:1fr}
  .warehouse-kpis,.intel-kpi-grid{grid-template-columns:1fr 1fr}
 }
+
+
+/* Interactive warehouse controls */
+.three-warehouse-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.three-warehouse-toolbar>.field{flex:1 1 220px;min-width:0;max-width:420px;min-height:40px;padding:9px 11px;font-size:13px}
+.three-warehouse-actions{display:flex;flex-wrap:wrap;gap:6px}
+.three-warehouse-actions button{min-height:36px;padding:7px 10px;border:1px solid #e1e4e8;border-radius:6px;background:#fff;color:#59616b;font-size:10px;font-weight:750;letter-spacing:.035em}
+.three-warehouse-actions button.active{border-color:#252a31;background:#252a31;color:#fff}
+.three-warehouse-actions button:focus-visible{outline:2px solid #e3343e;outline-offset:2px}
+.three-warehouse-legend{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:10px;color:#737c86;font-size:10px}
+.three-warehouse-legend>span{display:inline-flex;align-items:center;gap:5px}
+.three-warehouse-legend i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.legend-empty{background:#cbd1d8}.legend-low{background:#4e8069}.legend-mid{background:#b28a4a}.legend-high{background:#b83a43}
+.three-warehouse-legend .legend-count{margin-left:auto;color:#9299a2}
+@media(max-width:640px){
+ .three-warehouse-toolbar{align-items:stretch}
+ .three-warehouse-toolbar>.field{max-width:none;flex-basis:100%;font-size:16px}
+ .three-warehouse-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .three-warehouse-actions button{min-height:40px}
+ .three-warehouse-legend{gap:8px}
+ .three-warehouse-legend .legend-count{width:100%;margin-left:0}
+}
