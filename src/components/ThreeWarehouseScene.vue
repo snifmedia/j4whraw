@@ -5,6 +5,7 @@ import * as THREE from 'three'
 const props = defineProps({ blocks: { type: Array, default: () => [] }, selectedId: { type: String, default: null } })
 const emit = defineEmits(['select'])
 const host = ref(null)
+const renderError = ref('')
 let renderer, scene, camera, observer, frame, raycaster, pointer
 let rackGroup
 const meshes = new Map()
@@ -12,6 +13,7 @@ const meshes = new Map()
 function buildScene() {
   if (!host.value) return
   const width = Math.max(320, host.value.clientWidth), height = Math.max(240, host.value.clientHeight)
+  try {
   scene = new THREE.Scene()
   scene.background = new THREE.Color('#f7f8fa')
   camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100)
@@ -46,9 +48,17 @@ function buildScene() {
   observer = new ResizeObserver(resize)
   observer.observe(host.value)
   renderer.domElement.addEventListener('pointerdown', pickRack)
+  } catch (error) {
+    renderError.value = '3D preview is unavailable on this device. Use the block register below.'
+    console.warn('Three.js warehouse preview unavailable:', error)
+  }
 }
 function drawRacks() {
   if (!rackGroup) return
+  rackGroup.traverse(object => {
+    if (object.geometry) object.geometry.dispose()
+    if (object.material) (Array.isArray(object.material) ? object.material : [object.material]).forEach(material => material.dispose())
+  })
   rackGroup.clear()
   meshes.clear()
   const list = props.blocks || []
@@ -121,7 +131,8 @@ onBeforeUnmount(() => {
 <template>
   <section class="three-warehouse-panel">
     <div class="three-warehouse-heading"><div><span class="eyebrow">SPATIAL OVERVIEW</span><h3>3D Storage Layout</h3><p>Select a rack to open its block details.</p></div><span class="three-warehouse-badge">INTERACTIVE MODEL</span></div>
-    <div ref="host" class="three-warehouse-canvas" aria-label="Interactive 3D warehouse storage layout"></div>
+    <div v-if="!renderError" ref="host" class="three-warehouse-canvas" aria-label="Interactive 3D warehouse storage layout"></div>
+    <div v-else class="three-warehouse-fallback">{{ renderError }}</div>
     <div v-if="!blocks.length" class="three-warehouse-empty">Create storage blocks to populate the 3D warehouse view.</div>
   </section>
 </template>
