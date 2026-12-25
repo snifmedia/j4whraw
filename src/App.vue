@@ -101,7 +101,7 @@ onUnmounted(() => warehouse.stop())
           <header class="workspace-topbar">
             <div class="topbar-left">
               <button class="mobile-menu-button" aria-label="Open navigation" @click="mobileMenuOpen=true"><Menu :size="21"/></button>
-              <div class="breadcrumb"><span>J4 WAREHOUSE</span><b>/</b><strong>{{currentView.label}}</strong></div>
+              <div class="breadcrumb"><span>RAW MATERIAL CONTROL</span><b>/</b><strong>{{currentView.label}}</strong></div>
             </div>
             <div class="topbar-right">
               <div class="live-state"><span :class="['status-indicator',warehouse.connected?'connected':'']"></span>{{warehouse.connected?'LIVE DATA':'SYNCING'}}</div>
