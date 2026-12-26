@@ -17,7 +17,7 @@ const hoveredId = ref(null)
 const renderError = ref('')
 let renderer, scene, camera, controls, observer, frame, raycaster, pointer, rackGroup
 let pointerStart = null
-let floor, grid, labelGroup
+let floor, grid, environmentGroup
 const rackObjects = new Map()
 const blockPositions = new Map()
 const clock = new THREE.Clock()
@@ -95,21 +95,21 @@ function addArchitecture(width, depth) {
   // Industrial perimeter columns and roof girders frame the storage floor.
   for (const x of [-width/2, width/2]) {
     for (let z=-depth/2; z<=depth/2; z+=10) {
-      addBox(scene, 'STRUCTURAL COLUMN', [.38, 7, .38], [x, 3.5, z], concrete)
+      addBox(environmentGroup, 'STRUCTURAL COLUMN', [.38, 7, .38], [x, 3.5, z], concrete)
     }
   }
   for (let x=-width/2; x<=width/2; x+=10) {
-    addBox(scene, 'ROOF GIRDER', [.24, .28, depth], [x, 6.8, 0], steel)
+    addBox(environmentGroup, 'ROOF GIRDER', [.24, .28, depth], [x, 6.8, 0], steel)
   }
   for (let z=-depth/2; z<=depth/2; z+=10) {
-    addBox(scene, 'PERIMETER BEAM', [width, .24, .24], [0, 6.65, z], steel)
+    addBox(environmentGroup, 'PERIMETER BEAM', [width, .24, .24], [0, 6.65, z], steel)
   }
   // High-bay industrial lights.
   for (let x=-width/2+5; x<=width/2-5; x+=10) {
     const lamp = new THREE.PointLight(0xf3f5fa, 38, 24, 2)
     lamp.position.set(x, 6.1, 0)
-    scene.add(lamp)
-    const fixture = addBox(scene, 'LIGHT FIXTURE', [1.2,.08,.32], [x,6.45,0], makeMat('#dce3e9',.35,.2), false)
+    environmentGroup.add(lamp)
+    const fixture = addBox(environmentGroup, 'LIGHT FIXTURE', [1.2,.08,.32], [x,6.45,0], makeMat('#dce3e9',.35,.2), false)
     fixture.material.emissive = new THREE.Color('#9daab5')
     fixture.material.emissiveIntensity = .12
   }
@@ -119,21 +119,21 @@ function addFloor(width, depth) {
   floor.rotation.x = -Math.PI/2
   floor.position.y = -.12
   floor.receiveShadow = true
-  scene.add(floor)
+  environmentGroup.add(floor)
   grid = new THREE.GridHelper(Math.max(width,depth), Math.max(20,Math.round(Math.max(width,depth)/1.5)), '#3b4652', '#303a45')
   grid.position.y = -.105
-  scene.add(grid)
+  environmentGroup.add(grid)
   const laneMat = makeMat('#d2a044', .65, .12)
   laneMat.emissive = new THREE.Color('#6b4b1c')
   laneMat.emissiveIntensity = .12
   // Main forklift aisle with dashed center guide.
-  addBox(scene,'AISLE EDGE',[.12,.018,depth*.88],[0,-.075,0],laneMat,false)
+  addBox(environmentGroup,'AISLE EDGE',[.12,.018,depth*.88],[0,-.075,0],laneMat,false)
   addBox(scene,'AISLE EDGE',[.12,.018,depth*.88],[3.2,-.075,0],laneMat,false)
   const dashMat = makeMat('#d4d9df',.7,.05)
-  for(let z=-depth*.4;z<depth*.4;z+=2.7) addBox(scene,'AISLE GUIDE',[.055,.02,1.2],[1.6,-.065,z],dashMat,false)
+  for(let z=-depth*.4;z<depth*.4;z+=2.7) addBox(environmentGroup,'AISLE GUIDE',[.055,.02,1.2],[1.6,-.065,z],dashMat,false)
   // Floor zone markings.
   for (const z of [-depth*.42, depth*.42]) {
-    addBox(scene,'ZONE LINE',[width*.9,.025,.09],[0,-.06,z],laneMat,false)
+    addBox(environmentGroup,'ZONE LINE',[width*.9,.025,.09],[0,-.06,z],laneMat,false)
   }
 }
 function createRack(block, index, layout) {
@@ -155,6 +155,7 @@ function createRack(block, index, layout) {
   const beamMat = makeMat('#e34b4e',.55,.45)
   const deckMat = makeMat('#3f4a56',.82,.22)
   const stockMat = makeMat(stockColor(block))
+  stockMat.userData.stockHeatmap = true
   const uprightX = [-1.22,1.22]
   for (const px of uprightX) {
     const post = addBox(rack,'RACK UPRIGHT',[.13,3.45,.13],[px,1.72,0],frameMat)
@@ -174,6 +175,7 @@ function createRack(block, index, layout) {
   const units = Math.max(0,Number(block.itemCount)||0)
   const cartonCount = units ? Math.min(9,Math.max(2,units+1)) : 0
   const cartonMat = makeMat(stockMat.color,.82,.02)
+  cartonMat.userData.stockHeatmap = true
   const cartonDark = makeMat('#b8c1c9',.9,.02)
   for(let i=0;i<cartonCount;i++) {
     const level = i%3
@@ -205,6 +207,9 @@ function createRack(block, index, layout) {
 function drawRacks() {
   if(!rackGroup || !scene) return
   disposeGroup(rackGroup)
+  if(environmentGroup)disposeGroup(environmentGroup)
+  environmentGroup=new THREE.Group()
+  scene.add(environmentGroup)
   rackObjects.clear()
   blockPositions.clear()
   const count = props.blocks.length
@@ -228,11 +233,11 @@ function updateHighlights() {
     const active=id===props.selectedId||id===hoveredId.value
     const color=heatmap.value?stockColor(block):new THREE.Color('#a7b2bd')
     rack.traverse(obj=>{
-      if(!obj.isMesh||!obj.material||obj.material.userData?.fixedColor) return
-      if(obj.material.color) obj.material.color.copy(color)
+      if(!obj.material) return
+      if(obj.material.userData?.stockHeatmap && obj.material.color) obj.material.color.copy(heatmap.value?color:new THREE.Color('#a7b2bd'))
       if(obj.material.emissive) {
         obj.material.emissive.set(active?'#e63e48':'#000000')
-        obj.material.emissiveIntensity=active?.42:0
+        obj.material.emissiveIntensity=active ? 0.42 : 0
       }
       obj.material.transparent=!matched
       obj.material.opacity=matched?1:.18
@@ -259,6 +264,7 @@ function focusBlock(id) {
 function resetView() {
   if(!camera||!controls)return
   controls.target.set(0,0,0)
+  camera.up.set(0,1,0)
   camera.position.set(17,16,22)
   camera.lookAt(controls.target)
   controls.update()
@@ -266,12 +272,13 @@ function resetView() {
 function setTopView() {
   if(!camera||!controls)return
   const target=controls.target.clone()
-  camera.position.set(target.x,.5,target.z+.01)
+  camera.up.set(0,0,-1)
+  camera.position.set(target.x,38,target.z+.01)
   camera.up.set(0,0,-1)
   camera.lookAt(target)
   controls.update()
 }
-function onPointerDown(event) { pointerStart={x:event.clientX,y:event.clientY} }
+function onPointerDown(event) { if(event.button===0)pointerStart={x:event.clientX,y:event.clientY} }
 function intersect(event) {
   if(!renderer||!rackGroup)return null
   const rect=renderer.domElement.getBoundingClientRect()
@@ -288,6 +295,7 @@ function onPointerMove(event) {
   if(id!==hoveredId.value){hoveredId.value=id;updateHighlights()}
   if(renderer?.domElement)renderer.domElement.style.cursor=id?'pointer':'grab'
 }
+function onPointerLeave() { hoveredId.value=null;pointerStart=null;updateHighlights() }
 function onPointerUp(event) {
   if(!pointerStart)return
   const moved=Math.hypot(event.clientX-pointerStart.x,event.clientY-pointerStart.y)
@@ -353,7 +361,7 @@ function buildScene() {
     renderer.domElement.addEventListener('pointerdown',onPointerDown)
     renderer.domElement.addEventListener('pointermove',onPointerMove)
     renderer.domElement.addEventListener('pointerup',onPointerUp)
-    renderer.domElement.addEventListener('pointerleave',()=>{hoveredId.value=null;updateHighlights()})
+    renderer.domElement.addEventListener('pointerleave',onPointerLeave)
   } catch(error) {
     console.error('Warehouse 3D initialization failed:',error)
     renderError.value='3D view is unavailable in this browser. Use the block register below.'
@@ -375,6 +383,7 @@ onBeforeUnmount(()=>{
     renderer.domElement.removeEventListener('pointerdown',onPointerDown)
     renderer.domElement.removeEventListener('pointermove',onPointerMove)
     renderer.domElement.removeEventListener('pointerup',onPointerUp)
+    renderer.domElement.removeEventListener('pointerleave',onPointerLeave)
   }
   controls?.dispose()
   renderer?.dispose()
