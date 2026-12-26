@@ -91,7 +91,6 @@ function disposeGroup(group) {
 function addArchitecture(width, depth) {
   const concrete = makeMat('#303944', .9, .08)
   const steel = makeMat('#46515e', .55, .35)
-  const dark = makeMat('#202832', .8, .2)
   // Industrial perimeter columns and roof girders frame the storage floor.
   for (const x of [-width/2, width/2]) {
     for (let z=-depth/2; z<=depth/2; z+=10) {
@@ -128,7 +127,7 @@ function addFloor(width, depth) {
   laneMat.emissiveIntensity = .12
   // Main forklift aisle with dashed center guide.
   addBox(environmentGroup,'AISLE EDGE',[.12,.018,depth*.88],[0,-.075,0],laneMat,false)
-  addBox(scene,'AISLE EDGE',[.12,.018,depth*.88],[3.2,-.075,0],laneMat,false)
+  addBox(environmentGroup,'AISLE EDGE',[.12,.018,depth*.88],[3.2,-.075,0],laneMat,false)
   const dashMat = makeMat('#d4d9df',.7,.05)
   for(let z=-depth*.4;z<depth*.4;z+=2.7) addBox(environmentGroup,'AISLE GUIDE',[.055,.02,1.2],[1.6,-.065,z],dashMat,false)
   // Floor zone markings.
@@ -154,8 +153,6 @@ function createRack(block, index, layout) {
   const frameMat = makeMat('#9ba6b2',.48,.72)
   const beamMat = makeMat('#e34b4e',.55,.45)
   const deckMat = makeMat('#3f4a56',.82,.22)
-  const stockMat = makeMat(stockColor(block))
-  stockMat.userData.stockHeatmap = true
   const uprightX = [-1.22,1.22]
   for (const px of uprightX) {
     const post = addBox(rack,'RACK UPRIGHT',[.13,3.45,.13],[px,1.72,0],frameMat)
@@ -174,7 +171,7 @@ function createRack(block, index, layout) {
   }
   const units = Math.max(0,Number(block.itemCount)||0)
   const cartonCount = units ? Math.min(9,Math.max(2,units+1)) : 0
-  const cartonMat = makeMat(stockMat.color,.82,.02)
+  const cartonMat = makeMat(stockColor(block),.82,.02)
   cartonMat.userData.stockHeatmap = true
   const cartonDark = makeMat('#b8c1c9',.9,.02)
   for(let i=0;i<cartonCount;i++) {
