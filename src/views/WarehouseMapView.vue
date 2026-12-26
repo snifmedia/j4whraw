@@ -5,6 +5,7 @@ import { db } from '../services/firebase'
 import { useAuthStore } from '../stores/auth'
 import { useWarehouseStore } from '../stores/warehouse'
 import ItemSearchSelect from '../components/ItemSearchSelect.vue'
+import ThreeWarehouseScene from '../components/ThreeWarehouseScene.vue'
 
 const auth=useAuthStore(), store=useWarehouseStore()
 const building=ref('K1'), search=ref(''), showBlockForm=ref(false), editing=ref(null)
@@ -78,6 +79,7 @@ const blockRows=computed(()=>blocks.value.map(block=>{
  return {...block,lines,total:lines.reduce((sum,x)=>sum+x.qty,0),itemCount:lines.length}
 }))
 const selectedRows=computed(()=>selectedBlock.value?blockRows.value.find(b=>b.id===selectedBlock.value.id):null)
+function select3DBlock(id){selectedBlock.value=blocks.value.find(block=>block.id===id)||null}
 const allocatedByItem=computed(()=>{
  const result={}
  for(const entry of normalizedAllocations.value){
@@ -149,6 +151,7 @@ async function moveBlock(block,direction){
  <section class="warehouse-map">
   <div class="warehouse-map-hero"><div><p class="eyebrow">WAREHOUSE OPERATIONS / STORAGE DIRECTORY</p><h3>WAREHOUSE<br>MAP<span>.</span></h3><p>Manage storage blocks and track material quantities by building. Block capacity can be added later when the physical limits are confirmed.</p></div><div class="warehouse-map-total"><small>{{building==='K1'?'CARTON & INNER BOX':'ACCESSORIES & SMALL PARTS'}}</small><strong>{{blocks.length}}</strong><span>REGISTERED BLOCKS</span></div></div>
   <div class="warehouse-building-switch"><button :class="{active:building==='K1'}" @click="building='K1';selectedBlock=null;search=''">BUILDING K1 <small>CARTON / INNER BOX</small></button><button :class="{active:building==='H2'}" @click="building='H2';selectedBlock=null;search=''">BUILDING H2 <small>OTHER MATERIAL ITEMS</small></button></div>
+  <ThreeWarehouseScene :blocks="blockRows" :selected-id="selectedBlock?.id" @select="select3DBlock" />
   <div class="warehouse-kpis"><article><small>REGISTERED BLOCKS</small><strong>{{blocks.length}}</strong></article><article><small>ITEM TYPES IN BLOCKS</small><strong>{{blockRows.reduce((n,b)=>n+b.itemCount,0)}}</strong></article><article><small>ALLOCATED STOCK</small><strong>{{$fmtNumber(totalAllocated)}}</strong></article><article><small>UNALLOCATED STOCK</small><strong>{{$fmtNumber(totalUnallocated)}}</strong></article></div>
   <section class="panel warehouse-block-panel">
    <div class="panel-head"><div><p class="eyebrow">DIGITAL STORAGE LAYOUT</p><h3>{{building==='K1'?'Building K1':'Building H2'}} / Block Register</h3><p class="subtle">Select a block to inspect its contents and stock quantity.</p></div><button v-if="isController" class="btn btn-primary" @click="openCreate">＋ ADD BLOCK</button></div>
