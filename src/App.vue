@@ -55,83 +55,64 @@ onUnmounted(() => warehouse.stop())
 
 <template>
   <div class="app-frame">
-    <template v-if="!auth.ready">
-      <div class="auth-loading"><span class="loading-mark">J4</span><p>Preparing warehouse workspace</p></div>
-    </template>
-    <template v-else-if="!auth.user">
-      <main class="auth-screen">
-        <section class="auth-card">
-          <img class="auth-logo" src="https://www.disnakerja.com/wp-content/uploads/2020/12/PT-Golden-Victory-Manufacturies.jpg" alt="Golden Victory">
-          <div class="auth-brand-line">J4 / MATERIAL OPERATIONS</div>
-          <h1>RAW MATERIAL<br>CONTROL.</h1>
-          <p>One workspace for inventory, storage, supply planning and dispatch.</p>
-          <button class="auth-google-button" @click="auth.login()">Continue with Google <span>↗</span></button>
-          <p v-if="auth.error" class="auth-error">{{auth.error}}</p>
-          <div class="auth-foot">AUTHORIZED ACCESS ONLY <span>·</span> J4 WAREHOUSE</div>
-        </section>
-        <div class="auth-side-note">PRECISION IN EVERY<br>MATERIAL MOVEMENT.</div>
+    <div v-if="!auth.ready" class="boot-screen">
+      <div class="boot-mark">J4<span> / OPS</span></div><div class="boot-progress"></div><p>INITIALIZING MATERIAL CONTROL</p>
+    </div>
+    <main v-else-if="!auth.user" class="login-layout">
+      <section class="login-visual">
+        <div class="login-brand"><img src="https://www.disnakerja.com/wp-content/uploads/2020/12/PT-Golden-Victory-Manufacturies.jpg" alt="Golden Victory"><span>J4 MATERIAL OPERATIONS</span></div>
+        <div class="login-headline"><span class="eyebrow">RAW MATERIAL CONTROL SYSTEM</span><h1>CONTROL<br>THE FLOW.</h1><p>One operational view for materials, warehouse stock, production supply and dispatch.</p></div>
+        <div class="login-foot"><span>GOLDEN VICTORY / J4</span><span>AUTHORIZED ACCESS ONLY</span></div>
+      </section>
+      <section class="login-panel"><div class="login-panel-inner"><span class="eyebrow">SECURE WORKSPACE</span><h2>Welcome back.</h2><p>Sign in with your authorized Google account to continue.</p><button class="auth-google-button" @click="auth.login()">Continue with Google <span>↗</span></button><p v-if="auth.error" class="auth-error">{{auth.error}}</p><small>ACCESS IS MONITORED AND ROLE-RESTRICTED.</small></div></section>
+    </main>
+    <div v-else class="ops-shell">
+      <aside class="ops-sidebar" :class="{'is-open':mobileMenuOpen}">
+        <div class="ops-brand">
+          <img src="https://www.disnakerja.com/wp-content/uploads/2020/12/PT-Golden-Victory-Manufacturies.jpg" alt="Golden Victory">
+          <div><strong>J4<span> / CONTROL</span></strong><small>RAW MATERIAL OPERATIONS</small></div>
+          <button class="sidebar-close" aria-label="Close menu" @click="mobileMenuOpen=false"><X :size="18"/></button>
+        </div>
+        <div class="sidebar-site"><span class="site-pulse"></span><div><b>WAREHOUSE J4</b><small>PRODUCTION SUPPLY NETWORK</small></div><span class="site-code">01</span></div>
+        <nav class="ops-navigation" aria-label="Main navigation">
+          <div v-for="group in groups" :key="group.name" class="ops-nav-group">
+            <div class="ops-nav-heading">{{group.name}}</div>
+            <button v-for="item in group.items" :key="item.id" class="ops-nav-link" :class="{'is-active':active===item.id}" @click="active=item.id">
+              <span class="ops-nav-icon"><component :is="item.icon" :size="17" :stroke-width="1.8"/></span><span>{{item.label}}</span><span v-if="active===item.id" class="ops-nav-active"></span>
+            </button>
+          </div>
+        </nav>
+        <div class="ops-sidebar-bottom">
+          <div class="ops-connection"><span :class="['connection-light',warehouse.connected?'online':'']"></span><div><b>{{warehouse.connected?'DATABASE CONNECTED':'CONNECTING DATABASE'}}</b><small>{{warehouse.connected?'Realtime sync active':'Checking connection'}}</small></div></div>
+          <div class="ops-account"><div class="ops-avatar">{{userLabel.slice(0,1).toUpperCase()}}</div><div class="ops-account-copy"><b>{{userLabel}}</b><small>Signed in</small></div><button class="ops-logout" title="Sign out" @click="auth.logout()"><LogOut :size="17"/></button></div>
+        </div>
+      </aside>
+      <button v-if="mobileMenuOpen" class="ops-scrim" aria-label="Close navigation" @click="mobileMenuOpen=false"></button>
+      <main class="ops-main">
+        <header class="ops-topbar">
+          <div class="ops-topbar-left"><button class="ops-mobile-menu" aria-label="Open navigation" @click="mobileMenuOpen=true"><Menu :size="20"/></button><div class="ops-crumb"><span>J4 OPERATIONS</span><b>/</b><strong>{{currentView.label}}</strong></div></div>
+          <div class="ops-topbar-right"><div class="ops-live"><span :class="['connection-light',warehouse.connected?'online':'']"></span>{{warehouse.connected?'LIVE DATABASE':'SYNCING'}}</div><div class="ops-top-user"><span class="ops-top-avatar">{{userLabel.slice(0,1).toUpperCase()}}</span>{{userLabel}}</div></div>
+        </header>
+        <div class="ops-content">
+          <div class="ops-page-heading"><div><div class="ops-kicker"><span>OPERATIONS CENTER</span><i></i>{{currentView.group}}</div><h1>{{currentView.label}}</h1><p>{{currentView.description}}</p></div><div class="ops-heading-meta"><span>FACILITY</span><b>J4 / INDONESIA</b><small>RAW MATERIAL CONTROL</small></div></div>
+          <div v-if="auth.error && auth.user" class="system-notice"><strong>ACCOUNT NOTICE</strong><span>{{auth.error}}</span></div>
+          <div v-if="warehouse.warnings.length" class="system-notice"><strong>DATA NOTICE</strong><span>{{warehouse.warnings.join(' · ')}}. Core inventory remains available; optional settings may not sync until Firebase Rules permit access.</span></div>
+          <section v-if="warehouse.loading" class="system-state"><div class="state-spinner"></div><h3>Loading warehouse records</h3><p>Syncing materials, supply plans, stock balances and transactions.</p></section>
+          <section v-else-if="warehouse.errors.length" class="system-state system-state-error"><h3>Warehouse data unavailable</h3><p>{{warehouse.errors.join(' · ')}}</p><small>Check Firebase Realtime Database access rules and connection before recording stock movements.</small></section>
+          <template v-else>
+            <DashboardView v-if="active==='dashboard'"/>
+            <ItemsView v-else-if="active==='items'"/>
+            <PlansView v-else-if="active==='plans'"/>
+            <WarehouseMapView v-else-if="active==='warehouse'"/>
+            <PickingView v-else-if="active==='picking'"/>
+            <HistoryView v-else-if="active==='history'"/>
+            <StockView v-else-if="active==='stock'"/>
+            <InventoryIntelligenceView v-else-if="active==='intelligence'"/>
+            <SettingsView v-else-if="active==='settings'"/>
+          </template>
+          <footer class="ops-footer"><span>© J4 RAW MATERIAL CONTROL</span><span>INVENTORY <i>·</i> STORAGE <i>·</i> SUPPLY <i>·</i> DISPATCH</span></footer>
+        </div>
       </main>
-    </template>
-    <template v-else>
-      <div class="workspace">
-        <aside class="sidebar" :class="{ 'sidebar-open':mobileMenuOpen }">
-          <div class="sidebar-brand">
-            <img src="https://www.disnakerja.com/wp-content/uploads/2020/12/PT-Golden-Victory-Manufacturies.jpg" alt="Golden Victory">
-            <div><strong>RAW MATERIAL</strong><small>CONTROL / J4</small></div>
-            <button class="sidebar-close" aria-label="Close menu" @click="mobileMenuOpen=false"><X :size="19"/></button>
-          </div>
-          <div class="sidebar-context"><span class="context-dot"></span><span>WAREHOUSE WORKSPACE</span><span class="context-code">J4</span></div>
-          <nav class="side-navigation" aria-label="Main navigation">
-            <div v-for="group in groups" :key="group.name" class="side-group">
-              <p class="side-group-label">{{group.name}}</p>
-              <button v-for="item in group.items" :key="item.id" class="side-link" :class="{selected:active===item.id}" @click="active=item.id">
-                <component :is="item.icon" :size="18" :stroke-width="1.8"/>
-                <span>{{item.label}}</span>
-                <span v-if="active===item.id" class="selected-marker"></span>
-              </button>
-            </div>
-          </nav>
-          <div class="sidebar-bottom">
-            <div class="sidebar-status"><span :class="['status-indicator',warehouse.connected?'connected':'']"></span><div><strong>{{warehouse.connected?'CONNECTED':'SYNC STATUS'}}</strong><small>{{warehouse.connected?'Database synchronized':'Checking connection'}}</small></div></div>
-            <div class="sidebar-user"><div class="user-avatar"><CircleUserRound :size="19"/></div><div class="user-copy"><strong>{{userLabel}}</strong><small>Signed in</small></div><button class="logout-button" title="Sign out" @click="auth.logout()"><LogOut :size="17"/></button></div>
-          </div>
-        </aside>
-        <button v-if="mobileMenuOpen" class="sidebar-scrim" aria-label="Close navigation" @click="mobileMenuOpen=false"></button>
-        <main class="main-workspace">
-          <header class="workspace-topbar">
-            <div class="topbar-left">
-              <button class="mobile-menu-button" aria-label="Open navigation" @click="mobileMenuOpen=true"><Menu :size="21"/></button>
-              <div class="breadcrumb"><span>J4 WAREHOUSE</span><b>/</b><strong>{{currentView.label}}</strong></div>
-            </div>
-            <div class="topbar-right">
-              <div class="live-state"><span :class="['status-indicator',warehouse.connected?'connected':'']"></span>{{warehouse.connected?'LIVE DATA':'SYNCING'}}</div>
-              <div class="topbar-user"><span class="topbar-avatar">{{userLabel.slice(0,1).toUpperCase()}}</span><span>{{userLabel}}</span></div>
-            </div>
-          </header>
-          <div class="page-canvas">
-            <div class="page-intro">
-              <div><div class="page-overline">{{currentView.group}} <span>/</span> J4 OPERATIONS</div><h1>{{currentView.label}}</h1><p>{{currentView.description}}</p></div>
-              <div class="page-date-stamp"><span>WORKSPACE</span><strong>J4 / 01</strong></div>
-            </div>
-            <section v-if="auth.error && auth.user" class="system-notice"><strong>ACCOUNT NOTICE</strong><span>{{auth.error}}</span></section>
-            <section v-if="warehouse.warnings.length" class="system-notice"><strong>OPTIONAL DATA NOTICE</strong><span>{{warehouse.warnings.join(' · ')}}. Core inventory remains available; optional settings may not sync until Firebase Rules permit access.</span></section>
-            <section v-if="warehouse.loading" class="system-state"><div class="state-spinner"></div><h3>Loading warehouse records</h3><p>Syncing materials, supply plans, stock balances and transactions.</p></section>
-            <section v-else-if="warehouse.errors.length" class="system-state system-state-error"><h3>Warehouse data unavailable</h3><p>{{warehouse.errors.join(' · ')}}</p><small>Check Firebase Realtime Database access rules and connection before recording stock movements.</small></section>
-            <template v-else>
-              <DashboardView v-if="active==='dashboard'"/>
-              <ItemsView v-else-if="active==='items'"/>
-              <PlansView v-else-if="active==='plans'"/>
-              <WarehouseMapView v-else-if="active==='warehouse'"/>
-              <PickingView v-else-if="active==='picking'"/>
-              <HistoryView v-else-if="active==='history'"/>
-              <StockView v-else-if="active==='stock'"/>
-              <InventoryIntelligenceView v-else-if="active==='intelligence'"/>
-              <SettingsView v-else-if="active==='settings'"/>
-            </template>
-            <footer class="workspace-footer"><span>RAW MATERIAL CONTROL — J4</span><span>INVENTORY / STORAGE / SUPPLY / DISPATCH</span></footer>
-          </div>
-        </main>
-      </div>
-    </template>
+    </div>
   </div>
 </template>

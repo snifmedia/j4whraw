@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
 import './style.css'
+import './operations-template.css'
 
 const formatNumber = value => {
   if (value === null || value === undefined || value === '') return value ?? ''
