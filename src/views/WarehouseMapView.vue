@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { push, ref as dbRef, update } from 'firebase/database'
 import { db } from '../services/firebase'
 import { useAuthStore } from '../stores/auth'
@@ -11,39 +11,8 @@ const building=ref('K1'), search=ref(''), showBlockForm=ref(false), editing=ref(
 const blockCode=ref(''), blockName=ref(''), blockNotes=ref(''), busy=ref(false)
 const selectedBlock=ref(null), allocationItem=ref(''), allocationQty=ref(null)
 const isController=computed(()=>auth.isStockController)
-const legacyMigrationDone=ref(false)
-// One-way, idempotent migration: copy legacy block_stock quantities into
-// items/<itemId>/locations/<blockId>. Legacy data is deliberately retained
-// until the new structure has been verified in production.
-watch(()=>store.loading,async loading=>{
- if(loading||legacyMigrationDone.value||!isController.value)return
- legacyMigrationDone.value=true
- const blocks=store.warehouse_blocks||{}, legacy=store.block_stock||{}, changes={}
- const resolveId=key=>{
-  if(store.items?.[key])return key
-  const normalized=String(key||'').trim().toUpperCase()
-  return store.itemList.find(item=>[item.id,item.material_no,item.item_uid,item.uid].some(value=>String(value||'').trim().toUpperCase()===normalized))?.id||null
- }
- const add=(blockId,itemKey,value)=>{
-  if(!blocks[blockId])return
-  const itemId=resolveId(itemKey),qty=Number(value?.qty??value?.quantity??value?.allocated_qty??value?.stock??value)
-  if(!itemId||!Number.isFinite(qty)||qty<=0)return
-  const current=Number(store.items?.[itemId]?.locations?.[blockId]?.qty??store.items?.[itemId]?.locations?.[blockId]??0)
-  if(current!==qty)changes['items/'+itemId+'/locations/'+blockId]=qty
- }
- for(const [outerKey,records] of Object.entries(legacy)){
-  if(!records||typeof records!=='object')continue
-  const nested=records.items||records.allocations||records.stock||records
-  if(blocks[outerKey]){
-   for(const [itemKey,value] of Object.entries(nested))if(!['items','allocations','stock','updated_at'].includes(itemKey))add(outerKey,itemKey,value)
-  }else{
-   for(const [blockId,value] of Object.entries(nested))add(blockId,outerKey,value)
-  }
- }
- if(!Object.keys(changes).length)return
- try{await update(dbRef(db),changes);console.info('Legacy warehouse allocations migrated into Item Master locations:',Object.keys(changes).length)}
- catch(error){legacyMigrationDone.value=false;console.warn('Legacy warehouse allocation migration failed:',error.message);alert('Warehouse allocation migration failed: '+error.message+'. Check Firebase Rules for write access to items/<itemId>/locations.')}
-},{immediate:true})
+// Legacy block_stock remains read-only; no automatic migration runs when this view opens.
+
 // Normalize legacy keys and allocation layouts while keeping Item Master as the
 // only source of material descriptions and stock totals.
 const normalizeBuilding = value => {
