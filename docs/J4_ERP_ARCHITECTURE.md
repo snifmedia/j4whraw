@@ -139,6 +139,9 @@ The current feature branch adds schema-neutral inspection screens for:
 - `warehouse_blocks` (shown as existing block records; not yet certified as storage bins),
 - `block_stock` (shown as existing block stock records; not yet reconciled as the authoritative location ledger),
 - `transactions` (shown as legacy movement history).
+- `member_roles` (included in the schema audit as field names and value types only).
+
+A dedicated **Database Schema Audit** page profiles the subscribed legacy paths by top-level record count, object/primitive record counts, observed field names, field coverage, and value types. It intentionally does not display record values or infer business meaning. This helps prepare a repeatable schema review without exposing material or member payloads.
 
 Material Master and Supply Planning registers display all records returned by their existing subscriptions. Dashboard preview lists remain intentionally limited for readability.
 
