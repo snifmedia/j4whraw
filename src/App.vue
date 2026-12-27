@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
-  Activity, Archive, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, BarChart3,
+  Activity, Archive, Database, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, BarChart3,
   Bell, Boxes, Building2, ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck,
   ClipboardList, Command, Factory, FileClock, FileText, Gauge, Layers3, LogOut,
   MapPin, Menu, Package, PackageCheck, PackageSearch, PanelLeftClose, Plus,
