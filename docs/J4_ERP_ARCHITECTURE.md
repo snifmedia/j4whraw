@@ -130,3 +130,16 @@ UI visibility is not a security boundary. All writes must be validated by Fireba
 - No writes, deletion, migration, or bulk backfill of live warehouse records.
 - No change to the existing `dispatchPicking` business logic.
 - No claim that placeholder module navigation is an operational workflow.
+
+
+## 9. Phase 2 implementation status (read-only)
+
+The current feature branch adds schema-neutral inspection screens for:
+- `master_options` (shown as raw options; not yet classified into categories or UoM),
+- `warehouse_blocks` (shown as existing block records; not yet certified as storage bins),
+- `block_stock` (shown as existing block stock records; not yet reconciled as the authoritative location ledger),
+- `transactions` (shown as legacy movement history).
+
+Material Master and Supply Planning registers display all records returned by their existing subscriptions. Dashboard preview lists remain intentionally limited for readability.
+
+These screens are read-only. They do not create, edit, delete, rename, or migrate any RTDB records. Field labels and location semantics must not be inferred from this generic inspection view. The next gate is a verified export / schema sample from the live database and current security rules, followed by a reviewed field mapping and reconciliation report.
