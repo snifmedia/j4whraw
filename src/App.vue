@@ -25,8 +25,10 @@ const initials = computed(() => userLabel.value.split(/[ @._-]/).filter(Boolean)
 const itemCount = computed(() => Object.keys(warehouseStore.items || {}).length)
 const planCount = computed(() => Object.keys(warehouseStore.supply_plans || {}).length)
 const transactionRows = computed(() => Object.entries(warehouseStore.transactions || {}).map(([id, row]) => ({ id, ...row })).sort((a,b) => Number(b.timestamp || 0) - Number(a.timestamp || 0)).slice(0,8))
-const itemRows = computed(() => Object.entries(warehouseStore.items || {}).map(([id, row]) => ({ id, ...row })).slice(0,8))
-const planRows = computed(() => Object.entries(warehouseStore.supply_plans || {}).map(([id, row]) => ({ id, ...row })).slice(0,6))
+const allItemRows = computed(() => Object.entries(warehouseStore.items || {}).map(([id, row]) => ({ id, ...row })))
+const allPlanRows = computed(() => Object.entries(warehouseStore.supply_plans || {}).map(([id, row]) => ({ id, ...row })))
+const itemRows = computed(() => allItemRows.value.slice(0,8))
+const planRows = computed(() => allPlanRows.value.slice(0,6))
 const number = value => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(Number(value || 0))
 const dateTime = value => {
   const n = Number(value || 0)
@@ -194,15 +196,15 @@ onUnmounted(() => warehouseStore.stop())
           <div class="page-heading"><div><div class="eyebrow">MASTER DATA / J4</div><h1>Material Master</h1><p>Central register of manufacturing raw materials.</p></div><span class="date-chip"><Package :size="15" /> {{ number(itemCount) }} records</span></div>
           <section class="panel"><div class="panel-header"><div><h2>Registered Materials</h2><p>Read-only view of the existing live material records.</p></div></div>
             <div v-if="!itemRows.length" class="empty-state"><div class="empty-icon"><Package :size="22" /></div><strong>No material records available</strong><span>Records will appear here when present in the current Firebase material path.</span></div>
-            <div v-else class="table-wrap"><table><thead><tr><th>MATERIAL NAME</th><th>MATERIAL NO.</th><th>ERP CODE</th><th>CATEGORY</th><th>UOM</th><th>ON-HAND</th></tr></thead><tbody><tr v-for="item in itemRows" :key="item.id"><td><strong class="cell-primary">{{ item.nama || item.item_name || item.name || 'Unnamed material' }}</strong></td><td>{{ item.material_no || item.id }}</td><td>{{ item.erp_code || '—' }}</td><td>{{ item.category || '—' }}</td><td>{{ item.uom || '—' }}</td><td class="qty-cell">{{ number(item.stok) }}</td></tr></tbody></table></div>
+            <div v-else class="table-wrap"><table><thead><tr><th>MATERIAL NAME</th><th>MATERIAL NO.</th><th>ERP CODE</th><th>CATEGORY</th><th>UOM</th><th>LEGACY STOCK QTY</th></tr></thead><tbody><tr v-for="item in allItemRows" :key="item.id"><td><strong class="cell-primary">{{ item.nama || item.item_name || item.name || 'Unnamed material' }}</strong></td><td>{{ item.material_no || item.id }}</td><td>{{ item.erp_code || '—' }}</td><td>{{ item.category || '—' }}</td><td>{{ item.uom || '—' }}</td><td class="qty-cell">{{ number(item.stok) }}</td></tr></tbody></table></div>
           </section>
         </template>
 
         <template v-else-if="activePage==='supply-plans'">
           <div class="page-heading"><div><div class="eyebrow">PLANNING / J4</div><h1>Supply Planning</h1><p>Manufacturing material requirements and supply execution plan.</p></div><span class="date-chip"><ClipboardList :size="15" /> {{ number(planCount) }} plans</span></div>
           <section class="panel"><div class="panel-header"><div><h2>Supply Plan Register</h2><p>Existing planning records from Firebase.</p></div></div>
-            <div v-if="!planRows.length" class="empty-state"><div class="empty-icon"><ClipboardList :size="22" /></div><strong>No supply plans available</strong><span>Supply plan workflows will be enabled in a later implementation phase.</span></div>
-            <div v-else class="table-wrap"><table><thead><tr><th>WORK NOTE NO.</th><th>MATERIAL</th><th>DESTINATION</th><th>PLANNED QTY</th><th>ACTUAL QTY</th><th>STATUS</th></tr></thead><tbody><tr v-for="plan in planRows" :key="plan.id"><td><strong class="cell-primary">{{ plan.work_no || '—' }}</strong></td><td>{{ plan.material_no || plan.item_name || plan.item_uid || '—' }}</td><td>{{ plan.destination || '—' }}</td><td class="qty-cell">{{ number(plan.qty_plan) }}</td><td class="qty-cell">{{ number(plan.qty_aktual ?? plan.qty_actual) }}</td><td><span class="status-tag" :class="statusTone(plan.status)">{{ titleCase(plan.status || 'Open') }}</span></td></tr></tbody></table></div>
+            <div v-if="!allPlanRows.length" class="empty-state"><div class="empty-icon"><ClipboardList :size="22" /></div><strong>No supply plans available</strong><span>Supply plan workflows will be enabled in a later implementation phase.</span></div>
+            <div v-else class="table-wrap"><table><thead><tr><th>WORK NOTE NO.</th><th>MATERIAL</th><th>DESTINATION</th><th>PLANNED QTY</th><th>ACTUAL QTY</th><th>STATUS</th></tr></thead><tbody><tr v-for="plan in allPlanRows" :key="plan.id"><td><strong class="cell-primary">{{ plan.work_no || '—' }}</strong></td><td>{{ plan.material_no || plan.item_name || plan.item_uid || '—' }}</td><td>{{ plan.destination || '—' }}</td><td class="qty-cell">{{ number(plan.qty_plan) }}</td><td class="qty-cell">{{ number(plan.qty_aktual ?? plan.qty_actual) }}</td><td><span class="status-tag" :class="statusTone(plan.status)">{{ titleCase(plan.status || 'Open') }}</span></td></tr></tbody></table></div>
           </section>
         </template>
 
