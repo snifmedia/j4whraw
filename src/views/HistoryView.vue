@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { update, ref as dbRef } from 'firebase/database'
 import { db } from '../services/firebase'
 import { useAuthStore } from '../stores/auth'
@@ -29,28 +29,38 @@ async function deleteStockOpname(transaction) {
 }
 const query = ref('')
 const movement = ref('ALL')
+const page = ref(1)
+const pageSize = 50
+const planIndex = computed(() => new Map(store.planList.map(plan => [plan.id, plan])))
 const brandFor = transaction => String(transaction.brand || store.items[transaction.item_uid]?.brand || 'NIKE').toUpperCase() === 'JORDAN' ? 'JORDAN' : 'NIKE'
-const planFor = transaction => store.planList.find(p => p.id === transaction.plan_id) || { work_no: transaction.work_no, erp_code: transaction.erp_code, plan_reference: transaction.plan_reference, destination: transaction.destination }
+const planFor = transaction => planIndex.value.get(transaction.plan_id) || { work_no: transaction.work_no, erp_code: transaction.erp_code, plan_reference: transaction.plan_reference, destination: transaction.destination }
 const destinationFor = transaction => {
   const plan = planFor(transaction)
   const destination = transaction.destination || plan.destination || ''
   return String(destination).toUpperCase() === 'FG' ? 'FINISH GOODS' : (destination || '—')
 }
-const rows = computed(() => store.transactionList.filter(t => {
-  const type = String(t.type || 'PICKING_ACTUAL').toUpperCase()
-  if (movement.value !== 'ALL' && type !== movement.value) return false
-  const item = store.items[t.item_uid] || {}
-  const plan = planFor(t)
-  const haystack = [t.work_no, t.reference, t.material_no, t.item_name, item.material_no, item.nama_id, t.operator, t.note, destinationFor(t), t.erp_code || plan.erp_code, t.plan_reference || plan.plan_reference].join(' ').toLowerCase()
-  return haystack.includes(query.value.trim().toLowerCase())
-}).sort((a,b) => {
-  const aPlan = planFor(a), bPlan = planFor(b)
-  const workCompare = String(a.work_no || a.reference || '').localeCompare(String(b.work_no || b.reference || ''), undefined, {numeric:true,sensitivity:'base'})
-  if (workCompare) return workCompare
-  const destinationCompare = destinationFor(a).localeCompare(destinationFor(b), undefined, {numeric:true,sensitivity:'base'})
-  if (destinationCompare) return destinationCompare
-  return Number(b.timestamp ?? b.at ?? 0) - Number(a.timestamp ?? a.at ?? 0)
-}).slice(0, 250))
+const filteredRows = computed(() => {
+  const search = query.value.trim().toLowerCase()
+  return store.transactionList.filter(t => {
+    const type = String(t.type || 'PICKING_ACTUAL').toUpperCase()
+    if (movement.value !== 'ALL' && type !== movement.value) return false
+    if (!search) return true
+    const item = store.items[t.item_uid] || {}
+    const plan = planFor(t)
+    const haystack = [t.work_no, t.reference, t.material_no, t.item_name, item.material_no, item.nama_id, t.operator, t.note, destinationFor(t), t.erp_code || plan.erp_code, t.plan_reference || plan.plan_reference].join(' ').toLowerCase()
+    return haystack.includes(search)
+  }).sort((a,b) => {
+    const workCompare = String(a.work_no || a.reference || '').localeCompare(String(b.work_no || b.reference || ''), undefined, {numeric:true,sensitivity:'base'})
+    if (workCompare) return workCompare
+    const destinationCompare = destinationFor(a).localeCompare(destinationFor(b), undefined, {numeric:true,sensitivity:'base'})
+    if (destinationCompare) return destinationCompare
+    return Number(b.timestamp ?? b.at ?? 0) - Number(a.timestamp ?? a.at ?? 0)
+  })
+})
+const pageCount = computed(() => Math.max(1, Math.ceil(filteredRows.value.length / pageSize)))
+const rows = computed(() => filteredRows.value.slice((page.value - 1) * pageSize, page.value * pageSize))
+watch([query, movement], () => { page.value = 1 })
+watch(pageCount, count => { if (page.value > count) page.value = count })
 const statusTypeLabel = value => {
   const label = String(value || '—').trim()
   if (label.toLowerCase() === 'selesai') return 'Completed'
@@ -67,7 +77,7 @@ const dateLabel = value => {
   <section class="panel">
     <div class="panel-head">
       <div><p class="eyebrow">AUDIT &amp; TRACEABILITY</p><h3>Transaction History</h3></div>
-      <span class="subtle">{{ $fmtNumber(rows.length) }} records</span>
+      <span class="subtle">{{ $fmtNumber(filteredRows.length) }} records</span>
     </div>
     <div class="toolbar wrap">
       <input v-model="query" class="field search-field" type="search" placeholder="Search Work Note, ERP Code, Paikong, item, destination…">
@@ -90,7 +100,7 @@ const dateLabel = value => {
             <td><span class="brand-label" :class="brandFor(t) === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{brandFor(t)}}</span></td><td>{{ t.material_no || store.items[t.item_uid]?.material_no || '—' }}</td>
             <td class="item-name-cell">
               <div class="item-cell">
-                <img v-if="t.foto_url || store.items[t.item_uid]?.foto_url" :src="t.foto_url || store.items[t.item_uid]?.foto_url" class="item-photo" alt="Material">
+                <img v-if="t.foto_url || store.items[t.item_uid]?.foto_url" :src="t.foto_url || store.items[t.item_uid]?.foto_url" loading="lazy" decoding="async" class="item-photo" alt="Material">
                 <span>{{ t.item_name || store.items[t.item_uid]?.nama_id || '—' }}</span>
               </div>
             </td>
@@ -99,7 +109,7 @@ const dateLabel = value => {
             <td>{{ String(t.operator || '—').toUpperCase() }}</td>
             <td>
               <a v-if="t.proof_url" :href="t.proof_url" target="_blank" rel="noopener noreferrer">
-                <img :src="t.proof_url" class="item-photo" alt="Handover proof">
+                <img :src="t.proof_url" loading="lazy" decoding="async" class="item-photo" alt="Handover proof">
               </a>
               <span v-else class="subtle">No photo</span>
             </td>
@@ -108,6 +118,14 @@ const dateLabel = value => {
           <tr v-if="!rows.length"><td colspan="14" class="empty-state">No transactions match this filter.</td></tr>
         </tbody>
       </table>
+    </div>
+    <div class="toolbar wrap mt-4" style="justify-content:space-between;align-items:center">
+      <span class="subtle">Showing {{filteredRows.length ? ((page - 1) * pageSize + 1) : 0}}–{{Math.min(page * pageSize, filteredRows.length)}} of {{$fmtNumber(filteredRows.length)}} records</span>
+      <div class="toolbar">
+        <button class="btn btn-light" type="button" :disabled="page <= 1" @click="page--">Previous</button>
+        <span class="subtle">Page {{page}} / {{pageCount}}</span>
+        <button class="btn btn-light" type="button" :disabled="page >= pageCount" @click="page++">Next</button>
+      </div>
     </div>
     <p class="migration-note">Picking dispatch records are protected to preserve stock and audit consistency. Team Leaders can reverse a stock count only when no later stock movement has changed its resulting balance.</p>
   </section>
