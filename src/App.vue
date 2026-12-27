@@ -9,6 +9,7 @@ import {
 } from 'lucide-vue-next'
 import { useAuthStore } from './stores/auth'
 import { useWarehouseStore } from './stores/warehouse'
+import LegacyMasterView from './views/LegacyMasterView.vue'
 
 const auth = useAuthStore()
 const warehouseStore = useWarehouseStore()
@@ -186,6 +187,9 @@ onUnmounted(() => warehouseStore.stop())
           <div class="page-footnote"><ShieldCheck :size="15" /> Dashboard values are read from existing Firebase paths. No live inventory data has been migrated or overwritten.</div>
         </template>
 
+        <template v-else-if="['categories','units','locations','warehouses','stock-location','movements'].includes(activePage)">
+          <LegacyMasterView :mode="activePage" :title="pageTitle" :master-options="warehouseStore.master_options" :warehouse-blocks="warehouseStore.warehouse_blocks" :block-stock="warehouseStore.block_stock" :transactions="warehouseStore.transactions" />
+        </template>
         <template v-else-if="activePage==='materials'">
           <div class="page-heading"><div><div class="eyebrow">MASTER DATA / J4</div><h1>Material Master</h1><p>Central register of manufacturing raw materials.</p></div><span class="date-chip"><Package :size="15" /> {{ number(itemCount) }} records</span></div>
           <section class="panel"><div class="panel-header"><div><h2>Registered Materials</h2><p>Read-only view of the existing live material records.</p></div></div>
