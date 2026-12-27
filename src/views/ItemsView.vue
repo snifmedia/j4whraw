@@ -21,7 +21,6 @@ const selected = ref(null)
 const importing = ref(false)
 const importInput = ref(null)
 const photoBusy = ref(false)
-const legacyAreaMigrationDone = ref(false)
 // Legacy area values remain unchanged; no automatic live-data migration runs on page load.
 
 const masterOptions = computed(() => store.master_options || {})
