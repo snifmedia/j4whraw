@@ -11,6 +11,15 @@ import { useAuthStore } from './stores/auth'
 import { useWarehouseStore } from './stores/warehouse'
 import LegacyMasterView from './views/LegacyMasterView.vue'
 import SchemaAuditView from './views/SchemaAuditView.vue'
+import DashboardView from './views/DashboardView.vue'
+import ItemsView from './views/ItemsView.vue'
+import PlansView from './views/PlansView.vue'
+import StockView from './views/StockView.vue'
+import HistoryView from './views/HistoryView.vue'
+import SettingsView from './views/SettingsView.vue'
+import InventoryIntelligenceView from './views/InventoryIntelligenceView.vue'
+import WarehouseMapView from './views/WarehouseMapView.vue'
+import PickingView from './components/PickingView.vue'
 
 const auth = useAuthStore()
 const warehouseStore = useWarehouseStore()
@@ -69,6 +78,7 @@ const selectPage = item => {
   sidebarOpen.value = false
 }
 const goOverview = () => selectPage(navGroups[0].items[0])
+const legacyView = computed(() => ({ overview: DashboardView, materials: ItemsView, 'supply-plans': PlansView, 'stock-overview': StockView, movements: HistoryView, picking: PickingView, dispatch: PickingView, 'dispatch-history': HistoryView, traceability: InventoryIntelligenceView, reports: InventoryIntelligenceView, warehouses: WarehouseMapView, settings: SettingsView }[activePage.value] || null))
 
 watch(() => auth.user, user => {
   if (user) warehouseStore.start()
@@ -149,7 +159,8 @@ onUnmounted(() => warehouseStore.stop())
       </header>
 
       <main class="page-content">
-        <template v-if="activePage==='overview'">
+        <component v-if="legacyView" :is="legacyView" />
+        <template v-else-if="activePage==='overview'">
           <div class="page-heading">
             <div><div class="eyebrow">MANUFACTURING RESOURCE OPERATIONS <span class="heading-separator">/</span> J4</div><h1>Executive Overview</h1><p>Live visibility across raw material warehouse operations.</p></div>
             <div class="heading-actions"><span class="date-chip"><Activity :size="15" /> Live database view</span></div>
