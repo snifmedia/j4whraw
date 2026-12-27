@@ -32,5 +32,8 @@ Existing data paths subscribed by the retained warehouse store:
 
 The existing `dispatchPicking` Cloud Function remains in `functions/`. Deploy it only through an authorized Firebase account.
 
+## Architecture
+See [J4 Manufacturing Raw Material ERP Architecture](docs/J4_ERP_ARCHITECTURE.md) for the target module structure, inventory invariants, role matrix, legacy-path mapping, and safe rollout plan.
+
 ## Rebuild status
 The previous UI pages, view components, charts, map UI, legacy scripts and old styles have been removed from the active application tree. The current App.vue is a minimal Firebase-connected foundation, ready for the new ERP interface to be implemented.
