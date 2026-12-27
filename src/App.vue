@@ -10,6 +10,7 @@ import {
 import { useAuthStore } from './stores/auth'
 import { useWarehouseStore } from './stores/warehouse'
 import LegacyMasterView from './views/LegacyMasterView.vue'
+import SchemaAuditView from './views/SchemaAuditView.vue'
 
 const auth = useAuthStore()
 const warehouseStore = useWarehouseStore()
@@ -53,7 +54,7 @@ const navGroups = [
   { label:'Planning', items:[{ id:'supply-plans', label:'Supply Planning', icon:ClipboardList }, { id:'requirements', label:'Material Requirements', icon:BarChart3 }, { id:'reservations', label:'Reservations', icon:ShieldCheck }, { id:'shortages', label:'Shortage Monitor', icon:Activity }] },
   { label:'Outbound', items:[{ id:'picking', label:'Picking', icon:PackageCheck }, { id:'dispatch', label:'Material Dispatch', icon:Truck }, { id:'dispatch-history', label:'Dispatch History', icon:FileClock }] },
   { label:'Reports', items:[{ id:'reports', label:'Reports & Analytics', icon:BarChart3 }] },
-  { label:'System', items:[{ id:'users', label:'User & Access', icon:Users }, { id:'audit', label:'Activity Log', icon:FileText }, { id:'settings', label:'System Settings', icon:Settings2 }] }
+  { label:'System', items:[{ id:'users', label:'User & Access', icon:Users }, { id:'audit', label:'Activity Log', icon:FileText }, { id:'schema-audit', label:'Database Schema Audit', icon:Database }, { id:'settings', label:'System Settings', icon:Settings2 }] }
 ]
 const currentItem = computed(() => navGroups.flatMap(g => g.items).find(i => i.id === activePage.value) || navGroups[0].items[0])
 const pageTitle = computed(() => currentItem.value.label)
@@ -191,6 +192,9 @@ onUnmounted(() => warehouseStore.stop())
 
         <template v-else-if="['categories','units','locations','warehouses','stock-location','movements'].includes(activePage)">
           <LegacyMasterView :mode="activePage" :title="pageTitle" :master-options="warehouseStore.master_options" :warehouse-blocks="warehouseStore.warehouse_blocks" :block-stock="warehouseStore.block_stock" :transactions="warehouseStore.transactions" />
+        </template>
+        <template v-else-if="activePage==='schema-audit'">
+          <SchemaAuditView :datasets="{ items: warehouseStore.items, supply_plans: warehouseStore.supply_plans, balances: warehouseStore.balances, transactions: warehouseStore.transactions, master_options: warehouseStore.master_options, warehouse_blocks: warehouseStore.warehouse_blocks, block_stock: warehouseStore.block_stock, member_roles: auth.memberRoles }" />
         </template>
         <template v-else-if="activePage==='materials'">
           <div class="page-heading"><div><div class="eyebrow">MASTER DATA / J4</div><h1>Material Master</h1><p>Central register of manufacturing raw materials.</p></div><span class="date-chip"><Package :size="15" /> {{ number(itemCount) }} records</span></div>
