@@ -1,9 +1,9 @@
 name: Vue Migration Build
 on:
   push:
-    branches: [main, migration/vue3-vite]
+    branches: [main, migration/vue3-vite, feature/j4-manufacturing-erp-foundation, feature/restore-legacy-modules-erp-ui]
   pull_request:
-    branches: [main]
+    branches: [main, feature/j4-manufacturing-erp-foundation]
   workflow_dispatch:
 jobs:
   build:
