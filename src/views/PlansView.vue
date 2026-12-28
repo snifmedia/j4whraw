@@ -11,6 +11,8 @@ const auth = useAuthStore()
 const store = useWarehouseStore()
 const search = ref('')
 const statusFilter = ref('ALL')
+const brandFilter = ref('ALL'), destinationFilter = ref('ALL'), buildingFilter = ref('ALL'), dueFilter = ref('ALL')
+const resetFilters = () => { search.value=''; statusFilter.value='ALL'; brandFilter.value='ALL'; destinationFilter.value='ALL'; buildingFilter.value='ALL'; dueFilter.value='ALL' }
 const saving = ref(false)
 const localDate = (date = new Date()) => { const y = date.getFullYear(); const m = String(date.getMonth() + 1).padStart(2, '0'); const day = String(date.getDate()).padStart(2, '0'); return `${y}-${m}-${day}` }
 const actualOf = p => Number(p.qty_aktual ?? p.qty_actual ?? 0)
@@ -34,6 +36,14 @@ const filtered = computed(() => store.planList.filter(p => {
   const status = p.status === 'SELESAI' ? 'COMPLETED' : (p.status || 'OPEN')
   if (statusFilter.value !== 'ALL' && status !== statusFilter.value) return false
   const item = store.items[p.item_uid] || {}
+  if (brandFilter.value !== 'ALL' && String(item.brand || 'NIKE').toUpperCase() !== brandFilter.value) return false
+  const destination = String(p.destination || '').toUpperCase() === 'FG' ? 'FINISH GOODS' : String(p.destination || '').toUpperCase()
+  if (destinationFilter.value !== 'ALL' && destination !== destinationFilter.value) return false
+  const building = ['H','H2'].includes(String(item.area || '').toUpperCase()) ? 'H2' : 'K1'
+  if (buildingFilter.value !== 'ALL' && building !== buildingFilter.value) return false
+  if (dueFilter.value === 'OVERDUE' && !(p.due_date && p.due_date < today && remainingOf(p) > 0)) return false
+  if (dueFilter.value === 'UPCOMING' && !(p.due_date && p.due_date >= today && remainingOf(p) > 0)) return false
+  if (dueFilter.value === 'NO_DUE' && p.due_date) return false
   return [p.work_no, p.erp_code, p.plan_reference, p.destination, item.material_no, item.nama_id].join(' ').toLowerCase().includes(search.value.trim().toLowerCase())
 }).sort((a,b) => String(a.due_date || '9999').localeCompare(String(b.due_date || '9999'))))
 const grouped = computed(() => {
@@ -173,7 +183,7 @@ async function savePlan() {
   </section>
   <section class="panel mt-4">
     <div class="panel-head"><div><p class="eyebrow">PRODUCTION SUPPLY CONTROL</p><h3>Supply Plan Overview</h3></div><button v-if="auth.isTeamLeader" class="btn btn-light" @click="exportPlans">Export Plans &amp; Balances</button></div>
-    <div class="toolbar wrap"><input v-model="search" class="field search-field" placeholder="Search No Material, ERP, Paikong, material…"><select v-model="statusFilter" class="field"><option value="ALL">All Status</option><option value="OPEN">Open</option><option value="PARTIAL">Partial</option><option value="COMPLETED">Completed</option></select></div>
+    <div class="toolbar wrap"><input v-model="search" class="field search-field" placeholder="Search Work Note, ERP, Paikong, material…"><select v-model="statusFilter" class="field"><option value="ALL">All Status</option><option value="OPEN">Open</option><option value="PARTIAL">Partial</option><option value="COMPLETED">Completed</option></select><select v-model="brandFilter" class="field"><option value="ALL">All Brands</option><option value="NIKE">Nike</option><option value="JORDAN">Jordan</option></select><select v-model="destinationFilter" class="field"><option value="ALL">All Destinations</option><option value="ASSEMBLING-B1">Assembling B1</option><option value="ASSEMBLING-B2">Assembling B2</option><option value="ASSEMBLING-B3">Assembling B3</option><option value="FINISH GOODS">Finish Goods</option></select><select v-model="buildingFilter" class="field"><option value="ALL">All Buildings</option><option value="K1">Building K1</option><option value="H2">Building H2</option></select><select v-model="dueFilter" class="field"><option value="ALL">All Due Dates</option><option value="OVERDUE">Overdue</option><option value="UPCOMING">Upcoming / Due Today</option><option value="NO_DUE">No Due Date</option></select><button type="button" class="btn btn-light" @click="resetFilters">Reset</button><span class="subtle">{{filtered.length}} / {{store.planList.length}} plans</span></div>
     <div class="table-scroll mt-4"><table><thead><tr><th>Work Note No.</th><th>ERP Code</th><th>Paikong</th><th>Brand</th><th>Material No.</th><th>Item Name</th><th>Destination</th><th>Due Date</th><th>Plan</th><th>Actual</th><th>Remaining</th><th>Status</th><th v-if="auth.isTeamLeader">Action</th></tr></thead>
       <tbody><tr v-for="p in filtered" :key="p.id"><td><strong class="plan-work-no">{{p.work_no || '—'}}</strong></td><td>{{p.erp_code || '—'}}</td><td>{{p.plan_reference || '—'}}</td><td><span class="brand-label" :class="(store.items[p.item_uid]?.brand || 'NIKE') === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{store.items[p.item_uid]?.brand || 'NIKE'}}</span></td><td>{{store.items[p.item_uid]?.material_no || p.item_uid}}</td><td class="item-name-cell">{{store.items[p.item_uid]?.nama_id || '—'}}</td><td>{{String(p.destination || '').toUpperCase()==='FG' ? 'FINISH GOODS' : p.destination}}</td><td>{{p.due_date || '—'}}</td><td>{{$fmtNumber(p.qty_plan ?? 0)}}</td><td>{{$fmtNumber(actualOf(p))}}</td><td>{{$fmtNumber(remainingOf(p))}}</td><td>{{p.status === 'SELESAI' ? 'COMPLETED' : p.status || 'OPEN'}}</td><td v-if="auth.isTeamLeader"><button type="button" class="btn btn-light" @click="deletePlan(p)">Delete</button></td></tr><tr v-if="!filtered.length"><td  :colspan="auth.isTeamLeader ? 13 : 12" class="empty-state">No supply plans found.</td></tr></tbody>
     </table></div>
