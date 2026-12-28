@@ -11,6 +11,8 @@ const auth = useAuthStore()
 const store = useWarehouseStore()
 const query = ref('')
 const area = ref('ALL')
+const brandFilter = ref('ALL'), categoryFilter = ref('ALL'), stockFilter = ref('ALL')
+const resetFilters = () => { query.value=''; area.value='ALL'; brandFilter.value='ALL'; categoryFilter.value='ALL'; stockFilter.value='ALL' }
 function normalizeArea(value) {
   const key = String(value || 'K1').trim().toUpperCase().replace(/\s+/g, '')
   return key === 'K1' ? 'K1' : ['H', 'H2'].includes(key) ? 'H2' : key
@@ -58,7 +60,12 @@ async function reserveMaterialNo(materialNo, itemUid) {
 }
 const filtered = computed(() => store.itemList.filter(i => {
   if (area.value !== 'ALL' && normalizeArea(i.area) !== area.value) return false
-  return [i.brand || 'NIKE', i.material_no, i.nama_id, i.nama_cn, i.category, itemLocationText(i), ...(Array.isArray(i.aliases) ? i.aliases : [])].join(' ').toLowerCase().includes(query.value.toLowerCase())
+  if (brandFilter.value !== 'ALL' && String(i.brand || 'NIKE').toUpperCase() !== brandFilter.value) return false
+  if (categoryFilter.value !== 'ALL' && String(i.category || '').toUpperCase() !== categoryFilter.value) return false
+  const stock=Number(i.stok||0), minimum=Number(i.min_stock||0)
+  if (stockFilter.value === 'LOW' && !(minimum > 0 && stock <= minimum)) return false
+  if (stockFilter.value === 'AVAILABLE' && !(stock > minimum)) return false
+  return [i.brand || 'NIKE', i.material_no, i.nama_id, i.nama_cn, i.category, itemLocationText(i), ...(Array.isArray(i.aliases) ? i.aliases : [])].join(' ').toLowerCase().includes(query.value.trim().toLowerCase())
 }).sort((a,b) => String(a.material_no || '').localeCompare(String(b.material_no || ''), undefined, { numeric: true })))
 function resolveMasterItem(itemKey) {
   const direct = store.items?.[itemKey]
@@ -387,7 +394,7 @@ async function importItems(event){
 <template>
   <section class="panel">
     <div class="panel-head"><div><p class="eyebrow">INVENTORY FOUNDATION</p><h3>Item Master</h3></div><div v-if="auth.isTeamLeader" class="flex items-center gap-2 flex-wrap"><button v-if="auth.isStockController" class="btn btn-light" :disabled="importing" @click="rebuildMaterialIndex">Build / Verify Index</button><button class="btn btn-light" @click="downloadTemplate">Excel Template</button><button class="btn btn-light" @click="importInput?.click()">{{importing ? "Importing…" : "Import Excel"}}</button><input ref="importInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" @change="importItems"><button class="btn btn-light" @click="exportItems">Export Excel</button><button class="btn btn-primary" @click="resetForm(); showForm=!showForm">＋ Add Item</button></div></div>
-    <div class="toolbar wrap"><input v-model="query" class="field search-field" placeholder="Search material number, name, category, block…"><select v-model="area" class="field"><option value="ALL">All Areas</option><option value="K1">Building K1</option><option value="H2">Building H2</option></select></div>
+    <div class="toolbar wrap"><input v-model="query" class="field search-field" placeholder="Search material, item, alias, location…"><select v-model="brandFilter" class="field"><option value="ALL">All Brands</option><option value="NIKE">Nike</option><option value="JORDAN">Jordan</option></select><select v-model="area" class="field"><option value="ALL">All Buildings</option><option value="K1">Building K1</option><option value="H2">Building H2</option></select><select v-model="categoryFilter" class="field"><option value="ALL">All Categories</option><option v-for="category in categoryOptions" :key="category" :value="category">{{category}}</option></select><select v-model="stockFilter" class="field"><option value="ALL">All Stock Status</option><option value="LOW">Low / Minimum</option><option value="AVAILABLE">Above Minimum</option></select><button type="button" class="btn btn-light" @click="resetFilters">Reset</button><span class="subtle">{{filtered.length}} / {{store.itemList.length}} items</span></div>
     <form v-if="showForm && auth.isTeamLeader" class="form-grid mt-4" @submit.prevent="save">
       <label>Brand<select v-model="form.brand" class="field"><option value="NIKE">NIKE</option><option value="JORDAN">JORDAN</option></select></label>
       <label>Material No<input v-model="form.material_no" class="field" required></label>
