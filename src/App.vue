@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   LayoutDashboard, Boxes, ClipboardList, Warehouse, Truck, History,
   PackageCheck, ChartNoAxesCombined, Settings, Menu, X, ChevronDown,
@@ -7,15 +7,15 @@ import {
 } from 'lucide-vue-next'
 import { useAuthStore } from './stores/auth'
 import { useWarehouseStore } from './stores/warehouse'
-import DashboardView from './views/DashboardView.vue'
-import ItemsView from './views/ItemsView.vue'
-import StockView from './views/StockView.vue'
-import PlansView from './views/PlansView.vue'
-import HistoryView from './views/HistoryView.vue'
-import PickingView from './components/PickingView.vue'
-import SettingsView from './views/SettingsView.vue'
-import InventoryIntelligenceView from './views/InventoryIntelligenceView.vue'
-import WarehouseMapView from './views/WarehouseMapView.vue'
+const DashboardView = defineAsyncComponent(() => import('./views/DashboardView.vue'))
+const ItemsView = defineAsyncComponent(() => import('./views/ItemsView.vue'))
+const StockView = defineAsyncComponent(() => import('./views/StockView.vue'))
+const PlansView = defineAsyncComponent(() => import('./views/PlansView.vue'))
+const HistoryView = defineAsyncComponent(() => import('./views/HistoryView.vue'))
+const PickingView = defineAsyncComponent(() => import('./components/PickingView.vue'))
+const SettingsView = defineAsyncComponent(() => import('./views/SettingsView.vue'))
+const InventoryIntelligenceView = defineAsyncComponent(() => import('./views/InventoryIntelligenceView.vue'))
+const WarehouseMapView = defineAsyncComponent(() => import('./views/WarehouseMapView.vue'))
 
 const auth = useAuthStore()
 const warehouse = useWarehouseStore()
