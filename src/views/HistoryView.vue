@@ -29,6 +29,8 @@ async function deleteStockOpname(transaction) {
 }
 const query = ref('')
 const movement = ref('ALL')
+const brandFilter=ref('ALL'),destinationFilter=ref('ALL'),fromDate=ref(''),toDate=ref('')
+const resetHistoryFilters=()=>{query.value='';movement.value='ALL';brandFilter.value='ALL';destinationFilter.value='ALL';fromDate.value='';toDate.value=''}
 const page = ref(1)
 const pageSize = 50
 const planIndex = computed(() => new Map(store.planList.map(plan => [plan.id, plan])))
@@ -44,9 +46,14 @@ const filteredRows = computed(() => {
   return store.transactionList.filter(t => {
     const type = String(t.type || 'PICKING_ACTUAL').toUpperCase()
     if (movement.value !== 'ALL' && type !== movement.value) return false
-    if (!search) return true
     const item = store.items[t.item_uid] || {}
     const plan = planFor(t)
+    const brand=brandFor(t),destination=destinationFor(t),stamp=Number(t.timestamp??Date.parse(t.at||''))||0,date=stamp?new Date(stamp).toISOString().slice(0,10):''
+    if(brandFilter.value!=='ALL'&&brand!==brandFilter.value)return false
+    if(destinationFilter.value!=='ALL'&&String(destination).toUpperCase()!==destinationFilter.value)return false
+    if(fromDate.value&&(!date||date<fromDate.value))return false
+    if(toDate.value&&(!date||date>toDate.value))return false
+    if (!search) return true
     const haystack = [t.work_no, t.reference, t.material_no, t.item_name, item.material_no, item.nama_id, t.operator, t.note, destinationFor(t), t.erp_code || plan.erp_code, t.plan_reference || plan.plan_reference].join(' ').toLowerCase()
     return haystack.includes(search)
   }).sort((a,b) => {
@@ -80,12 +87,16 @@ const dateLabel = value => {
       <span class="subtle">{{ $fmtNumber(filteredRows.length) }} records</span>
     </div>
     <div class="toolbar wrap">
-      <input v-model="query" class="field search-field" type="search" placeholder="Search Work Note, ERP Code, Paikong, item, destination…">
+      <input v-model="query" class="field search-field" type="search" placeholder="Search Work Note, ERP Code, Paikong, item…">
       <select v-model="movement" class="field">
         <option value="ALL">All movements</option>
         <option value="PICKING_ACTUAL">Picking dispatch</option>
         <option value="STOCK_OPNAME">Stock count</option>
       </select>
+      <select v-model="brandFilter" class="field"><option value="ALL">All Brands</option><option value="NIKE">Nike</option><option value="JORDAN">Jordan</option></select>
+      <select v-model="destinationFilter" class="field"><option value="ALL">All Destinations</option><option value="ASSEMBLING-B1">Assembling B1</option><option value="ASSEMBLING-B2">Assembling B2</option><option value="ASSEMBLING-B3">Assembling B3</option><option value="FINISH GOODS">Finish Goods</option></select>
+      <label class="subtle">From <input v-model="fromDate" class="field" type="date"></label><label class="subtle">To <input v-model="toDate" class="field" type="date"></label>
+      <button type="button" class="btn btn-light" @click="resetHistoryFilters">Reset</button>
     </div>
     <div class="table-scroll mt-4">
       <table>
