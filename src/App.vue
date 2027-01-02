@@ -19,11 +19,11 @@ const warehouse = useWarehouseStore()
 const active = ref('dashboard')
 const menuOpen = ref(false)
 const navigation = [
-  { section: 'OVERVIEW', items: [{ id:'dashboard', label:'Overview', icon:LayoutDashboard, hint:'Operations summary' }] },
-  { section: 'MATERIAL CONTROL', items: [{ id:'items', label:'Material catalogue', icon:Boxes }, { id:'plans', label:'Supply planning', icon:ClipboardList }, { id:'intelligence', label:'Stock intelligence', icon:Activity }] },
-  { section: 'WAREHOUSE', items: [{ id:'warehouse', label:'Storage locations', icon:Map }, { id:'picking', label:'Picking & dispatch', icon:Truck }, { id:'stock', label:'Stock verification', icon:ClipboardCheck }] },
+  { section: 'OVERVIEW', items: [{ id:'dashboard', label:'Dashboard', icon:LayoutDashboard, hint:'Operations summary' }] },
+  { section: 'MATERIAL CONTROL', items: [{ id:'items', label:'Material catalogue', icon:Boxes }, { id:'plans', label:'Supply planning', icon:ClipboardList }, { id:'intelligence', label:'Inventory intelligence', icon:Activity }] },
+  { section: 'WAREHOUSE', items: [{ id:'warehouse', label:'Warehouse map', icon:Map }, { id:'picking', label:'Picking & dispatch', icon:Truck }, { id:'stock', label:'Stock verification', icon:ClipboardCheck }] },
   { section: 'RECORDS', items: [{ id:'history', label:'Movement ledger', icon:History }] },
-  { section: 'CONFIGURATION', items: [{ id:'settings', label:'System settings', icon:Settings2 }] }
+  { section: 'CONFIGURATION', items: [{ id:'settings', label:'Settings', icon:Settings2 }] }
 ]
 const allItems = computed(() => navigation.flatMap(group => group.items))
 const allowed = computed(() => auth.role === 'STOCK CONTROLLER'
