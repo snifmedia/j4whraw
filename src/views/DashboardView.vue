@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { ClipboardList } from 'lucide-vue-next'
 import { useWarehouseStore } from '../stores/warehouse'
 import ActivityChart from '../components/ActivityChart.vue'
 const store=useWarehouseStore()
