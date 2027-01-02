@@ -18,20 +18,21 @@ const plans = computed(() => {
   const groups = new Map()
   for (const p of store.planList) {
     if (!p.work_no || !p.item_uid) continue
-    const key = normalizeKey(p.work_no) + '::' + p.item_uid
-    if (!groups.has(key)) groups.set(key, { id:key, key, work_no:normalizeKey(p.work_no), item_uid:p.item_uid, rows:[], qty_plan:0, qty_actual:0, remaining:0, destinations:new Set(), erp_codes:new Set(), due_dates:[] })
+    const key = p.item_uid
+    if (!groups.has(key)) groups.set(key, { id:key, key, work_no:'', work_nos:new Set(), item_uid:p.item_uid, rows:[], qty_plan:0, qty_actual:0, remaining:0, destinations:new Set(), erp_codes:new Set(), due_dates:[] })
     const g = groups.get(key)
     g.rows.push(p)
     g.qty_plan += Number(p.qty_plan || 0)
     g.qty_actual += Number(p.qty_aktual ?? p.qty_actual ?? 0)
     g.remaining += Math.max(0, Number(p.sisa_kurang ?? Math.max(0, Number(p.qty_plan || 0) - Number(p.qty_aktual ?? p.qty_actual ?? 0))))
+    if (p.work_no) g.work_nos.add(normalizeKey(p.work_no))
     if (p.destination) g.destinations.add(String(p.destination).trim().toUpperCase())
     if (p.erp_code) g.erp_codes.add(String(p.erp_code).trim().toUpperCase())
     if (p.due_date) g.due_dates.push(p.due_date)
   }
   return [...groups.values()]
     .filter(g => g.remaining > 0)
-    .map(g => ({ ...g, rows:g.rows.sort((a,b) => Number(a.created_at || 0) - Number(b.created_at || 0)), destinations:[...g.destinations], erp_codes:[...g.erp_codes], due_date:g.due_dates.sort()[0] || '' }))
+    .map(g => ({ ...g, work_nos:[...g.work_nos], work_no:[...g.work_nos].join(', '), rows:g.rows.sort((a,b) => Number(a.created_at || 0) - Number(b.created_at || 0)), destinations:[...g.destinations], erp_codes:[...g.erp_codes], due_date:g.due_dates.sort()[0] || '' }))
     .sort((a,b) => String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')))
 })
 const fmt = n => Number(n || 0).toLocaleString('id-ID', { maximumFractionDigits: 2 })
@@ -103,7 +104,7 @@ async function submit(group) {
     const currentItem = store.items[group.item_uid]
     const currentRows = group.rows.map(row => {
       const live = store.supply_plans[row.id]
-      if (!live || live.item_uid !== group.item_uid || normalizeKey(live.work_no) !== group.work_no) throw new Error('A source Supply Plan changed. Refresh the page before dispatching.')
+      if (!live || live.item_uid !== group.item_uid) throw new Error('A source Supply Plan changed. Refresh the page before dispatching.')
       const planned = Number(live.qty_plan || 0)
       const actual = Number(live.qty_aktual ?? live.qty_actual ?? 0)
       const remaining = Number(live.sisa_kurang ?? Math.max(0, planned - actual))
@@ -195,23 +196,23 @@ const filteredPlans = computed(() => {
     if (destinationFilter.value !== 'ALL' && !g.destinations.includes(destinationFilter.value)) return false
     if (dueFilter.value === 'OVERDUE' && !(g.due_date && g.due_date < today)) return false
     if (dueFilter.value === 'UPCOMING' && !(g.due_date && g.due_date >= today)) return false
-    return !q || [g.work_no, ...g.erp_codes, ...g.destinations, item.material_no, item.nama_id].some(value => String(value || '').toLowerCase().includes(q))
+    return !q || [g.work_no, ...g.work_nos, ...g.erp_codes, ...g.destinations, item.material_no, item.nama_id].some(value => String(value || '').toLowerCase().includes(q))
   })
 })
 const selectedPlan = computed(() => filteredPlans.value.find(g => g.id === selectedId.value) || filteredPlans.value[0] || null)
 function selectPlan(id) { selectedId.value = id }
 </script>
 <template>
-  <section class="panel picking-overview"><div><p class="eyebrow">WAREHOUSE EXECUTION</p><h2>Picking & dispatch</h2><p class="subtle">Select a work note and material, record the actual quantity, then attach handover proof.</p></div><div class="picking-overview-stat"><strong>{{fmt(plans.length)}}</strong><span>OPEN MATERIAL JOBS</span></div></section>
+  <section class="panel picking-overview"><div><p class="eyebrow">WAREHOUSE EXECUTION</p><h2>Picking & dispatch</h2><p class="subtle">Select a material across Paikongs, manually allocate source requirement lines, then attach handover proof.</p></div><div class="picking-overview-stat"><strong>{{fmt(plans.length)}}</strong><span>OPEN MATERIAL JOBS</span></div></section>
   <div class="picking-kpis"><div><span>OPEN WORK NOTE LINES</span><strong>{{fmt(plans.length)}}</strong></div><div><span>REMAINING QUANTITY</span><strong>{{fmt(plans.reduce((sum,g)=>sum+g.remaining,0))}}</strong></div><div><span>UNIQUE MATERIALS</span><strong>{{fmt(new Set(plans.map(g=>g.item_uid)).size)}}</strong></div></div>
   <div v-if="!auth.canPick" class="panel empty-state">Your access is read-only. Picking is available to authorized warehouse operators.</div><div v-else-if="!plans.length" class="panel empty-state">There are no open Work Note lines to dispatch.</div>
   <div v-else class="picking-layout picking-layout-new">
     <aside class="panel picking-queue-new"><div class="panel-head"><div><p class="eyebrow">WORK QUEUE</p><h3>Awaiting dispatch</h3></div><span class="count-pill">{{filteredPlans.length}} / {{plans.length}}</span></div>
-      <input v-model="searchText" class="field search-field" placeholder="Search work note, ERP or material…">
+      <input v-model="searchText" class="field search-field" placeholder="Search material, Paikong, Work Note or ERP…">
       <div class="picking-quick-filters"><select v-model="brandFilter" class="field"><option value="ALL">All brands</option><option value="NIKE">Nike</option><option value="JORDAN">Jordan</option></select><select v-model="destinationFilter" class="field"><option value="ALL">All destinations</option><option value="ASSEMBLING-B1">Assembling B1</option><option value="ASSEMBLING-B2">Assembling B2</option><option value="ASSEMBLING-B3">Assembling B3</option><option value="FINISH GOODS">Finish Goods</option></select><select v-model="buildingFilter" class="field"><option value="ALL">All buildings</option><option value="K1">K1</option><option value="H2">H2</option></select><select v-model="dueFilter" class="field"><option value="ALL">All due dates</option><option value="OVERDUE">Overdue</option><option value="UPCOMING">Upcoming</option></select></div>
-      <div class="picking-queue-list"><button v-for="g in filteredPlans" :key="g.id" class="picking-queue-item" :class="{active:selectedPlan?.id===g.id}" @click="selectPlan(g.id)"><span class="queue-item-top"><b>{{g.work_no}}</b><small>{{g.due_date||'NO DUE DATE'}}</small></span><span class="queue-item-name">{{store.items[g.item_uid]?.material_no||g.item_uid}} · {{store.items[g.item_uid]?.nama_id||'Material'}}</span><span class="queue-item-bottom"><span>{{g.destinations.join(', ')||'NO DESTINATION'}}</span><b>{{fmt(g.remaining)}} {{store.items[g.item_uid]?.uom||''}} LEFT</b></span></button><p v-if="!filteredPlans.length" class="empty-state">No matching work note.</p></div>
+      <div class="picking-queue-list"><button v-for="g in filteredPlans" :key="g.id" class="picking-queue-item" :class="{active:selectedPlan?.id===g.id}" @click="selectPlan(g.id)"><span class="queue-item-top"><b>{{store.items[g.item_uid]?.material_no||g.item_uid}}</b><small>{{g.due_date||'NO DUE DATE'}}</small></span><span class="queue-item-name">{{store.items[g.item_uid]?.material_no||g.item_uid}} · {{store.items[g.item_uid]?.nama_id||'Material'}}</span><span class="queue-item-bottom"><span>{{g.destinations.join(', ')||'NO DESTINATION'}}</span><b>{{fmt(g.remaining)}} {{store.items[g.item_uid]?.uom||''}} LEFT</b></span></button><p v-if="!filteredPlans.length" class="empty-state">No matching work note.</p></div>
     </aside>
-    <section v-if="selectedPlan" class="panel picking-detail-new"><div class="panel-head"><div><p class="eyebrow">DISPATCH TASK / {{selectedPlan.destinations.join(' · ')||'DESTINATION NOT SET'}}</p><h3>{{selectedPlan.work_no}}</h3><p class="subtle">ERP {{selectedPlan.erp_codes.join(', ')||'—'}} · Due {{selectedPlan.due_date||'—'}}</p></div><span class="status-chip" :class="selectedPlan.remaining<selectedPlan.qty_plan?'status-in-progress':'status-not-started'">{{selectedPlan.remaining<selectedPlan.qty_plan?'PARTIAL':'OPEN'}}</span></div>
+    <section v-if="selectedPlan" class="panel picking-detail-new"><div class="panel-head"><div><p class="eyebrow">DISPATCH TASK / {{selectedPlan.destinations.join(' · ')||'DESTINATION NOT SET'}}</p><h3>{{selectedPlan.work_no}}</h3><p class="subtle">Work Notes {{selectedPlan.work_no||'—'}} · ERP {{selectedPlan.erp_codes.join(', ')||'—'}} · Due {{selectedPlan.due_date||'—'}}</p></div><span class="status-chip" :class="selectedPlan.remaining<selectedPlan.qty_plan?'status-in-progress':'status-not-started'">{{selectedPlan.remaining<selectedPlan.qty_plan?'PARTIAL':'OPEN'}}</span></div>
       <div class="dispatch-material"><img v-if="store.items[selectedPlan.item_uid]?.foto_url" :src="store.items[selectedPlan.item_uid].foto_url" alt="Material"><div><span class="brand-label" :class="store.items[selectedPlan.item_uid]?.brand==='JORDAN'?'brand-jordan':'brand-nike'">{{store.items[selectedPlan.item_uid]?.brand||'NIKE'}}</span><strong>{{store.items[selectedPlan.item_uid]?.material_no||selectedPlan.item_uid}}</strong><h4>{{store.items[selectedPlan.item_uid]?.nama_id||'Material'}}</h4><small>{{store.items[selectedPlan.item_uid]?.area==='H2'?'BUILDING H2':'BUILDING K1'}} · {{store.items[selectedPlan.item_uid]?.uom||''}}</small></div></div>
       <div class="work-detail-stats"><div><span>Planned</span><strong>{{fmt(selectedPlan.qty_plan)}}</strong></div><div><span>Dispatched</span><strong>{{fmt(selectedPlan.qty_actual)}}</strong></div><div><span>Remaining</span><strong>{{fmt(selectedPlan.remaining)}}</strong></div><div><span>Available stock</span><strong>{{fmt(store.items[selectedPlan.item_uid]?.stok)}} {{store.items[selectedPlan.item_uid]?.uom||''}}</strong></div></div>
       <div class="panel-head"><div><p class="eyebrow">MANUAL SOURCE ALLOCATION</p><h3>Allocate dispatch quantity</h3><p class="subtle">Set quantity per source Paikong, ERP and Work Note. Automatic FIFO is disabled.</p></div></div>
