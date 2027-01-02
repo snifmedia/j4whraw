@@ -79,65 +79,14 @@ const dateLabel = value => {
   return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString(undefined, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
 }
 </script>
-
 <template>
   <section class="panel">
-    <div class="panel-head">
-      <div><p class="eyebrow">AUDIT &amp; TRACEABILITY</p><h3>Transaction History</h3></div>
-      <span class="subtle">{{ $fmtNumber(filteredRows.length) }} records</span>
-    </div>
-    <div class="toolbar wrap">
-      <input v-model="query" class="field search-field" type="search" placeholder="Search Work Note, ERP Code, Paikong, item…">
-      <select v-model="movement" class="field">
-        <option value="ALL">All movements</option>
-        <option value="PICKING_ACTUAL">Picking dispatch</option>
-        <option value="STOCK_OPNAME">Stock count</option>
-      </select>
-      <select v-model="brandFilter" class="field"><option value="ALL">All Brands</option><option value="NIKE">Nike</option><option value="JORDAN">Jordan</option></select>
-      <select v-model="destinationFilter" class="field"><option value="ALL">All Destinations</option><option value="ASSEMBLING-B1">Assembling B1</option><option value="ASSEMBLING-B2">Assembling B2</option><option value="ASSEMBLING-B3">Assembling B3</option><option value="FINISH GOODS">Finish Goods</option></select>
-      <label class="subtle">From <input v-model="fromDate" class="field" type="date"></label><label class="subtle">To <input v-model="toDate" class="field" type="date"></label>
-      <button type="button" class="btn btn-light" @click="resetHistoryFilters">Reset</button>
-    </div>
-    <div class="table-scroll mt-4">
-      <table>
-        <thead><tr><th>Work Note No.</th><th>ERP Code</th><th>Paikong</th><th>Line / Destination</th><th>Date &amp; Time</th><th>Brand</th><th>Material No.</th><th>Item Name</th><th>Quantity</th><th>Status / Type</th><th>Operator</th><th>Handover Photo</th><th>Notes</th><th v-if="auth.isTeamLeader">Action</th></tr></thead>
-        <tbody>
-          <tr v-for="t in rows" :key="t.id">
-            <td><strong>{{ t.work_no || t.reference || '—' }}</strong></td>
-            <td>{{ t.erp_code || planFor(t).erp_code || '—' }}</td>
-            <td>{{ t.plan_reference || planFor(t).plan_reference || '—' }}</td>
-            <td>{{ t.type === 'STOCK_OPNAME' ? 'STOCK ADJUSTMENT' : destinationFor(t) }}</td>
-            <td>{{ dateLabel(t.timestamp ?? t.at) }}</td>
-            <td><span class="brand-label" :class="brandFor(t) === 'JORDAN' ? 'brand-jordan' : 'brand-nike'">{{brandFor(t)}}</span></td><td>{{ t.material_no || store.items[t.item_uid]?.material_no || '—' }}</td>
-            <td class="item-name-cell">
-              <div class="item-cell">
-                <img v-if="t.foto_url || store.items[t.item_uid]?.foto_url" :src="t.foto_url || store.items[t.item_uid]?.foto_url" loading="lazy" decoding="async" class="item-photo" alt="Material">
-                <span>{{ t.item_name || store.items[t.item_uid]?.nama_id || '—' }}</span>
-              </div>
-            </td>
-            <td>{{ $fmtNumber(t.qty ?? '—') }} {{ t.uom || '' }}</td>
-            <td>{{ t.type === 'STOCK_OPNAME' ? 'STOCK COUNT' : statusTypeLabel(t.status_after || t.type || '—') }}</td>
-            <td>{{ String(t.operator || '—').toUpperCase() }}</td>
-            <td>
-              <a v-if="t.proof_url" :href="t.proof_url" target="_blank" rel="noopener noreferrer">
-                <img :src="t.proof_url" loading="lazy" decoding="async" class="item-photo" alt="Handover proof">
-              </a>
-              <span v-else class="subtle">No photo</span>
-            </td>
-            <td>{{ t.note || '—' }}</td><td v-if="auth.isTeamLeader"><button v-if="t.type === 'STOCK_OPNAME'" class="btn btn-light" :disabled="!!deleting" @click="deleteStockOpname(t)">{{deleting===t.id?'Deleting…':'Delete'}}</button><span v-else class="subtle">Protected</span></td>
-          </tr>
-          <tr v-if="!rows.length"><td colspan="14" class="empty-state">No transactions match this filter.</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <div class="toolbar wrap mt-4" style="justify-content:space-between;align-items:center">
-      <span class="subtle">Showing {{filteredRows.length ? ((page - 1) * pageSize + 1) : 0}}–{{Math.min(page * pageSize, filteredRows.length)}} of {{$fmtNumber(filteredRows.length)}} records</span>
-      <div class="toolbar">
-        <button class="btn btn-light" type="button" :disabled="page <= 1" @click="page--">Previous</button>
-        <span class="subtle">Page {{page}} / {{pageCount}}</span>
-        <button class="btn btn-light" type="button" :disabled="page >= pageCount" @click="page++">Next</button>
-      </div>
-    </div>
-    <p class="migration-note">Picking dispatch records are protected to preserve stock and audit consistency. Team Leaders can reverse a stock count only when no later stock movement has changed its resulting balance.</p>
+    <div class="panel-head"><div><p class="eyebrow">AUDIT TRAIL / TRACEABILITY</p><h3>Movement ledger</h3><p class="subtle">A searchable record of dispatch and stock verification activity.</p></div><span class="count-pill">{{filteredRows.length}} RECORDS</span></div>
+    <div class="ledger-filters"><input v-model="query" class="field search-field" placeholder="Search work note, ERP, material, operator…"><select v-model="movement" class="field"><option value="ALL">All movement types</option><option value="PICKING_ACTUAL">Picking dispatch</option><option value="STOCK_OPNAME">Stock verification</option></select><select v-model="brandFilter" class="field"><option value="ALL">All brands</option><option value="NIKE">Nike</option><option value="JORDAN">Jordan</option></select><select v-model="destinationFilter" class="field"><option value="ALL">All destinations</option><option value="ASSEMBLING-B1">Assembling B1</option><option value="ASSEMBLING-B2">Assembling B2</option><option value="ASSEMBLING-B3">Assembling B3</option><option value="FINISH GOODS">Finish Goods</option></select><label>From <input v-model="fromDate" class="field" type="date"></label><label>To <input v-model="toDate" class="field" type="date"></label><button class="btn btn-light" @click="resetHistoryFilters">Clear filters</button></div>
+    <div class="table-scroll"><table class="ledger-table"><thead><tr><th>Date / time</th><th>Work note</th><th>ERP code</th><th>Material</th><th>Destination</th><th>Quantity</th><th>Movement</th><th>Operator</th><th>Proof</th><th v-if="auth.isTeamLeader">Action</th></tr></thead><tbody>
+      <tr v-for="t in rows" :key="t.id"><td>{{dateLabel(t.timestamp??t.at)}}</td><td><strong>{{t.work_no||t.reference||'—'}}</strong></td><td>{{t.erp_code||planFor(t).erp_code||'—'}}</td><td><div class="ledger-material"><strong>{{t.material_no||store.items[t.item_uid]?.material_no||'—'}}</strong><small>{{t.item_name||store.items[t.item_uid]?.nama_id||'—'}}</small></div></td><td>{{destinationFor(t)}}</td><td><strong>{{$fmtNumber(t.qty??'—')}} {{t.uom||''}}</strong></td><td><span class="status-chip" :class="t.type==='STOCK_OPNAME'?'status-completed':'status-in-progress'">{{t.type==='STOCK_OPNAME'?'STOCK COUNT':'DISPATCH'}}</span></td><td>{{t.operator||'—'}}</td><td><a v-if="t.proof_url" :href="t.proof_url" target="_blank" rel="noopener noreferrer">View photo ↗</a><span v-else class="subtle">—</span></td><td v-if="auth.isTeamLeader"><button v-if="t.type==='STOCK_OPNAME'" class="btn btn-light" :disabled="!!deleting" @click="deleteStockOpname(t)">{{deleting===t.id?'Deleting…':'Reverse'}}</button><span v-else class="subtle">Protected</span></td></tr>
+      <tr v-if="!rows.length"><td :colspan="auth.isTeamLeader?10:9" class="empty-state">No matching movement records.</td></tr>
+    </tbody></table></div>
+    <div class="pagination-row"><span>Showing {{filteredRows.length?((page-1)*pageSize+1):0}}–{{Math.min(page*pageSize,filteredRows.length)}} of {{$fmtNumber(filteredRows.length)}}</span><div><button class="btn btn-light" :disabled="page<=1" @click="page--">Previous</button><strong>Page {{page}} / {{pageCount}}</strong><button class="btn btn-light" :disabled="page>=pageCount" @click="page++">Next</button></div></div>
   </section>
 </template>
