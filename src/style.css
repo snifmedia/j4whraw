@@ -564,3 +564,116 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+
+/* J4 ERP visual refinement — clearer hierarchy, readable controls and compact operations */
+:root {
+  --canvas: #f5f7fa;
+  --paper: #ffffff;
+  --ink: #172536;
+  --muted: #68788b;
+  --line: #e2e8ef;
+  --blue: #365fdb;
+  --blue-dark: #294dbb;
+  --radius: 12px;
+}
+.erp-content { padding-top: 28px; }
+.content-heading { margin-bottom: 22px; }
+.content-heading h1 { letter-spacing: -.8px; }
+.panel, .hero-panel, .inventory-intel-hero, .erpnext-card {
+  border-color: #e5eaf0;
+  box-shadow: 0 2px 10px rgba(23,37,54,.035);
+}
+.panel-head { min-width: 0; }
+.panel-head > div { min-width: 0; }
+.panel-head h3, .panel h3 { color: #1c2d42; }
+.eyebrow, .micro-label { letter-spacing: 1.05px; }
+.field {
+  min-height: 40px;
+  border-color: #dce4ec;
+  border-radius: 8px;
+  color: #24364a;
+  font-size: 12px;
+  background-color: #fff;
+}
+.field::placeholder { color: #9aa6b4; }
+.field:focus { border-color: #7896e9; box-shadow: 0 0 0 3px rgba(54,95,219,.11); }
+.btn {
+  min-height: 38px;
+  padding: 0 13px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.btn-primary { background: #365fdb; border-color: #365fdb; }
+.btn-primary:hover:not(:disabled) { background: #294dbb; border-color: #294dbb; }
+.btn-light, .btn:not(.btn-primary):not(.btn-danger) {
+  border-color: #dfe6ed;
+  color: #42546a;
+}
+.btn:focus-visible, .icon-button:focus-visible, .nav-item:focus-visible {
+  outline: 3px solid rgba(54,95,219,.22);
+  outline-offset: 2px;
+}
+.nav-item { min-height: 42px; font-size: 12px; }
+.nav-item.is-active { background: #edf2ff; color: #3158ca; }
+.table-scroll { border-color: #e5eaf0; border-radius: 10px; }
+.table-scroll table { font-size: 11px; }
+.table-scroll th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 42px;
+  color: #68788b;
+  font-size: 9px;
+  letter-spacing: .45px;
+  text-transform: uppercase;
+  background: #f6f8fb;
+}
+.table-scroll td { padding-top: 11px; padding-bottom: 11px; color: #35465a; }
+.status-chip, .count-pill, .risk-chip, .intel-tag {
+  border-radius: 999px;
+  padding: 5px 9px;
+  font-size: 9px;
+  font-weight: 700;
+}
+.metric-card { border: 1px solid #e5eaf0; box-shadow: 0 2px 10px rgba(23,37,54,.035); }
+.metric-card > strong { letter-spacing: -.8px; }
+.modal-backdrop { overscroll-behavior: contain; }
+.detail-modal { border-color: #e3e9f0; }
+.detail-modal .panel-head { align-items: flex-start; }
+.detail-modal .panel-head .row-actions { justify-content: flex-end; }
+.form-grid, .erpnext-form-grid { gap: 12px; }
+.form-grid label, .erpnext-form-grid label { color: #526276; }
+input[type="checkbox"], input[type="radio"] { accent-color: #365fdb; }
+.notice { border-radius: 10px; }
+.empty-state { padding: 22px 14px; color: #7b8998; text-align: center; }
+@media (min-width: 761px) {
+  .erp-content { padding-left: clamp(24px, 3vw, 42px); padding-right: clamp(24px, 3vw, 42px); }
+  .erp-sidebar { width: 258px; padding-left: 16px; padding-right: 16px; }
+  .erp-main { margin-left: 258px; }
+  .erp-topbar { padding-left: clamp(24px, 3vw, 42px); padding-right: clamp(24px, 3vw, 42px); }
+}
+@media (max-width: 760px) {
+  .erp-content { padding: 16px 12px 14px; }
+  .content-heading { margin-bottom: 16px; }
+  .panel { padding: 14px; border-radius: 11px; }
+  .panel-head { align-items: flex-start; }
+  .panel-head .toolbar { width: 100%; }
+  .toolbar .field, .ledger-filters .field, .intel-filters .field { flex: 1 1 145px; width: 100%; }
+  .toolbar .btn, .ledger-filters .btn, .intel-filters .btn { min-height: 42px; }
+  .table-scroll { border-radius: 8px; }
+  .detail-modal { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+  .detail-modal .panel-head .row-actions { width: 100%; }
+  .detail-modal .panel-head .row-actions .btn { flex: 1 1 110px; }
+  .erp-footer { margin-top: 18px; }
+}
+@media (max-width: 390px) {
+  .erp-topbar { padding-left: 8px; padding-right: 8px; }
+  .topbar-trailing { gap: 7px; }
+  .live-pill { font-size: 8px; }
+  .erp-content { padding-left: 9px; padding-right: 9px; }
+  .panel { padding: 12px; }
+  .metric-grid, .intel-kpi-grid { gap: 7px; }
+  .btn { padding-left: 10px; padding-right: 10px; }
+}
