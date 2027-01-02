@@ -129,3 +129,32 @@
 .erpnext-footnote{font-size:9px;color:#89929c;padding:0 16px 14px;margin:0}
 @media(max-width:760px){.erpnext-form-grid{grid-template-columns:1fr 1fr}.erpnext-list-toolbar{flex-wrap:wrap}.erpnext-list-toolbar>.field:first-child{flex-basis:100%}.erpnext-page-title{align-items:flex-start;flex-direction:column}.erpnext-stat-strip{grid-template-columns:1fr 1fr}.erpnext-stat-strip>div:nth-child(2){border-right:0}.erpnext-stat-strip>div:nth-child(-n+2){border-bottom:1px solid #edf0f2}}
 @media(max-width:480px){.erpnext-form-grid{grid-template-columns:1fr}.erpnext-card-heading{align-items:flex-start;flex-wrap:wrap}.erpnext-form-footer{align-items:stretch;flex-direction:column}.erpnext-form-footer .btn{width:100%}.erpnext-detail-metrics{grid-template-columns:1fr 1fr 1fr}.erpnext-detail-metrics strong{font-size:12px}}
+
+
+/* ERPNext / Frappe Desk visual system */
+:root{--canvas:#f8f9fa;--blue:#2490ef;--blue-dark:#1678c9;--line:#e2e6e9;--radius:4px}
+body{background:#f8f9fa;color:#36414c}
+.erp-sidebar{width:238px;padding:16px 12px 12px;background:#f7f8fa;border-right:1px solid #dfe3e8}
+.erp-main{margin-left:238px}
+.sidebar-head{padding:0 8px 18px;border-bottom:1px solid #e3e7eb}
+.sidebar-head .brand-symbol{width:30px;height:30px;border-radius:5px;background:#2490ef;font-size:12px}
+.brand-copy strong{font:700 12px 'DM Sans';letter-spacing:0;color:#36414c}
+.brand-copy small{font-size:9px;letter-spacing:1px;color:#8d99a6}
+.desk-workspace{display:flex;align-items:center;gap:9px;margin:14px 2px 20px;padding:9px;background:#fff;border:1px solid #e1e5e9;border-radius:5px}
+.desk-workspace>span:last-child{display:grid;gap:3px}.desk-workspace strong{font-size:11px}.desk-workspace small{font-size:9px;color:#8995a1}
+.workspace-avatar{border-radius:4px;background:#e7f3fd;color:#2490ef}
+.nav-section{margin-bottom:16px}.nav-section-label{font-size:9px;letter-spacing:.8px;color:#9aa3ad;margin:0 9px 6px}
+.nav-item{height:34px;border-radius:4px;font-size:11px;font-weight:500;gap:9px;color:#596673}
+.nav-item.is-active{background:#e8f3fc;color:#1678c9;font-weight:600}.nav-active-dot{display:none}
+.erp-topbar{height:49px;padding:0 24px;background:#fff;border-bottom:1px solid #e1e5e9;box-shadow:0 1px 2px #00000005}
+.desk-global-title{display:flex;align-items:center;gap:9px;color:#687581;font-size:11px}.desk-global-title svg{color:#2490ef}.desk-global-title strong{color:#36414c;font-weight:600}.desk-global-title span:last-child{color:#89939d}
+.topbar-initial{border-radius:4px;background:#e7f3fd;color:#1678c9}
+.erp-content{max-width:1600px;padding:20px 28px 18px}
+.desk-page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:0 0 18px;padding-bottom:14px;border-bottom:1px solid #e1e5e9}
+.desk-breadcrumb{display:flex;gap:8px;align-items:center;font-size:10px;color:#89939d;margin-bottom:8px}.desk-breadcrumb b{font-weight:400;color:#c1c8ce}.desk-breadcrumb strong{color:#687581;font-weight:500}
+.desk-page-head h1{font:600 21px 'DM Sans';letter-spacing:-.4px;color:#36414c;margin:0}.desk-page-head p{font-size:10px;color:#89939d;margin:5px 0 0}
+.panel,.hero-panel,.inventory-intel-hero,.erpnext-card{border-radius:5px;box-shadow:none;border-color:#e1e5e9}
+.panel{padding:16px}.btn,.field{border-radius:4px;font-size:11px}.field{height:33px;border-color:#d8dee4}.btn{min-height:32px}.btn-primary{background:#2490ef;border-color:#2490ef}
+th{background:#f7f8fa;color:#74808b;font-size:9px;letter-spacing:.35px}td{font-size:11px;padding:9px 10px}
+.metric-card,.intel-kpi{border-radius:5px;box-shadow:none}.metric-card strong,.intel-kpi strong{font-size:22px}
+@media(max-width:760px){.erp-sidebar{width:270px}.erp-main{margin-left:0}.erp-content{padding:16px 12px}.desk-page-head{align-items:flex-start}.desk-page-head h1{font-size:19px}}
