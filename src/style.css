@@ -208,3 +208,48 @@
 @media (prefers-reduced-motion: reduce) {
   .erp-sidebar { transition: none; }
 }
+
+
+/* Minimal J4 visual cleanup: reduce decoration, preserve familiar layout */
+:root {
+  --surface: #fff;
+  --canvas: #f7f8fa;
+}
+.erp-root { background: #f7f8fa; color: #263445; }
+.erp-sidebar { background: #fff; border-right: 1px solid #e9edf1; box-shadow: none; }
+.sidebar-head { border-bottom: 1px solid #eef0f3; }
+.workspace-switch { background: #f7f8fa; border: 1px solid #edf0f2; box-shadow: none; }
+.nav-section-label { color: #929aa5; letter-spacing: .7px; }
+.nav-item { border-radius: 6px; box-shadow: none; }
+.nav-item.is-active { background: #f0f4f8; color: #344c63; box-shadow: inset 2px 0 #647f98; }
+.nav-active-dot { display: none; }
+.connection-card { background: #f8f9fb; border: 1px solid #edf0f2; box-shadow: none; }
+.erp-topbar { background: #fff; border-bottom: 1px solid #e9edf1; box-shadow: none; }
+.erp-content { background: #f7f8fa; }
+.content-heading { margin-bottom: 18px; }
+.content-heading h1 { color: #273747; letter-spacing: -.45px; }
+.content-heading .micro-label { color: #929aa5; }
+.heading-context { display: none; }
+.panel, .erpnext-card, .erpnext-stat-strip { box-shadow: none; border-color: #e9edf1; }
+.panel { border-radius: 8px; }
+.panel-head { border-color: #eef0f2; }
+.btn { box-shadow: none; }
+.btn-primary { background: #425f78; border-color: #425f78; }
+.btn-primary:hover { background: #344e65; }
+.field { border-color: #e3e7eb; box-shadow: none; }
+.field:focus { border-color: #9aabba; box-shadow: 0 0 0 2px #9aabba20; }
+.table-scroll table th { background: #f7f8fa; color: #778391; }
+.table-scroll table td { border-color: #eff1f3; }
+.erpnext-page { gap: 11px; }
+.erpnext-stat-strip { border-radius: 8px; }
+.erpnext-stat-strip>div { padding: 11px 13px; }
+.erpnext-card { border-radius: 8px; }
+.erpnext-card-heading { padding: 12px 14px; }
+.erpnext-document-form { padding: 0 14px; }
+.erpnext-form-section { padding: 12px 0; }
+.erpnext-document-detail { margin: 12px 14px 14px; }
+@media (max-width: 760px) {
+  .erp-sidebar { box-shadow: 8px 0 24px #17283e12; }
+  .erp-content { padding-top: 16px; }
+  .content-heading { margin-bottom: 14px; }
+}
