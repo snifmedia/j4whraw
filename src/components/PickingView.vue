@@ -10,6 +10,7 @@ const auth = useAuthStore()
 const store = useWarehouseStore()
 const files = ref({})
 const quantities = ref({})
+const allocationQtys = ref({})
 const notes = ref({})
 const busy = ref({})
 const normalizeKey = value => String(value || '').trim().toUpperCase()
@@ -87,12 +88,11 @@ async function submit(group) {
   if (!item) return alert('Material record not found.')
   const file = files.value[group.id]
   if (!file) return alert('Handover photo is required before saving.')
-  const qty = parseQty(quantities.value[group.id])
-  if (!Number.isFinite(qty) || qty <= 0) return alert('Enter an actual quantity greater than zero.')
+  const selectedAllocations = allocationQtys.value[group.id] || {}
+  const qty = group.rows.reduce((sum,row)=>sum+Math.max(0,parseQty(selectedAllocations[row.id])||0),0)
+  if (!Number.isFinite(qty) || qty <= 0) return alert('Enter an allocation quantity for at least one source row.')
   const stock = Number(item.stok || 0)
   if (qty > stock) return alert('Insufficient stock. Available: ' + fmt(stock) + ' ' + (item.uom || ''))
-  const excess = Math.max(0, Math.round((qty - group.remaining + Number.EPSILON) * 100) / 100)
-  if (excess > 0 && !confirm('Actual quantity exceeds the combined Work Note plan by ' + fmt(excess) + '. The extra quantity will be recorded as a credit. Continue?')) return
   busy.value[group.id] = true
   try {
     const proofUrl = await uploadProof(file)
@@ -110,30 +110,26 @@ async function submit(group) {
       return { id:row.id, live, planned, actual, remaining, destination:String(live.destination || '').trim().toUpperCase() }
     }).sort((a,b) => Number(a.live.created_at || 0) - Number(b.live.created_at || 0))
     const liveRemaining = currentRows.reduce((sum,row) => sum + row.remaining, 0)
-    if (qty > liveRemaining + 0.000001) {
-      const over = Math.round((qty - liveRemaining + Number.EPSILON) * 100) / 100
-      if (!confirm('The latest remaining plan is lower than the entered quantity by ' + fmt(over) + '. Continue and record the difference as over-delivery?')) throw new Error('Dispatch cancelled because the remaining plan changed.')
-    }
+    for (const row of currentRows) { const n=parseQty(selectedAllocations[row.id] ?? 0); const requested=Number.isFinite(n)?n:0; if(requested<0||requested>row.remaining) throw new Error('Allocation exceeds outstanding quantity for '+(row.live.plan_reference||'Paikong')+' / '+(row.live.erp_code||'ERP')+'.') }
+    if(qty>liveRemaining+0.000001) throw new Error('Total allocation exceeds current outstanding quantity.')
     const currentStock = Number(currentItem.stok || 0)
     if (!Number.isFinite(currentStock) || currentStock < qty) throw new Error('Insufficient stock. Available: ' + (Number.isFinite(currentStock) ? currentStock : 0) + ' ' + (currentItem.uom || ''))
     const round2 = value => Math.round((Number(value) + Number.EPSILON) * 100) / 100
-    let toAllocate = qty
     const allocations = []
     const simulated = { ...store.supply_plans }
-    for (let index = 0; index < currentRows.length; index++) {
-      const row = currentRows[index]
-      const applied = Math.min(toAllocate, row.remaining)
-      toAllocate = round2(toAllocate - applied)
-      const extra = index === currentRows.length - 1 ? toAllocate : 0
-      const newActual = round2(row.actual + applied + extra)
-      const remaining = Math.max(0, round2(row.planned - newActual))
-      const overDelivery = Math.max(0, round2(newActual - row.planned))
-      const status = newActual >= row.planned ? 'SELESAI' : (newActual > 0 ? 'PARTIAL' : (row.live.status || 'OPEN'))
-      const destination = row.destination
-      simulated[row.id] = { ...row.live, qty_aktual:newActual, qty_actual:newActual, sisa_kurang:remaining, lebih_kirim:overDelivery, status }
-      allocations.push({ plan_id:row.id, erp_code:row.live.erp_code || '', destination, qty:round2(applied + extra), qty_plan:row.planned, qty_actual_after:newActual, remaining_after:remaining, over_delivery:overDelivery })
+    for (const row of currentRows) {
+      const n=parseQty(selectedAllocations[row.id] ?? 0)
+      const applied=Number.isFinite(n)?round2(n):0
+      if(applied<=0)continue
+      if(applied>row.remaining)throw new Error('Allocation exceeds outstanding quantity for source row '+row.id+'.')
+      const newActual=round2(row.actual+applied)
+      const remaining=Math.max(0,round2(row.planned-newActual))
+      const status=remaining<=0?'SELESAI':(newActual>0?'PARTIAL':(row.live.status||'OPEN'))
+      simulated[row.id]={...row.live,qty_aktual:newActual,qty_actual:newActual,sisa_kurang:remaining,lebih_kirim:0,status}
+      allocations.push({plan_id:row.id,paikong:row.live.plan_reference||'',work_no:row.live.work_no||'',erp_code:row.live.erp_code||'',destination:row.destination,qty:applied,qty_plan:row.planned,qty_actual_after:newActual,remaining_after:remaining,over_delivery:0})
     }
-    if (toAllocate > 0.000001) throw new Error('Unable to allocate the full dispatch quantity to source plan rows.')
+    if(Math.abs(allocations.reduce((sum,a)=>sum+a.qty,0)-qty)>0.000001)throw new Error('Allocation total does not match dispatch quantity.')
+    if(!allocations.length)throw new Error('No source allocation selected.')
     const nextStock = round2(currentStock - qty)
     const updates = { ['items/' + group.item_uid + '/stok']:nextStock }
     for (const allocation of allocations) {
@@ -171,6 +167,7 @@ async function submit(group) {
     await update(dbRef(db), updates)
     files.value[group.id] = null
     quantities.value[group.id] = ''
+    allocationQtys.value[group.id] = {}
     notes.value[group.id] = ''
     alert('Dispatch saved for Work Note ' + group.work_no + '. Dispatched: ' + fmt(qty) + '. Combined remaining: ' + fmt(Math.max(0, liveRemaining - qty)) + '. Stock: ' + fmt(nextStock))
   } catch (error) {
@@ -216,7 +213,9 @@ function selectPlan(id) { selectedId.value = id }
     <section v-if="selectedPlan" class="panel picking-detail-new"><div class="panel-head"><div><p class="eyebrow">DISPATCH TASK / {{selectedPlan.destinations.join(' · ')||'DESTINATION NOT SET'}}</p><h3>{{selectedPlan.work_no}}</h3><p class="subtle">ERP {{selectedPlan.erp_codes.join(', ')||'—'}} · Due {{selectedPlan.due_date||'—'}}</p></div><span class="status-chip" :class="selectedPlan.remaining<selectedPlan.qty_plan?'status-in-progress':'status-not-started'">{{selectedPlan.remaining<selectedPlan.qty_plan?'PARTIAL':'OPEN'}}</span></div>
       <div class="dispatch-material"><img v-if="store.items[selectedPlan.item_uid]?.foto_url" :src="store.items[selectedPlan.item_uid].foto_url" alt="Material"><div><span class="brand-label" :class="store.items[selectedPlan.item_uid]?.brand==='JORDAN'?'brand-jordan':'brand-nike'">{{store.items[selectedPlan.item_uid]?.brand||'NIKE'}}</span><strong>{{store.items[selectedPlan.item_uid]?.material_no||selectedPlan.item_uid}}</strong><h4>{{store.items[selectedPlan.item_uid]?.nama_id||'Material'}}</h4><small>{{store.items[selectedPlan.item_uid]?.area==='H2'?'BUILDING H2':'BUILDING K1'}} · {{store.items[selectedPlan.item_uid]?.uom||''}}</small></div></div>
       <div class="work-detail-stats"><div><span>Planned</span><strong>{{fmt(selectedPlan.qty_plan)}}</strong></div><div><span>Dispatched</span><strong>{{fmt(selectedPlan.qty_actual)}}</strong></div><div><span>Remaining</span><strong>{{fmt(selectedPlan.remaining)}}</strong></div><div><span>Available stock</span><strong>{{fmt(store.items[selectedPlan.item_uid]?.stok)}} {{store.items[selectedPlan.item_uid]?.uom||''}}</strong></div></div>
-      <div class="dispatch-form"><label>Actual dispatch quantity<input v-model="quantities[selectedPlan.id]" class="field" inputmode="decimal" @blur="quantities[selectedPlan.id]=fmt(parseQty(quantities[selectedPlan.id]))" placeholder="Enter quantity"></label><label>Handover photo <span class="required-mark">REQUIRED</span><input class="field" type="file" accept="image/*" capture="environment" @change="setFile(selectedPlan.id,$event)"></label><label class="dispatch-notes">Dispatch notes<input v-model="notes[selectedPlan.id]" class="field" placeholder="Optional notes"></label></div>
+      <div class="panel-head"><div><p class="eyebrow">MANUAL SOURCE ALLOCATION</p><h3>Allocate dispatch quantity</h3><p class="subtle">Set quantity per source Paikong, ERP and Work Note. Automatic FIFO is disabled.</p></div></div>
+      <div class="table-scroll"><table><thead><tr><th>Paikong</th><th>ERP Code</th><th>Work Note</th><th>Outstanding</th><th>Allocate Qty</th></tr></thead><tbody><tr v-for="source in selectedPlan.rows" :key="source.id"><td>{{source.plan_reference||'—'}}</td><td>{{source.erp_code||'—'}}</td><td>{{source.work_no||'—'}}</td><td>{{fmt(remainingOf(source))}}</td><td><input class="field allocation-qty-input" type="number" min="0" :max="remainingOf(source)" step="any" v-model="allocationQtys[selectedPlan.id]?.[source.id]" @focus="allocationQtys[selectedPlan.id] ||= {}" placeholder="0"></td></tr></tbody></table></div>
+      <div class="dispatch-form"><label>Total allocated<input class="field" :value="fmt(selectedPlan.rows.reduce((sum,row)=>sum+Math.max(0,parseQty(allocationQtys[selectedPlan.id]?.[row.id])||0),0))" readonly></label><label>Handover photo <span class="required-mark">REQUIRED</span><input class="field" type="file" accept="image/*" capture="environment" @change="setFile(selectedPlan.id,$event)"></label><label class="dispatch-notes">Dispatch notes<input v-model="notes[selectedPlan.id]" class="field" placeholder="Optional notes"></label></div>
       <div class="dispatch-submit-row"><span>Photo proof is required to save dispatch.</span><button class="btn btn-primary" :disabled="busy[selectedPlan.id]" @click="submit(selectedPlan)">{{busy[selectedPlan.id]?'Uploading & saving…':'Confirm dispatch'}}</button></div>
       <details class="picking-source"><summary>Source plan breakdown <span>{{selectedPlan.rows.length}} records</span></summary><div class="table-scroll mt-2"><table><thead><tr><th>ERP code</th><th>Input date</th><th>Planned</th><th>Actual</th><th>Remaining</th><th>Destination</th></tr></thead><tbody><tr v-for="source in selectedPlan.rows" :key="source.id"><td>{{source.erp_code||'—'}}</td><td>{{source.input_date||'—'}}</td><td>{{fmt(source.qty_plan)}}</td><td>{{fmt(actualOf(source))}}</td><td>{{fmt(remainingOf(source))}}</td><td>{{source.destination||'—'}}</td></tr></tbody></table></div></details>
     </section>
