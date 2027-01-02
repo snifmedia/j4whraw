@@ -44,28 +44,16 @@ async function deleteMember(k,m){
 }
 </script>
 <template>
- <section v-if="auth.isTeamLeader" class="panel">
-  <div class="panel-head"><div><p class="eyebrow">ADMINISTRATION</p><h3>Master Settings</h3></div></div>
-  <p class="subtle">Manage selectable master data and access assignments. Primary administrator accounts remain protected.</p>
-  <div class="panel mt-4">
-   <h3>Master Data Options</h3>
-   <form class="form-grid mt-3" @submit.prevent="addOption">
-    <label>Option Type<select v-model="type" class="field"><option value="categories">Item Categories</option><option value="locations">Item Locations</option><option value="uoms">Units of Measure</option></select></label>
-    <label>New Value<input v-model="value" class="field" required placeholder="Enter option"></label>
-    <div class="span-all"><button class="btn btn-primary" :disabled="busy">Add Option</button></div>
-   </form>
-   <div v-for="t in types" :key="t" class="mt-4"><strong>{{t==='uoms'?'Units of Measure':t==='categories'?'Item Categories':'Item Locations'}}</strong><div class="settings-chips mt-2"><span v-for="v in options[t]" :key="v" class="settings-chip">{{v}} <button v-if="!defaults[t].includes(v)" type="button" @click="deleteOption(t,v)">×</button></span></div></div>
-  </div>
-  <div class="panel mt-4">
-   <h3>Member Access Management</h3>
-   <form class="form-grid mt-3" @submit.prevent="addMember">
-    <label>Google Account Email<input v-model="email" type="email" class="field" required placeholder="name@gmail.com"></label>
-    <label>Access Level<select v-model="role" class="field"><option value="VIEW">VIEW</option><option value="PICKER">PICKER</option><option value="STOCK CONTROLLER">STOCK CONTROLLER</option></select></label>
-    <div class="span-all"><button class="btn btn-primary" :disabled="busy">Save Member Access</button></div>
-   </form>
-   <div class="table-scroll mt-4"><table><thead><tr><th>Email</th><th>Role</th><th>Action</th></tr></thead><tbody><tr v-for="[k,m] in members" :key="k"><td>{{m.email}}</td><td>{{m.role}}</td><td><span v-if="m.locked" class="subtle">Primary Admin</span><button v-else class="btn btn-light" @click="deleteMember(k,m)">Remove</button></td></tr></tbody></table></div>
-  </div>
-  <p v-if="message" class="migration-note">{{message}}</p>
- </section>
- <section v-else class="panel"><h3>Access Restricted</h3><p class="subtle">Only Stock Controllers can manage warehouse settings.</p></section>
+  <section v-if="auth.isTeamLeader" class="settings-layout">
+    <section class="panel"><div class="panel-head"><div><p class="eyebrow">SYSTEM CONFIGURATION</p><h3>Master data dictionary</h3><p class="subtle">Maintain selectable values used across material and warehouse records.</p></div></div>
+      <form class="settings-create-row" @submit.prevent="addOption"><label>Data group<select v-model="type" class="field"><option value="categories">Item categories</option><option value="locations">Item locations</option><option value="uoms">Units of measure</option></select></label><label>New value<input v-model="value" class="field" placeholder="Enter a value" required></label><button class="btn btn-primary" :disabled="busy">Add value</button></form>
+      <div v-for="t in types" :key="t" class="settings-group"><div><strong>{{t==='uoms'?'Units of measure':t==='categories'?'Item categories':'Item locations'}}</strong><small>{{options[t].length}} available values</small></div><div class="settings-chips"><span v-for="v in options[t]" :key="v" class="settings-chip">{{v}}<button v-if="!defaults[t].includes(v)" type="button" aria-label="Remove option" @click="deleteOption(t,v)">×</button></span></div></div>
+    </section>
+    <section class="panel"><div class="panel-head"><div><p class="eyebrow">ACCESS GOVERNANCE</p><h3>Team permissions</h3><p class="subtle">Assign authorized Google accounts to operational access levels.</p></div><span class="count-pill">{{members.length}} ACCOUNTS</span></div>
+      <form class="settings-create-row" @submit.prevent="addMember"><label>Google account email<input v-model="email" type="email" class="field" placeholder="operator@gmail.com" required></label><label>Access level<select v-model="role" class="field"><option value="VIEW">VIEW</option><option value="PICKER">PICKER</option><option value="STOCK CONTROLLER">STOCK CONTROLLER</option></select></label><button class="btn btn-primary" :disabled="busy">Save access</button></form>
+      <div class="table-scroll"><table><thead><tr><th>Account</th><th>Access level</th><th>Assignment</th><th>Action</th></tr></thead><tbody><tr v-for="[k,m] in members" :key="k"><td><strong>{{m.email}}</strong></td><td><span class="building-tag">{{m.role}}</span></td><td>{{m.locked?'Protected administrator':'Custom assignment'}}</td><td><span v-if="m.locked" class="subtle">Protected</span><button v-else class="btn btn-danger" @click="deleteMember(k,m)">Remove</button></td></tr></tbody></table></div>
+    </section>
+    <p v-if="message" class="notice notice-warning">{{message}}</p>
+  </section>
+  <section v-else class="panel"><h3>Access restricted</h3><p class="subtle">Only Stock Controllers can manage system configuration.</p></section>
 </template>
