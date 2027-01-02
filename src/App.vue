@@ -63,8 +63,8 @@ onUnmounted(() => warehouse.stop())
     </main>
     <div v-else class="erp-layout">
       <aside class="erp-sidebar" :class="{'is-open':menuOpen}">
-        <div class="sidebar-head"><div class="brand-symbol">J4</div><div class="brand-copy"><strong>RAW MATERIAL</strong><small>CONTROL SYSTEM</small></div><button class="icon-button sidebar-close" @click="menuOpen=false" aria-label="Close menu"><X :size="19"/></button></div>
-        <div class="workspace-switch"><span class="workspace-avatar">WH</span><span><strong>Warehouse J4</strong><small>Manufacturing · Materials</small></span><span class="switch-chevron">⌄</span></div>
+        <div class="sidebar-head"><div class="brand-symbol">J4</div><div class="brand-copy"><strong>WH RAW MATERIAL</strong><small>DESK</small></div><button class="icon-button sidebar-close" @click="menuOpen=false" aria-label="Close menu"><X :size="19"/></button></div>
+        <div class="desk-workspace"><span class="workspace-avatar">J4</span><span><strong>Warehouse</strong><small>Manufacturing workspace</small></span></div>
         <nav class="erp-nav">
           <div v-for="group in visibleNavigation" :key="group.section" class="nav-section">
             <p class="nav-section-label">{{group.section}}</p>
@@ -81,11 +81,11 @@ onUnmounted(() => warehouse.stop())
       <button v-if="menuOpen" class="mobile-scrim" aria-label="Close menu" @click="menuOpen=false"></button>
       <main class="erp-main">
         <header class="erp-topbar">
-          <div class="topbar-leading"><button class="icon-button mobile-menu-trigger" @click="menuOpen=true" aria-label="Open menu"><Menu :size="21"/></button><div class="crumbs"><span>WORKSPACE</span><b>/</b><strong>{{current.label}}</strong></div></div>
+          <div class="topbar-leading"><button class="icon-button mobile-menu-trigger" @click="menuOpen=true" aria-label="Open menu"><Menu :size="21"/></button><div class="desk-global-title"><Command :size="17"/><strong>Desk</strong><span>/</span><span>{{current.label}}</span></div></div>
           <div class="topbar-trailing"><span class="live-pill"><i :class="{'online':warehouse.connected}"></i>{{warehouse.connected?'LIVE':'SYNCING'}}</span><span class="topbar-divider"></span><span class="topbar-date">{{new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}}</span><div class="topbar-initial">{{initials}}</div></div>
         </header>
         <div class="erp-content">
-          <div class="content-heading"><div><p class="micro-label">WAREHOUSE MANAGEMENT / J4</p><h1>{{current.label}}</h1><p>{{current.hint || 'Manage warehouse materials and operations.'}}</p></div><div class="heading-context"><span class="context-square"><PackageSearch :size="19"/></span><span><strong>RAW MATERIALS</strong><small>OPERATIONS CONSOLE</small></span></div></div>
+          <div class="desk-page-head"><div><div class="desk-breadcrumb"><span>Warehouse</span><b>/</b><strong>{{current.label}}</strong></div><h1>{{current.label}}</h1><p>{{current.hint || 'Manage warehouse materials and operations.'}}</p></div></div>
           <div v-if="auth.error" class="notice notice-warning">{{auth.error}}</div>
           <div v-if="warehouse.warnings.length" class="notice notice-warning">{{warehouse.warnings.join(' · ')}}</div>
           <section v-if="warehouse.loading" class="loading-state"><div class="loading-ring"></div><h2>Loading warehouse data</h2><p>Connecting inventory, supply plans and movement records.</p></section>
